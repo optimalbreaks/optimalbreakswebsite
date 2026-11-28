@@ -1,0 +1,86 @@
+{
+  "alcala de guadaira|spain": {
+    "lat": 37.3398,
+    "lng": -5.8408
+  },
+  "algeciras|spain": {
+    "lat": 36.1312,
+    "lng": -5.4474
+  },
+  "badajoz|spain": {
+    "lat": 38.8782,
+    "lng": -6.9701
+  },
+  "cadiz|spain": {
+    "lat": 36.5297,
+    "lng": -6.2929
+  },
+  "cordoba|spain": {
+    "lat": 37.8846,
+    "lng": -4.776
+  },
+  "elwood melbourne|australia": {
+    "lat": -37.8789,
+    "lng": 144.9855
+  },
+  "granada|spain": {
+    "lat": 37.1735,
+    "lng": -3.5995
+  },
+  "guadalcacin jerez de la frontera cadiz|spain": {
+    "lat": 36.7139,
+    "lng": -6.0883
+  },
+  "hialeah|united states": {
+    "lat": 25.8268,
+    "lng": -80.2814
+  },
+  "huelva|spain": {
+    "lat": 37.2576,
+    "lng": -6.9485
+  },
+  "jerez de la frontera|spain": {
+    "lat": 36.6817,
+    "lng": -6.1377
+  },
+  "las gabias granada|spain": {
+    "lat": 37.1326,
+    "lng": -3.6944
+  },
+  "madrid|spain": {
+    "lat": 40.4168,
+    "lng": -3.7035
+  },
+  "malaga|spain": {
+    "lat": 36.7648,
+    "lng": -4.4422
+  },
+  "manly|australia": {
+    "lat": -33.7972,
+    "lng": 151.288
+  },
+  "montilla|spain": {
+    "lat": 37.5811,
+    "lng": -4.6415
+  },
+  "reading|united kingdom": {
+    "lat": 51.4564,
+    "lng": -0.9701
+  },
+  "san petersburgo|rusia": {
+    "lat": 59.9607,
+    "lng": 30.1587
+  },
+  "sevilla|spain": {
+    "lat": 37.3886,
+    "lng": -5.9953
+  },
+  "torrox costa|spain": {
+    "lat": 36.7307,
+    "lng": -3.965
+  },
+  "villanueva de los castillejos|spain": {
+    "lat": 37.4992,
+    "lng": -7.2725
+  }
+}

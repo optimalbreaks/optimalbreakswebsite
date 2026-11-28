@@ -15,6 +15,7 @@ import EventsExplorer from '@/components/EventsExplorer'
 import LoadingBreaks from '@/components/LoadingBreaks'
 import { Suspense } from 'react'
 import { fetchAllPages } from '@/lib/supabase-paginate'
+import Link from 'next/link'
 
 /**
  * El listado solo enseña un extracto de ~220 caracteres de la descripción
@@ -131,6 +132,18 @@ export default async function EventsPage({ params }: { params: Promise<{ lang: L
         <div className="sec-tag">EVENTS</div>
         <h1 className="sec-title">{dict.events.title}<br /><span className="hl">BREAKBEAT</span></h1>
         <p style={{ fontFamily: "'Special Elite', monospace", fontSize: '17px', lineHeight: 1.8, maxWidth: '700px', color: 'var(--dim)' }}>{dict.events.subtitle}</p>
+        {/* El mapa de próximos eventos vive en /events/map: aquí mandan los carteles. */}
+        <Link
+          href={`/${lang}/events/map`}
+          className="mt-6 inline-flex items-center gap-2.5 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-2.5 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] transition-all duration-150 hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0_var(--ink)]"
+          style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '12px', textTransform: 'uppercase', letterSpacing: '-0.2px' }}
+        >
+          <svg aria-hidden className="h-4 w-4 shrink-0" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M8 0a5.5 5.5 0 0 0-5.5 5.5C2.5 9.6 8 16 8 16s5.5-6.4 5.5-10.5A5.5 5.5 0 0 0 8 0Zm0 7.6a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2Z" />
+          </svg>
+          {lang === 'es' ? 'Ver mapa de eventos' : 'See the events map'}
+          <span aria-hidden>→</span>
+        </Link>
       </section>
       <section className="px-4 sm:px-6 py-10 sm:py-12">
         <Suspense

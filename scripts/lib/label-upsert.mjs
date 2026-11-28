@@ -19,7 +19,7 @@ const ALL_COLUMNS = [
   'description_en',
   'description_es',
   'image_url',
-  'website',
+  'website', 'socials',
   'key_artists',
   'key_releases',
   'is_active',

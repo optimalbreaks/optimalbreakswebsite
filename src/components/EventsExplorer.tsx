@@ -1,10 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import CardThumbnail from '@/components/CardThumbnail'
 import ViewToggle, { type ViewMode } from '@/components/ViewToggle'
+import EventsMap, { type EventsMapSelection } from '@/components/EventsMap'
+import type { EventsMapData } from '@/lib/events-map'
 import { normalizeEventCountry } from '@/lib/event-country'
 import type { BreakEvent } from '@/types/database'
 import { eventNoticeKind } from '@/types/database'
@@ -54,6 +56,10 @@ interface Props {
     postponed_stamp?: string
   }
   lang: string
+  /** Mapa de próximos eventos encima del listado (página /events/map). Sin él, el listado sale igual. */
+  map?: EventsMapData | null
+  /** Lo más próximo arriba (página del mapa). Por defecto, lo más reciente arriba. */
+  soonestFirst?: boolean
 }
 
 function parseLocalDayStart(iso: string | null | undefined): number | null {
@@ -420,17 +426,21 @@ function groupByYearOrdered(items: BreakEvent[]): { key: YearGroupKey; items: Br
 /** Tarjetas por año en el primer pintado; el resto entra por tramos («Ver más»). */
 const EVENTS_PAGE = 100
 
-export default function EventsExplorer({ events, dict, lang }: Props) {
+export default function EventsExplorer({ events, dict, lang, map, soonestFirst = false }: Props) {
   const [view, setView] = useState<ViewMode>('compact')
   const [when, setWhen] = useState<DateWhen>('all')
   const [country, setCountry] = useState<string | 'all'>('all')
+  // Provincia, ciudad o país elegido en el mapa: manda sobre «Cuándo» y «País»
+  // hasta que se quita o se toca uno de esos filtros.
+  const [mapPick, setMapPick] = useState<EventsMapSelection | null>(null)
+  const listTopRef = useRef<HTMLDivElement>(null)
   // Cuántas tarjetas se pintan en cada año. Con el catálogo creciendo sin
   // límite, pintar TODO de golpe (cada tarjeta con cartel + favorito) hacía
   // la página cada vez más lenta. El calendario sí recibe el año completo.
   const [visibleByYear, setVisibleByYear] = useState<Record<string, number>>({})
   // Al cambiar el filtro se vuelve al primer tramo. Ajuste en el render (no
   // en un efecto) para que el listado no pinte un frame con el tramo viejo.
-  const filterKey = `${when}\0${country}`
+  const filterKey = `${when}\0${country}\0${mapPick?.key ?? ''}`
   const [visibleFilterKey, setVisibleFilterKey] = useState(filterKey)
   if (filterKey !== visibleFilterKey) {
     setVisibleFilterKey(filterKey)
@@ -491,7 +501,18 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
     return Array.from(set).sort((a, b) => a.localeCompare(b, lang, { sensitivity: 'base' }))
   }, [events, lang])
 
+  const pickOnMap = (selection: EventsMapSelection | null) => {
+    setMapPick(selection)
+    if (!selection) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    requestAnimationFrame(() => listTopRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }))
+  }
+
   const filtered = useMemo(() => {
+    if (mapPick) {
+      const ids = new Set(mapPick.ids)
+      return events.filter((e) => ids.has(e.id))
+    }
     const today = startOfLocalToday()
     return events.filter((e) => {
       const day = parseLocalDayStart(e.date_start) ?? parseLocalDayStart(e.date_end)
@@ -510,9 +531,14 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
 
       return true
     })
-  }, [events, when, country])
+  }, [events, when, country, mapPick])
 
-  const yearGroups = useMemo(() => groupByYearOrdered(filtered), [filtered])
+  const yearGroups = useMemo(() => {
+    const groups = groupByYearOrdered(filtered)
+    if (!soonestFirst) return groups
+    const dated = groups.filter((g) => g.key !== 'undated').reverse().map((g) => ({ ...g, items: [...g.items].reverse() }))
+    return [...dated, ...groups.filter((g) => g.key === 'undated')]
+  }, [filtered, soonestFirst])
 
   const chipBase =
     'cursor-pointer border-[3px] border-[var(--ink)] px-2.5 py-1 transition-colors text-[9px] sm:text-[10px] font-bold uppercase tracking-wider'
@@ -523,6 +549,29 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
   return (
     <>
     <div>
+      {map ? <EventsMap data={map} events={events} lang={lang} selectedKey={mapPick?.key ?? null} onSelect={pickOnMap} /> : null}
+      <div ref={listTopRef} className="scroll-mt-24">
+        {mapPick ? (
+          <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2.5 text-[var(--paper)]">
+            <span className="uppercase text-[var(--yellow)]" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '14px' }}>
+              {mapPick.label}
+            </span>
+            <span style={{ fontFamily: "'Special Elite', monospace", fontSize: '14px' }}>
+              {lang === 'es'
+                ? `${mapPick.ids.length} ${mapPick.ids.length === 1 ? 'próximo evento' : 'próximos eventos'}`
+                : `${mapPick.ids.length} upcoming ${mapPick.ids.length === 1 ? 'event' : 'events'}`}
+            </span>
+            <button
+              type="button"
+              style={chipFont}
+              className={`${chipBase} ml-auto border-[var(--paper)] bg-transparent text-[var(--paper)] hover:bg-[var(--yellow)] hover:text-[var(--ink)]`}
+              onClick={() => setMapPick(null)}
+            >
+              {lang === 'es' ? 'Quitar filtro ✕' : 'Clear filter ✕'}
+            </button>
+          </div>
+        ) : null}
+      </div>
       {df ? (
         <div className="mb-6 space-y-4 border-b-[3px] border-[var(--ink)] pb-6">
           <div className="flex flex-wrap items-center gap-2 gap-y-3">
@@ -544,8 +593,8 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
                 key={key}
                 type="button"
                 style={chipFont}
-                className={`${chipBase} ${when === key ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-                onClick={() => setWhen(key)}
+                className={`${chipBase} ${when === key && !mapPick ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
+                onClick={() => { setMapPick(null); setWhen(key) }}
               >
                 {label}
               </button>
@@ -562,8 +611,8 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
               <button
                 type="button"
                 style={chipFont}
-                className={`${chipBase} ${country === 'all' ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-                onClick={() => setCountry('all')}
+                className={`${chipBase} ${country === 'all' && !mapPick ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
+                onClick={() => { setMapPick(null); setCountry('all') }}
               >
                 {df.all_countries ?? 'All'}
               </button>
@@ -572,8 +621,8 @@ export default function EventsExplorer({ events, dict, lang }: Props) {
                   key={c}
                   type="button"
                   style={chipFont}
-                  className={`${chipBase} ${country === c ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-                  onClick={() => setCountry(c)}
+                  className={`${chipBase} ${country === c && !mapPick ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
+                  onClick={() => { setMapPick(null); setCountry(c) }}
                 >
                   {c}
                 </button>

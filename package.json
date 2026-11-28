@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "geo:event-places": "node scripts/geo-event-places.mjs",
     "db:guia": "node scripts/guia-base-datos.mjs",
     "db:seed": "node scripts/seed-supabase.mjs",
     "db:migrate": "node scripts/seed-supabase.mjs --all",

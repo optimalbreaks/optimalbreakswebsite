@@ -19,6 +19,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import ShareButtons from '@/components/ShareButtons'
+import BlogContent from '@/components/BlogContent'
 import BlogViewTracker from '@/components/BlogViewTracker'
 import CardThumbnail from '@/components/CardThumbnail'
 import BeatportTopTracks from '@/components/BeatportTopTracks'
@@ -645,7 +646,11 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
       })()}
 
       {!digest && !agendaStored && safeSlug !== GIFT_BLOG_SLUG && (
-        <article className="prose-ob prose-ob-blog" dangerouslySetInnerHTML={{ __html: content }} />
+        content.includes('[yt:') || content.includes('[short:') ? (
+          <BlogContent html={content} lang={safeLang === 'es' ? 'es' : 'en'} />
+        ) : (
+          <article className="prose-ob prose-ob-blog" dangerouslySetInnerHTML={{ __html: content }} />
+        )
       )}
 
       {/* Bottom share */}

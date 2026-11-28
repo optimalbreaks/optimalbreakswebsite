@@ -297,10 +297,7 @@ export default async function LabelDetailPage({ params, searchParams }: Props) {
       website: label.website,
       discogsUrl: label.discogs_url,
       beatportUrl: label.beatport_url,
-      // El tipo `Label` no expone `socials` directamente (las redes viven en
-      // la organización vinculada, no en la fila del sello). Se deja vacío
-      // y el helper se apoya en website/discogs/beatport para `sameAs`.
-      socials: null,
+      socials: label.socials ?? null,
     },
     lang,
   )

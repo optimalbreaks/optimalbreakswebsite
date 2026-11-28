@@ -87,6 +87,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/artists',
     '/labels',
     '/events',
+    '/events/map',
     '/scenes',
     '/blog',
     '/charts',

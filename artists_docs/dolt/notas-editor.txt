@@ -1,0 +1,33 @@
+Alta — DOLT (21 nov 2026)
+============================
+
+No había ficha. La pide él por el formulario de verificación.
+El teléfono y el correo no se publican.
+La cuenta ya está fichada en editorial (auto-voto). Eso no es la biografía
+y no se menciona en la ficha.
+
+Identidad (no cambiar)
+----------------------
+- name y name_display: DOLT
+- slug: dolt
+- Beatport: https://www.beatport.com/artist/dolt/1333988
+  beatport_id: 1333988
+- Instagram: https://www.instagram.com/dolt_sp
+- SoundCloud que dejó: enlace corto https://on.soundcloud.com/K1hpfOinnsB8Rf2BuK
+  Si no se resuelve a un permalink estable, no lo pongas.
+- Él dice: DJ y productor sevillano, cuatro años detrás de los platos.
+  Electro, big beat, acid, raíces retro con electrónica actual.
+  country: ES. category: andalusian. Ciudad: Sevilla. No inventar el
+  nombre civil.
+
+Discografía ya en el catálogo (fechas de Beatport)
+---------------------------------------------------
+- Ritual Drift — con Buson — 11 sep 2025 — ElectroBreakz
+- Sakura No Kaze — 21 may 2026 — Delicious Groove Records
+- Low Tide Groove — con Ribotrik — 20 ago 2026 — 83
+- Umbra — 6 nov 2026 — DELAFRÄ Records
+
+Si Beatport lista más cortes con este mismo id 1333988, se pueden citar.
+No mezclar con otro DOLT. No funda esos sellos. labels_founded vacío.
+El primer corte fechado del catálogo es Ritual Drift, septiembre 2025.
+«Cuatro años» es lo que él dice de cabina, no el inicio del catálogo.

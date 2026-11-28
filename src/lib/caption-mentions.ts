@@ -18,7 +18,7 @@ import { instagramMention } from '@/lib/share-caption'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 
 type ArtistRow = { slug: string; name: string | null; name_display: string | null; socials: unknown }
-type LabelRow = { slug: string; name: string | null; website: string | null; organization_id: string | null }
+type LabelRow = { slug: string; name: string | null; website: string | null; socials: unknown; organization_id: string | null }
 type OrgRow = { id: string; socials: unknown }
 
 type Catalog = {
@@ -105,7 +105,7 @@ async function loadCatalog(): Promise<Catalog> {
       supabase.from('artists').select('slug, name, name_display, socials').order('slug', { ascending: true }).range(from, to),
     ),
     fetchAllRows<LabelRow>((from, to) =>
-      supabase.from('labels').select('slug, name, website, organization_id').order('slug', { ascending: true }).range(from, to),
+      supabase.from('labels').select('slug, name, website, socials, organization_id').order('slug', { ascending: true }).range(from, to),
     ),
     fetchAllRows<OrgRow>((from, to) =>
       supabase.from('organizations').select('id, socials').order('id', { ascending: true }).range(from, to),
@@ -127,9 +127,10 @@ async function loadCatalog(): Promise<Catalog> {
   }
   const labelIg = new Map<string, string>()
   for (const row of labelRes.data) {
+    const fromSocials = instagramMention(row.socials)
     const fromSite = row.website ? instagramMention({ instagram: row.website }) : null
     const fromOrg = row.organization_id ? orgIg.get(row.organization_id) ?? null : null
-    const handle = fromSite || fromOrg
+    const handle = fromSocials || fromSite || fromOrg
     if (handle) labelIg.set(row.slug, handle)
   }
   catalog = {

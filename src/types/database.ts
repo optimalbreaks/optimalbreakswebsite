@@ -1216,6 +1216,7 @@ export interface Label extends Record<string, unknown> {
   image_url: string | null
   og_image_url: string | null
   website: string | null
+  socials: Record<string, string>
   key_artists: string[]
   key_releases: string[]
   is_active: boolean

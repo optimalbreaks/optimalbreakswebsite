@@ -1,0 +1,93 @@
+Alta editorial — BYTE ME MUSIC (noviembre 2026)
+================================================
+
+Slug: byte-me-music
+Name: BYTE ME MUSIC
+(Canon Beatport y New Releases: exactamente «BYTE ME MUSIC».)
+
+country: US
+founded_year: 2025
+is_active: true
+is_featured: false
+
+NO confundir con:
+- Byte Records (Bélgica, 1988, 2 Unlimited) — Discogs 2371
+- On Edge Society / catálogo OES001 de Marco Faraone (techno, 2014) — otro sello, mismo patrón de código
+- El álbum Bite Me de Reneé Rapp
+Sin discogs_id: no hay ficha Discogs de este imprint.
+
+Fuentes
+-------
+- Beatport: https://www.beatport.com/label/byte-me-music/148002  id 148002
+- Florida Division of Corporations vía Sunbiz Daily: BYTE ME MUSIC LLC, L25000317320, presentada 10 jul 2025, Spring Hill, FL. Manager / registered agent: SUAREZ OSVALDO E. NO poner calle, EIN ni domicilio en la ficha pública.
+- Mixcloud (Shane Comeaux): «Byte Me Music is a music label coming soon… SluG (FL), the frontrunner… this mix is to promote SluG FL for his new label coming soon.» Pedía seguir el Facebook del sello (URL estable no localizada).
+- DJ Elation (FindGlocal / Facebook, 9 sep 2026): «celebrate label boss, Osvaldo Suarez (SluG FL) and the 1 year anniversary of Byte Me Music.» Enlaza Beatport 148002 y artist 998525.
+- Spotify/Deezer: ℗ BYTE ME MUSIC / © Osvaldo Suarez en singles 2026 (LOCO, XRAY, SUB SONIC EP).
+- Distribución Beatport: Label Engine.
+- Circuito: Breakin Saturday «Sponsored by Byte Me Music» (Twitch; no es roster).
+
+Geografía / fundador
+--------------------
+Florida, Estados Unidos. La LLC se presentó en Spring Hill (Hernando). SluG (FL) ya está en Optimal Breaks ligado al continuo breakbeat de Florida / Tampa (Kaleidoscope Music). No decir «Tampa» como sede del sello si el filing dice Spring Hill; sí Florida.
+Fundador/operador: Osvaldo E. Suárez, que publica como SluG (FL). Fuentes convergentes (LLC manager, «label boss», «his new label», copyright).
+
+Catálogo Beatport (códigos OES)
+-------------------------------
+Género uniforme en el listado: Breaks / Breakbeat / UK Bass. Un solo artista acreditado: SluG (FL).
+
+2025 (documentado):
+- OES002 Break Yourself — 2025-09-12  (primer número y fecha de tienda localizados; OES001 no está publicado)
+- OES003 Alone — 2025-09-19
+- OES004 The Flow — 2025-09-26  (135 BPM, re menor)
+- OES005 System Overload — 2025-09-29
+- OES006 Drumbeats Go Like This — 2025-10-31
+- OES007 Bounce to This
+- OES008 Right About Now
+- OES009 Bop This
+- OES010 Deja Vu
+- OES011 Unleash the Fire
+- OES012 Bring in the Bass
+
+2026 (selección; varios ya en NR de Optimal Breaks):
+- OES013 Bass Low
+- OES014 Into You
+- OES015 SUB SONIC EP — 2026-01-16
+- OES016 BATTER UP — 2026-01-23
+- OES017 PUT SOME BOOM IN IT
+- OES018 KEEP IT MOVING
+- OES019 IN Detroit
+- OES020 ALIEN — 2026-02-20
+- ICE LIPS, SLOW DOWN
+- OES025 PUSH THE PEDAL — NR 2026-04-20
+- OES026 XRAY — NR 2026-05-04
+- LATE NIGHT BOOTY CALLS — NR 2026-06-15
+- LOCO
+- Till We Lose Control — NR 2026-09-14
+- JOURNEY TO SOUND — NR 2026-09-21
+- JOKER — NR 2026-10-05
+- Systematic, BREAK THE SYSTEM, FU#KIN BOUNCE (listado Beatport nov 2026)
+
+key_artists
+-----------
+1. SluG (FL)
+(House artist: un artista-sello. No meter a Shane Comeaux, DJ Elation ni Ricky B Mixin: promocionan o pinchan, no publican aquí.)
+
+key_releases
+------------
+- SluG (FL) - Break Yourself (2025)
+- SluG (FL) - The Flow (2025)
+- SluG (FL) - SUB SONIC EP (2026)
+- SluG (FL) - BATTER UP (2026)
+- SluG (FL) - ALIEN (2026)
+- SluG (FL) - PUSH THE PEDAL (2026)
+- SluG (FL) - XRAY (2026)
+- SluG (FL) - LATE NIGHT BOOTY CALLS (2026)
+- SluG (FL) - JOURNEY TO SOUND (2026)
+- SluG (FL) - JOKER (2026)
+
+Logo
+----
+Avatar Beatport del sello 148002 (no buscar Google «Byte Records»):
+https://geo-media.beatport.com/image_size/1400x1400/d56dcca6-32c0-4f8b-b474-64289b903058.jpg
+
+website: null (no hay web propia; Beatport va en beatport_url)

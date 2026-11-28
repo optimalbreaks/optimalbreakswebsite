@@ -1,0 +1,37 @@
+Alta — Mr Juanma Montero (21 nov 2026)
+==========================================
+
+No había ficha. La pide él por el formulario de verificación.
+El teléfono y el correo no se publican.
+
+Identidad (no cambiar)
+----------------------
+- name y name_display: Mr Juanma Montero
+- slug: mr-juanma-montero
+- Beatport: https://www.beatport.com/artist/mr-juanma-montero/877580
+  beatport_id: 877580
+- YouTube: https://www.youtube.com/@mrjuanmamonterodj
+- Instagram: https://www.instagram.com/mrjuanmamontero
+- Sin SoundCloud en el formulario.
+- Se describe como productor español. No da ciudad: no inventar ciudad ni
+  Andalucía. country ES solo si el texto de Beatport o su mensaje lo
+  sostienen; si no, "". category: current, salvo que una fuente diga
+  Andalucía.
+- Nombre civil: no consta. No inferirlo del email.
+- Dice que dejó la cabina y trabaja en el estudio. Breakbeat y electro
+  break. Eso es suyo; no ampliarlo con clubes, premios ni años que no
+  estén en Beatport.
+
+Discografía ya en el catálogo (fechas de Beatport, no inventar más)
+--------------------------------------------------------------------
+- Perplexed — 15 may 2026 — Br8kn Records
+- It's You — 3 jul 2026 — DistroKid (distribuidor, no es un sello suyo)
+- Disaster — 20 jul 2026 — DistroKid
+- Dance For Me — 31 jul 2026 — Br8kn Records
+- Horror Beats — 2 oct 2026 — Br8kn Records
+- NEVADA — 24 oct 2026 — DistroKid
+- House Hold Stuff — 6 nov 2026 — DistroKid
+
+Si Beatport lista más cortes con este mismo id 877580, se pueden citar.
+No mezclar con otro Juanma, Montero o DJ homónimo.
+DistroKid no es un sello fundado. labels_founded vacío.
