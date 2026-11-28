@@ -285,6 +285,27 @@ const ES_PROVINCES: ProvinceShape[] = SPAIN.provinces.map((p) => {
 })
 const ES_CONTEXT = pathOf(project(PANELS.spainContext, esPx), { grid: 1, tol: 0.8 })
 
+/**
+ * España en pequeño para el anuncio de la cabecera de /events: mismos ejes
+ * que el mapa grande, con mucho menos detalle porque se pinta a unos 200 px
+ * de ancho.
+ */
+export type EventsMapMini = {
+  width: number
+  height: number
+  context: string
+  provinces: { name: string; d: string }[]
+  canaryBox: { x: number; y: number; width: number; height: number }
+}
+
+export const EVENTS_MAP_MINI: EventsMapMini = {
+  width: ES_WIDTH,
+  height: ES_HEIGHT,
+  context: pathOf(project(PANELS.spainContext, esPx), { grid: 3, tol: 4, minArea: 80 }),
+  provinces: ES_PROVINCES.map((p) => ({ name: p.name, d: pathOf(p.rings, { grid: p.inset ? 2 : 3, tol: p.inset ? 1.5 : 3.2, minArea: p.inset ? 8 : 60 }) })).filter((p) => p.d),
+  canaryBox: { x: CAN_BOX.x, y: CAN_BOX.y, width: CAN_BOX.width, height: CAN_BOX.height },
+}
+
 // ---------- Paneles ----------
 
 type Projection = (lng: number, lat: number) => Pt
@@ -544,5 +565,41 @@ export async function buildEventsMap(events: MapEventRow[]): Promise<EventsMapDa
     })),
     places,
     eventPlace,
+  }
+}
+
+export type EventsMapSummary = {
+  /** Fechas vigentes, sin cancelados. */
+  total: number
+  /** Provincia española → fechas. */
+  byProvince: Record<string, number>
+  /** País canónico → fechas, de más a menos. */
+  countries: { country: string; count: number }[]
+}
+
+/**
+ * Resumen para el anuncio del mapa en /events. Aquí «hoy» lo pone el servidor
+ * (día de Madrid), no el navegador: es un titular, no el recuento del mapa.
+ */
+export async function summarizeEventsMap(events: MapEventRow[]): Promise<EventsMapSummary> {
+  const data = await buildEventsMap(events)
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+  const byProvince: Record<string, number> = {}
+  const byCountry = new Map<string, number>()
+  let total = 0
+  for (const e of events) {
+    const place = data.places[data.eventPlace[e.id] ?? '']
+    if (!place) continue
+    const last = String(e.date_end || e.date_start || '').slice(0, 10)
+    if (last < today) continue
+    total++
+    const country = place.panel === 'es' ? 'Spain' : place.country
+    byCountry.set(country, (byCountry.get(country) ?? 0) + 1)
+    if (place.panel === 'es' && place.province) byProvince[place.province] = (byProvince[place.province] ?? 0) + 1
+  }
+  return {
+    total,
+    byProvince,
+    countries: Array.from(byCountry, ([country, count]) => ({ country, count })).sort((a, b) => b.count - a.count || a.country.localeCompare(b.country)),
   }
 }

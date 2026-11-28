@@ -10,6 +10,16 @@
 
 import { useMemo, useState, type KeyboardEvent } from 'react'
 import type { EventsMapData, MapPanel, MapPlace } from '@/lib/events-map'
+import {
+  MAP_LAND as LAND,
+  MAP_LAND_FAR as LAND_FAR,
+  MAP_LINE as LINE,
+  MAP_SCALE as SCALE,
+  MAP_SEA as SEA,
+  mapCountryLabel as countryLabel,
+  mapFillFor as fillFor,
+  mapInkFor as inkFor,
+} from '@/lib/events-map-style'
 import { eventNoticeKind, type BreakEvent } from '@/types/database'
 
 export type EventsMapSelection = { key: string; label: string; ids: string[] }
@@ -26,36 +36,8 @@ const display = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900 } as co
 const mono = { fontFamily: "'Courier Prime', monospace" } as const
 const elite = { fontFamily: "'Special Elite', monospace" } as const
 
-const SEA = '#c9dbd8'
-const LAND_FAR = '#e3dccb'
-const LAND = '#efe6d3'
-const LINE = '#a89f8c'
-const PALE = '#fbf3a0'
-
-const SCALE: { min: number; label: string; fill: string }[] = [
-  { min: 1, label: '1', fill: PALE },
-  { min: 2, label: '2–3', fill: 'var(--yellow)' },
-  { min: 4, label: '4–5', fill: 'var(--orange)' },
-  { min: 6, label: '6+', fill: 'var(--red)' },
-]
-const fillFor = (count: number) => SCALE.reduce((fill, step) => (count >= step.min ? step.fill : fill), PALE)
-const inkFor = (count: number) => (count >= 4 ? '#fff' : 'var(--ink)')
-
-const COUNTRY_ES: Record<string, string> = {
-  Spain: 'España', 'United Kingdom': 'Reino Unido', 'United States': 'Estados Unidos', Australia: 'Australia',
-  Germany: 'Alemania', France: 'Francia', Italy: 'Italia', Netherlands: 'Países Bajos', Belgium: 'Bélgica',
-  Ireland: 'Irlanda', Switzerland: 'Suiza', Poland: 'Polonia', Czechia: 'Chequia', Hungary: 'Hungría',
-  Japan: 'Japón', Mexico: 'México', Brazil: 'Brasil', Canada: 'Canadá', 'New Zealand': 'Nueva Zelanda',
-  'South Africa': 'Sudáfrica', Russia: 'Rusia',
-}
-const COUNTRY_EN: Record<string, string> = { Rusia: 'Russia' }
 /** Cabecera del panel estrecho: «Reino Unido» / «United Kingdom» no caben. */
 const SHORT: Record<string, string> = { 'United Kingdom': 'UK' }
-
-function countryLabel(country: string, es: boolean): string {
-  if (!country) return es ? 'Sin país' : 'No country'
-  return es ? COUNTRY_ES[country] ?? country : COUNTRY_EN[country] ?? country
-}
 
 function dayStart(iso: string | null | undefined): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ''))

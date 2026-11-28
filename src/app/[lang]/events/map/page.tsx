@@ -5,7 +5,6 @@
 // Se llega desde el botón «Ver mapa de eventos» de /events.
 // ============================================
 
-import { createCachedSupabase } from '@/lib/supabase-server'
 import { getDictionary } from '@/lib/dictionaries'
 import type { Locale } from '@/lib/i18n-config'
 import type { BreakEvent } from '@/types/database'
@@ -15,7 +14,7 @@ import { Suspense } from 'react'
 import { imageCacheVersion, versionedImageUrl } from '@/lib/image-url'
 import { sectionOgImageAlt, sectionOgImagePath } from '@/lib/og-section-images'
 import { staticPageMetadata } from '@/lib/seo'
-import { fetchAllPages } from '@/lib/supabase-paginate'
+import { loadUpcomingEvents } from '@/lib/events-upcoming'
 import { buildEventsMap } from '@/lib/events-map'
 import EventsExplorer from '@/components/EventsExplorer'
 import LoadingBreaks from '@/components/LoadingBreaks'
@@ -104,20 +103,7 @@ export default async function EventsMapPage({ params }: { params: Promise<{ lang
 async function MapBody({ lang, dict, empty }: { lang: Locale; dict: Awaited<ReturnType<typeof getDictionary>>; empty: string }) {
   // Solo lo que sigue vigente, con dos días de margen: el corte exacto de
   // «hoy» lo hace el navegador (EventsMap), igual que el listado de /events.
-  const cutoff = new Date()
-  cutoff.setUTCDate(cutoff.getUTCDate() - 2)
-  const from = cutoff.toISOString().slice(0, 10)
-
-  const supabase = createCachedSupabase()
-  const events = await fetchAllPages<BreakEvent>((start, end) =>
-    supabase
-      .from('events')
-      .select('*')
-      .or(`date_start.gte.${from},date_end.gte.${from}`)
-      .order('date_start', { ascending: false, nullsFirst: false })
-      .order('id', { ascending: true })
-      .range(start, end),
-  ).catch(() => [] as BreakEvent[])
+  const events = await loadUpcomingEvents().catch(() => [] as BreakEvent[])
 
   const list = events.map((e) => ({
     ...e,
