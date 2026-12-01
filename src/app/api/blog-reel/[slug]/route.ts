@@ -357,8 +357,8 @@ async function cartaSpec(slug: string) {
     .maybeSingle()
   if (error || !data) return null
   const digest = data.digest as FortnightDigest | null
-  const kind = digest?.kind
-  if (kind !== 'mes' && kind !== 'trimestre') return undefined
+  if (!digest || (digest.kind !== 'mes' && digest.kind !== 'trimestre')) return undefined
+  const kind = digest.kind
   const live = await getFortnightLive(digest.from, digest.until, 20, {
     slug,
     publishedAt: (data.published_at as string | null) ?? null,
