@@ -4,6 +4,7 @@
  *
  * GET  → { spec }  (escenas al molde A · Fanzine, pista, audio firmado e imágenes reales).
  *        El guion se escribe una vez y se guarda en `blog_posts.reel_spec`; `?force=1` lo rehace.
+ *        Mes y trimestre: `molde: "carta"` (los 20 más escuchados, en directo). No pasa por OpenAI.
  * POST → { status, url? } marca `reel_status` / `reel_url` cuando el MP4 está subido o falló.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto'
@@ -12,7 +13,9 @@ import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { isGpt5Family, openAiChatCompletionsBody, resolveOpenAiModel } from '@/lib/openai-editorial'
 import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
-import type { BeatportTopTrack } from '@/types/database'
+import { getFortnightLive } from '@/lib/fortnight-live'
+import { monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
+import type { BeatportTopTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -328,9 +331,94 @@ function repartir(escenas: Escena[]): Escena[] {
   })
 }
 
+function cartaAudio(src: string | null | undefined): string | null {
+  if (!src) return null
+  if (src.startsWith('/api/audio/') && !src.includes('?')) return signedAudioUrl(src)
+  if (src.startsWith('/')) return `${SITE}${src}`
+  if (src.startsWith('https://')) return src
+  return null
+}
+
+function cartaTitle(t: FortnightDigestTrack): string {
+  const mix = (t.mix_name || '').trim()
+  if (mix && !/^original mix$/i.test(mix) && !t.title.toLowerCase().includes(mix.toLowerCase())) {
+    return `${t.title} (${mix})`
+  }
+  return t.title
+}
+
+/** Mes y trimestre: el ranking en directo, para que la fábrica monte el minuto y medio. */
+async function cartaSpec(slug: string) {
+  const supabase = createServiceSupabase()
+  const { data, error } = await supabase
+    .from('blog_posts')
+    .select('slug, published_at, digest, reel_status, reel_url')
+    .eq('slug', slug)
+    .maybeSingle()
+  if (error || !data) return null
+  const digest = data.digest as FortnightDigest | null
+  const kind = digest?.kind
+  if (kind !== 'mes' && kind !== 'trimestre') return undefined
+  const live = await getFortnightLive(digest.from, digest.until, 20, {
+    slug,
+    publishedAt: (data.published_at as string | null) ?? null,
+  })
+  const played = (live?.played?.length ? live.played : digest.played || []).slice(0, 20)
+  if (!played.length) return NextResponse.json({ error: 'sin temas' }, { status: 422 })
+  const temas = played.map((t) => {
+    const audio = cartaAudio(t.audio_src)
+    return {
+      titulo: cartaTitle(t),
+      artistas: t.artists,
+      portada: t.artwork_url ? (t.artwork_url.startsWith('/') ? `${SITE}${t.artwork_url}` : (bigArt(t.artwork_url) || t.artwork_url)) : null,
+      audio,
+      bpm: t.bpm || 0,
+      completo: !!t.audio_src && t.audio_src.startsWith('/api/audio/') && !t.audio_src.includes('?'),
+    }
+  })
+  const plan = monthReelPlan(temas.length, (i) => !!temas[i]?.audio)
+  const name = monthStampName(digest.from, true)
+  const lineas = kind === 'mes' ? monthStampLines(true, name) : ['EL', 'BREAKBEAT', 'DEL', 'TRIMESTRE']
+  const barra = kind === 'mes' ? `EL BREAKBEAT DEL MES DE ${name}` : 'EL BREAKBEAT DEL TRIMESTRE'
+  const cierre = temas.length > 1 ? `LOS ${temas.length}, EN LA WEB` : 'EN LA WEB'
+  return NextResponse.json({
+    spec: {
+      molde: 'carta',
+      slug,
+      lang: 'es',
+      kind,
+      lineas,
+      barra,
+      cierre,
+      total: plan.total,
+      titulo: 6,
+      ficha: 10,
+      tira: plan.run,
+      cabezas: plan.leaders,
+      temas,
+      slots: plan.slots.map((s) => ({
+        i: s.i,
+        at: s.at,
+        seconds: s.seconds,
+        ...(s.echo != null ? { echo: s.echo } : {}),
+      })),
+      rotulos: plan.slots.map((s) => ({
+        at: s.at,
+        seconds: s.seconds,
+        titulo: temas[s.i]?.titulo || '',
+        artistas: temas[s.i]?.artistas || '',
+      })),
+    },
+    reel_status: data.reel_status ?? null,
+    reel_url: data.reel_url ?? null,
+  })
+}
+
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const { slug } = await ctx.params
+  const carta = await cartaSpec(slug)
+  if (carta) return carta
   const m = await loadMaterial(slug)
   if (!m) return NextResponse.json({ error: 'not found' }, { status: 404 })
 

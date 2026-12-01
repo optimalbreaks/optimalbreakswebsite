@@ -152,7 +152,9 @@ El artículo del mes ya no usa la infografía de 60 s (`animFortnight`). Trimest
 3. **0:36–1:12.** Una sola toma, del 4 al 20 (número, carátula pequeña, título, artista). Tres ganchos de 12 s: el 4 mientras pasan 4–9, el 10 mientras 10–15, el 16 mientras 16–20. Si ese puesto no tiene preview, el siguiente del mismo tramo. Un tema no suena cuando su tramo ya ha pasado.
 4. **1:12–1:30.** Las tres carátulas de cabeza y «LOS 20, EN LA WEB». Vuelve el nº 1. El selector no pregunta otra vez: reutiliza el fragmento del principio.
 
-No entran votos, sellos, BPM ni estrellas del Top 100: eso se queda en la página. El pie nombra el mes y los tres primeros, no la infografía. Clave del fragmento: `mes:<YYYY-MM-01>:<audio>`.
+No entran votos, sellos, BPM ni estrellas del Top 100: eso se queda en la página. El pie nombra el mes y los tres primeros, no la infografía.
+
+**Lo graba la fábrica (1 dic 2026), no el navegador.** El mes y el trimestre salen de Remotion (`D-Carta` en `fabrica/remotion/optimal_blog`). El guion lo da `GET /api/blog-reel/<slug>` con `molde: "carta"`: los 20 más escuchados en directo, carátulas y el audio de cada tema. La cola elige el tramo con más energía (en el golpe) y mezcla los seis fragmentos. La R descarga ese MP4 (`reel_url`). Si todavía no está, la R pinta el mismo guion en el navegador. El trimestre usa el mismo molde, con el sello «EL / BREAKBEAT / DEL / TRIMESTRE». El fanzine de 60 s se queda para el resto de artículos.
 
 ## Reel del día (`/topreleases/dia`, 6 nov 2026)
 
@@ -218,6 +220,6 @@ Casi todo se dibuja en el navegador de quien pulsa, en ese momento. No hay servi
 - El artículo del día, en `/topreleases/dia`.
 - Un artículo del blog que todavía no tiene `reel_url`: disco, quincena, mes, trimestre, agenda, regalo y exclusiva. La exclusiva, si el artículo no tiene archivo de la fábrica, es el mismo reel que la R de su fila.
 
-**Ya renderizado.** Solo la **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`. Lo graba el PC (cola `fabrica.optimal_reel`, cada 10 min), no el botón: vertical de 60 s, sin voz, diseño A · Fanzine. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
+**Ya renderizado.** Solo la **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`. Lo graba el PC (cola `fabrica.optimal_reel`), no el botón. El resto de artículos: vertical de 60 s, sin voz, diseño A · Fanzine. El mes y el trimestre: el minuto y medio de los 20 más escuchados (`D-Carta`), con los fragmentos ya mezclados; no se abre el selector. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
 
 `makeVideo` en `ShareButtons.tsx` mira primero el vertical con `reel_url`. Si no hay, y el artículo es una exclusiva (`trackPlay`), pinta el reel del tema. Si no, pinta el de la página. Una sesión no tiene `reel_url`: siempre el pase de festival.
