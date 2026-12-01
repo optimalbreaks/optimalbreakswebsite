@@ -212,14 +212,27 @@ export async function POST(request: NextRequest) {
   // pie con contexto retiene más. Tope de Instagram: 2.200 caracteres.
   const long = kind === 'track' || kind === 'digest' || kind === 'gift'
   const day = kind === 'day'
-  const factsEs =
-    kind === 'digest'
+  const monthFilm = kind === 'digest' && ctx.film === 'month'
+  const factsEs = monthFilm
+    ? 'el mes y los tres más escuchados, con artista y título, en el orden de `played`'
+    : kind === 'digest'
       ? 'las cifras del periodo, los #1 en escuchas y en guardados, quién y qué sello sacó más, y el BPM'
       : 'artistas, sello, fecha, cuántos días faltan o lleva fuera'
-  const factsEn =
-    kind === 'digest'
+  const factsEn = monthFilm
+    ? 'the month and the three most played, with artist and title, in the order of `played`'
+    : kind === 'digest'
       ? 'the period figures, the #1 by plays and by saves, the busiest artist and label, and the BPM'
       : 'artists, label, date, days to go or days out'
+  const monthKindEs = [
+    'El vídeo del mes de breakbeat (Optimal Breaks). Dura 1:30. El primer fotograma es un sello negro con letra blanca gastada, como el del día: «EL BREAKBEAT DEL MES DE» y el mes (`monthEs`). Luego una ficha de 10 s para cada uno de los tres más escuchados (número, carátula, título, artista) y suena ese tema. Después, una sola toma recorre del 4 al 20. Cierra con las tres carátulas de cabeza y «LOS 20, EN LA WEB», y vuelve a sonar el nº 1.',
+    'Nombra el mes y los tres primeros de `played`, con artista y título, en ese orden. Di que son los más escuchados en optimalbreaks.com. Puedes citar tres más del ranking, no los 20. Prohibido hablar de votos, de «+», de sellos, de BPM, de tonalidad y del Top 100: el vídeo no los enseña.',
+    'Cierra preguntando cuál ha sido su tema del mes.',
+  ].join('\n')
+  const monthKindEn = [
+    'The breakbeat month video (Optimal Breaks). It runs 1:30. The first frame is a black stamp with distressed white type, the same as the day reel: “THE BREAKBEAT OF THE MONTH” and the month (`monthEn`). Then a 10 s card for each of the three most played (number, cover, title, artist) while that track plays. Then one continuous take runs from 4 to 20. It closes on the three leader covers and “THE 20, ON THE SITE”, and track 1 returns.',
+    'Name the month and the first three in `played`, with artist and title, in that order. Say they are the most played on optimalbreaks.com. You may mention three more from the ranking, not all 20. Do not mention votes, the «+», labels, BPM, key or the Top 100: the video does not show them.',
+    'Close by asking what their track of the month was.',
+  ].join('\n')
 
   const system = es
     ? [
@@ -229,7 +242,9 @@ export async function POST(request: NextRequest) {
         'Reglas:',
         '- Español de España, natural y cercano, con criterio de DJ y amante del breakbeat. Nada de tono publicitario ni frases hechas vacías. No empieces por «Compartimos».',
         '- Primera línea: gancho de máximo 90 caracteres que se entienda sola (es lo único visible antes de «… más»). Puede empezar con 1 emoji.',
-        day
+        monthFilm
+          ? '- Después, 3 párrafos cortos: el mes y que son los más escuchados en la web, los tres primeros (artista y título, en orden) y que del 4 al 20 se ven en el vídeo y el ranking está en la web. Prohibido votos, «+», sellos, BPM, tonalidad y Top 100.'
+          : day
           ? '- El día no va en párrafos. Después del gancho, una línea en blanco y una línea por tema de `picks`, todas iguales: «🎧 Artista — Título». Prohibido juntar varios temas en una frase o separarlos por comas. Otra línea en blanco, una línea ➕ con el total (`outCount`) y que el resto está en la web, y una línea 👉 para mandárselo a quien pincha breakbeat. Los mismos cuatro iconos en el bloque inglés. No inventes temas.'
           : long
             ? `- Después, 3 párrafos cortos (1–3 frases cada uno, separados por una línea en blanco): los datos del contexto (${factsEs}), por qué escucharlo, y una línea para DJs con BPM y tonalidad si los hay. Usa de forma natural palabras que la gente busca en Instagram (breakbeat, breaks, nu skool, DJ set, rave, nuevo tema…). No inventes datos que no estén en el contexto (ni remezclas, ni historia, ni premios); lo que digas del sonido, en términos generales del género.`
@@ -260,7 +275,9 @@ export async function POST(request: NextRequest) {
         'Rules:',
         '- Natural English with a DJ’s taste. No ad-speak, no empty clichés. Do not start with “Sharing”.',
         '- First line: a hook of max 90 characters that works on its own (it is all people see before “… more”). May start with 1 emoji.',
-        day
+        monthFilm
+          ? '- Then 3 short paragraphs: the month and that these are the most played on the site, the top three (artist and title, in order), and that 4 to 20 are in the video and the ranking is on the site. Do not mention votes, the «+», labels, BPM, key or the Top 100.'
+          : day
           ? '- A day caption is not paragraphs. After the hook, a blank line and one line per `picks` track, all the same: «🎧 Artist — Title». Never bunch several tracks into one sentence or separate them with commas. Another blank line, a ➕ line with the total (`outCount`) and that the rest is on the site, and a 👉 line telling people to send it to whoever plays breakbeat. The same four icons in the Spanish block. Do not invent tracks.'
           : long
             ? `- Then 3 short paragraphs (1–3 sentences each, separated by a blank line): the facts from the context (${factsEn}), why to listen, and a line for DJs with BPM and key if present. Work in naturally the words people search on Instagram (breakbeat, breaks, nu skool, DJ set, rave, new track…). Never invent facts not in the context (no remixes, history or awards); describe the sound only in general genre terms.`
@@ -285,7 +302,8 @@ export async function POST(request: NextRequest) {
         'Reply ONLY JSON: {"caption": string}',
       ].filter(Boolean).join('\n')
 
-  const user = `${es ? 'Tipo de publicación' : 'Post type'}: ${(es ? KIND_ES : KIND_EN)[kind]}\n${es ? 'Fecha de hoy' : 'Today'}: ${today}\n${es ? 'Contexto (datos reales)' : 'Context (real data)'}:\n${ctxJson}`
+  const kindText = monthFilm ? (es ? monthKindEs : monthKindEn) : (es ? KIND_ES : KIND_EN)[kind]
+  const user = `${es ? 'Tipo de publicación' : 'Post type'}: ${kindText}\n${es ? 'Fecha de hoy' : 'Today'}: ${today}\n${es ? 'Contexto (datos reales)' : 'Context (real data)'}:\n${ctxJson}`
   const mentionsP = captionInstagramMentions(ctx).catch(() => [] as string[])
 
   const model = resolveOpenAiModel('OPENAI_SHARE_CAPTION_MODEL')

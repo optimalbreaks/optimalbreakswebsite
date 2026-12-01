@@ -417,6 +417,28 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
       safeSlug === GIFT_BLOG_SLUG && albumTracks.some((t) => isGiftDownloadTrack(t.full_audio_url))
         ? { es: safeLang !== 'en' }
         : undefined,
+    month:
+      month && digest && digest.played.length > 0
+        ? {
+            es: safeLang !== 'en',
+            from: digest.from,
+            tracks: digest.played.slice(0, 20).map((r) => {
+              const raw = r.audio_src || ''
+              const audio = raw.startsWith('/')
+                ? raw
+                : raw.startsWith(SITE_URL)
+                  ? raw.slice(SITE_URL.length) || null
+                  : null
+              const art = r.artwork_url
+              return {
+                title: r.title,
+                artists: r.artists,
+                artwork: art && art.startsWith('/') ? `${SITE_URL}${art}` : art,
+                audio,
+              }
+            }),
+          }
+        : undefined,
     fortnight: digest
       ? {
           // share-reel-images solo acepta https: los retratos de /images/... van absolutos.

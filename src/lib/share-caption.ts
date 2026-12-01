@@ -241,6 +241,10 @@ export function buildPageVideoCaption(
     topPlayed?: string
     topSaved?: string
     bpm?: number | null
+    /** Artículo del mes: el vídeo es el sello y los 20 más escuchados, no la infografía. */
+    monthFilm?: boolean
+    monthEs?: string
+    monthEn?: string
     /** `YYYY-MM-DD` del artículo del día. El presente solo vale si es hoy en Madrid. */
     dayIso?: string
     /** Temas que suenan en el reel del día. Una línea cada uno. */
@@ -294,6 +298,26 @@ export function buildPageVideoCaption(
       link,
       '',
       '#breakbeat #rave #electronicmusic #festival #dj',
+    ]
+      .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
+      .join('\n')
+  }
+  if (kind === 'digest' && d.monthFilm) {
+    const month = es ? d.monthEs || '' : d.monthEn || ''
+    const n = d.count ?? d.tracks?.length ?? 0
+    const lines = (d.tracks ?? []).slice(0, 3).map((t) => `🎧 ${t.artists} — ${t.title}`)
+    return [
+      es ? `EL BREAKBEAT DEL MES DE ${month}` : `THE BREAKBEAT MONTH OF ${month}`,
+      es ? `Los ${n} más escuchados en la web.` : `The ${n} most played on the site.`,
+      '',
+      ...lines,
+      '',
+      es ? 'El resto, en el vídeo y en la web.' : 'The rest, in the video and on the site.',
+      es ? '¿Cuál ha sido tu tema del mes? 👇' : 'What was your track of the month? 👇',
+      '',
+      link,
+      '',
+      '#breakbeat #breaks #newmusic #electronicmusic #dj',
     ]
       .filter((l, i, a) => !(l === '' && a[i - 1] === ''))
       .join('\n')

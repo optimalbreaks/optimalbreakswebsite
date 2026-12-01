@@ -143,6 +143,17 @@ Piezas:
 - `src/app/api/admin/share-reel-images`: carátulas como data URL cuadradas (500 px) para el canvas (evita CORS).
 - `src/components/VideoShareButtons.tsx`: botones R/F genéricos (estado, %, compartir/descargar, portapapeles). También los usan las sesiones.
 
+## Reel del mes (`kind: mes`, 1 dic 2026)
+
+El artículo del mes ya no usa la infografía de 60 s (`animFortnight`). Trimestre, semana y quincena siguen en ese molde. R y F del mes duran **1:30** y leen los 20 más escuchados en directo, los mismos de la página:
+
+1. **0:00–0:06.** Sello negro, la misma letra gastada del día y de la portada de octubre en Instagram: «EL / BREAKBEAT / DEL MES DE / NOVIEMBRE» (en inglés, «THE / BREAKBEAT / OF THE MONTH / NOVEMBER»). Sin carátula detrás. El nº 1 ya está sonando.
+2. **0:06–0:36.** Una ficha por cada uno de los tres primeros: número, carátula, título y artista. 10 s cada una, y suena ese tema.
+3. **0:36–1:12.** Una sola toma, del 4 al 20 (número, carátula pequeña, título, artista). Tres ganchos de 12 s: el 4 mientras pasan 4–9, el 10 mientras 10–15, el 16 mientras 16–20. Si ese puesto no tiene preview, el siguiente del mismo tramo. Un tema no suena cuando su tramo ya ha pasado.
+4. **1:12–1:30.** Las tres carátulas de cabeza y «LOS 20, EN LA WEB». Vuelve el nº 1. El selector no pregunta otra vez: reutiliza el fragmento del principio.
+
+No entran votos, sellos, BPM ni estrellas del Top 100: eso se queda en la página. El pie nombra el mes y los tres primeros, no la infografía. Clave del fragmento: `mes:<YYYY-MM-01>:<audio>`.
+
 ## Reel del día (`/topreleases/dia`, 6 nov 2026)
 
 R y F del artículo del día usan el mismo vídeo. Suenan **hasta 8** (`DAY_MAX_TRACKS`; hasta el 11 nov 2026, 5), en este orden (6 nov 2026):

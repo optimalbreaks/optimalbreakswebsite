@@ -3056,8 +3056,7 @@ function distressStamp(ctx: C, W: number, H: number) {
 
 let stampCache: { key: string; canvas: HTMLCanvasElement } | null = null
 
-function dayPunkTitle(ctx: C, W: number, H: number, es: boolean, iso: string) {
-  const lines = dayStampLines(es, iso)
+function punkStamp(ctx: C, W: number, H: number, lines: string[]) {
   const key = `${W}x${H}|${lines.join('|')}`
   if (!stampCache || stampCache.key !== key) {
     const canvas = document.createElement('canvas')
@@ -3095,6 +3094,289 @@ function dayPunkTitle(ctx: C, W: number, H: number, es: boolean, iso: string) {
     stampCache = { key, canvas }
   }
   ctx.drawImage(stampCache.canvas, 0, 0)
+}
+
+function dayPunkTitle(ctx: C, W: number, H: number, es: boolean, iso: string) {
+  punkStamp(ctx, W, H, dayStampLines(es, iso))
+}
+
+const MONTH_NAMES_ES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE']
+const MONTH_NAMES_EN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER']
+
+/** «NOVIEMBRE» / «NOVEMBER» a partir del día 1 del artículo (`YYYY-MM-01`). */
+export function monthStampName(from: string, es: boolean): string {
+  const m = /^(\d{4})-(\d{2})/.exec(from)
+  const i = m ? Number(m[2]) - 1 : -1
+  const names = es ? MONTH_NAMES_ES : MONTH_NAMES_EN
+  return names[i] || ''
+}
+
+/**
+ * El mismo sello negro del día y del mes de octubre en Instagram:
+ * EL / BREAKBEAT / DEL MES DE / OCTUBRE.
+ */
+export function monthStampLines(es: boolean, month: string): string[] {
+  return es
+    ? ['EL', 'BREAKBEAT', 'DEL MES DE', month]
+    : ['THE', 'BREAKBEAT', 'OF THE MONTH', month]
+}
+
+export const MONTH_TITLE = 6
+export const MONTH_CARD = 10
+export const MONTH_RUN = 36
+export const MONTH_OUTRO = 18
+export const MONTH_MAX = 20
+
+export type MonthAudioSlot = { i: number; at: number; seconds: number; echo?: number }
+
+/**
+ * Minuto y medio del mes. El nº 1 suena en el sello y en su ficha, y otra vez
+ * al cierre (el selector no se abre dos veces: `echo`). En la tira, tres
+ * ganchos: el 4 mientras pasan 4–9, el 10 mientras 10–15, el 16 mientras 16–20.
+ * Si ese puesto no tiene preview, el siguiente del mismo tramo.
+ */
+export function monthReelPlan(n: number, audible: (i: number) => boolean) {
+  const count = Math.max(0, Math.min(MONTH_MAX, Math.floor(n)))
+  const leaders = Math.min(3, count)
+  const rest = count - leaders
+  const run = rest > 0 ? MONTH_RUN : 0
+  const total = MONTH_TITLE + leaders * MONTH_CARD + run + MONTH_OUTRO
+  const runFrom = MONTH_TITLE + leaders * MONTH_CARD
+  const outroAt = total - MONTH_OUTRO
+  const slots: MonthAudioSlot[] = []
+  let head = false
+  if (leaders > 0 && audible(0)) {
+    slots.push({ i: 0, at: 0, seconds: MONTH_TITLE + MONTH_CARD })
+    head = true
+  }
+  for (let i = 1; i < leaders; i++) {
+    if (!audible(i)) continue
+    slots.push({ i, at: MONTH_TITLE + i * MONTH_CARD, seconds: MONTH_CARD })
+  }
+  const ranges: [number, number][] =
+    count >= 20 && leaders === 3
+      ? [[3, 9], [9, 15], [15, 20]]
+      : (() => {
+          const bands = Math.min(3, rest)
+          const out: [number, number][] = []
+          for (let b = 0; b < bands; b++) {
+            out.push([
+              leaders + Math.floor((rest * b) / bands),
+              leaders + Math.floor((rest * (b + 1)) / bands),
+            ])
+          }
+          return out
+        })()
+  if (run > 0) {
+    const sec = run / Math.max(1, ranges.length)
+    ranges.forEach((range, b) => {
+      let chosen = -1
+      for (let i = range[0]; i < range[1] && i < count; i++) {
+        if (audible(i)) {
+          chosen = i
+          break
+        }
+      }
+      if (chosen < 0) return
+      slots.push({ i: chosen, at: runFrom + b * sec, seconds: sec })
+    })
+  }
+  if (head) slots.push({ i: 0, at: outroAt, seconds: MONTH_OUTRO, echo: 0 })
+  return { count, leaders, rest, run, total, runFrom, outroAt, slots }
+}
+
+export type MonthCard = { title: string; artists: string; img: Img | null }
+export type MonthAnim = {
+  es: boolean
+  month: string
+  cards: MonthCard[]
+  sound: {
+    env: Float32Array | null
+    cues: { a: number; b: number; title: string; artists: string; img: Img | null }[]
+  } | null
+}
+
+function monthBar(ctx: C, W: number, es: boolean, month: string, V: boolean) {
+  const h = V ? 64 : 56
+  ctx.fillStyle = YELLOW
+  ctx.fillRect(0, 0, W, h)
+  ctx.fillStyle = INK
+  ctx.font = MONO(V ? 22 : 20)
+  ctx.textBaseline = 'middle'
+  spaced(ctx, es ? `EL BREAKBEAT DEL MES DE ${month}` : `THE BREAKBEAT MONTH OF ${month}`, W / 2, h / 2, 3, 'center')
+  hazard(ctx, h, 22, W)
+  return h + 22
+}
+
+function monthCaption(ctx: C, x: number, y: number, w: number, title: string, artists: string, V: boolean) {
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = INK
+  ctx.fillText(fit(ctx, title.toUpperCase(), HEAD, w, V ? 42 : 32, 16), x + w / 2, y + (V ? 48 : 36))
+  ctx.fillStyle = MUTED
+  ctx.font = MONO(V ? 22 : 18)
+  ctx.fillText(fit(ctx, artists, (z) => MONO(z), w, V ? 22 : 18, 12), x + w / 2, y + (V ? 88 : 68))
+}
+
+export function animMonth(ctx: C, W: number, H: number, d: MonthAnim, t: number) {
+  const V = H > W
+  const es = d.es
+  const plan = monthReelPlan(d.cards.length, () => false)
+  const L = dayLayout(V)
+  const scenes: { k: 'title' | 'card' | 'run' | 'outro'; a: number; b: number; i: number }[] = [
+    { k: 'title', a: 0, b: MONTH_TITLE, i: 0 },
+  ]
+  for (let i = 0; i < plan.leaders; i++) {
+    scenes.push({ k: 'card', a: MONTH_TITLE + i * MONTH_CARD, b: MONTH_TITLE + (i + 1) * MONTH_CARD, i })
+  }
+  if (plan.rest > 0) scenes.push({ k: 'run', a: plan.runFrom, b: plan.runFrom + plan.run, i: 0 })
+  scenes.push({ k: 'outro', a: plan.outroAt, b: plan.total, i: 0 })
+  const total = plan.total
+  const found = scenes.findIndex((s) => t >= s.a && t < s.b)
+  const sc = scenes[found === -1 ? scenes.length - 1 : found]
+  const lt = t - sc.a
+
+  if (sc.k === 'title') {
+    punkStamp(ctx, W, H, monthStampLines(es, d.month))
+    return
+  }
+
+  paper(ctx, W, H, '#ece2cf')
+  const top0 = monthBar(ctx, W, es, d.month, V)
+  const F = L.foot
+
+  ctx.save()
+  if (sc.k === 'card') {
+    const card = d.cards[sc.i]
+    if (card) {
+      const capH = V ? 120 : 96
+      const bottom = F.y - 16
+      if (V) {
+        const cs = Math.min(820, bottom - top0 - capH - 36)
+        const cx = (W - cs) / 2
+        const cy = top0 + Math.max(16, (bottom - top0 - cs - capH) / 2)
+        cover(ctx, card.img, cx, cy, cs, 8)
+        const bw = 168
+        const bh = 112
+        box(ctx, cx + 16, cy + 16, bw, bh, '#fff', INK, 6, 4)
+        ctx.fillStyle = RED
+        ctx.font = STAMP(86)
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(String(sc.i + 1).padStart(2, '0'), cx + 16 + bw / 2, cy + 16 + bh / 2)
+        monthCaption(ctx, 70, cy + cs + 8, W - 140, card.title, card.artists, true)
+      } else {
+        const cs = Math.min(640, bottom - top0 - 24)
+        const cx = L.S.x + (L.S.w - cs) / 2
+        const cy = top0 + Math.max(0, (bottom - top0 - cs) / 2)
+        cover(ctx, card.img, cx, cy, cs, 8)
+        ctx.fillStyle = RED
+        ctx.font = STAMP(140)
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'alphabetic'
+        ctx.fillText(String(sc.i + 1).padStart(2, '0'), 80, top0 + 160)
+        ctx.textAlign = 'left'
+        ctx.fillStyle = INK
+        ctx.fillText(fit(ctx, card.title.toUpperCase(), HEAD, 820, 48, 18), 80, top0 + 250)
+        ctx.fillStyle = MUTED
+        ctx.font = MONO(22)
+        ctx.fillText(fit(ctx, card.artists, (z) => MONO(z), 820, 22, 14), 80, top0 + 300)
+      }
+    }
+  } else if (sc.k === 'run') {
+    const x = V ? 48 : 80
+    const w = V ? W - 96 : W - 160
+    const top = top0 + 12
+    const bottom = F.y - 12
+    const viewH = bottom - top
+    const rowH = V ? 148 : 108
+    const travel = Math.max(0, plan.rest * rowH - viewH)
+    const off = plan.run > 0 ? travel * (lt / plan.run) : 0
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, top, W, viewH)
+    ctx.clip()
+    for (let i = 0; i < plan.rest; i++) {
+      const y = top + i * rowH - off
+      if (y + rowH < top || y > bottom) continue
+      const card = d.cards[plan.leaders + i]
+      if (!card) continue
+      const rank = plan.leaders + i + 1
+      const s = rowH - 28
+      ctx.fillStyle = RED
+      ctx.font = STAMP(V ? 64 : 48)
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      ctx.fillText(String(rank).padStart(2, '0'), x, y + rowH / 2)
+      const numW = V ? 108 : 88
+      cover(ctx, card.img, x + numW, y + (rowH - s) / 2, s, 3)
+      const tx = x + numW + s + 18
+      const tw = w - (tx - x)
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'alphabetic'
+      ctx.fillStyle = INK
+      ctx.fillText(fit(ctx, card.title.toUpperCase(), HEAD, tw, V ? 32 : 26, 14), tx, y + rowH * 0.42)
+      ctx.fillStyle = MUTED
+      ctx.font = MONO(V ? 20 : 16)
+      ctx.fillText(fit(ctx, card.artists, (z) => MONO(z), tw, V ? 20 : 16, 12), tx, y + rowH * 0.7)
+    }
+    ctx.restore()
+  } else {
+    const n = plan.count
+    const shown = d.cards.slice(0, Math.min(3, n))
+    const top = top0 + 8
+    const bottom = F.y - 16
+    const lineH = V ? 120 : 90
+    const gap = V ? 36 : 24
+    const roomW = V ? W - 140 : W - 200
+    const roomH = bottom - top - lineH - gap
+    const s = Math.max(80, Math.min(Math.floor((roomW - gap * (shown.length - 1)) / Math.max(1, shown.length)), roomH))
+    const rowW = s * shown.length + gap * Math.max(0, shown.length - 1)
+    const x0 = (W - rowW) / 2
+    const y0 = top + Math.max(0, (roomH - s) / 2)
+    shown.forEach((card, i) => {
+      cover(ctx, card.img, x0 + i * (s + gap), y0, s, 8)
+    })
+    const line = n <= 1
+      ? (es ? 'EN LA WEB' : 'ON THE SITE')
+      : (es ? `LOS ${n}, EN LA WEB` : `THE ${n}, ON THE SITE`)
+    const ly = y0 + s + gap
+    box(ctx, V ? 70 : 80, ly, V ? W - 140 : W - 160, lineH, '#fff', INK, 6, 4)
+    ctx.fillStyle = RED
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(fit(ctx, line, HEAD, (V ? W - 140 : W - 160) - 40, V ? 42 : 32, 16), W / 2, ly + lineH / 2)
+  }
+  ctx.restore()
+
+  for (const s of scenes.slice(0, -1)) {
+    const p = (t - (s.b - 0.28)) / 0.55
+    if (p <= 0 || p >= 1) continue
+    const x = -W * 0.6 + W * 2.2 * ease(p)
+    ctx.fillStyle = RED
+    ctx.beginPath()
+    ctx.moveTo(x, V ? 86 : 78)
+    ctx.lineTo(x + W * 0.45, V ? 86 : 78)
+    ctx.lineTo(x + W * 0.25, H)
+    ctx.lineTo(x - W * 0.2, H)
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  ctx.fillStyle = PAPER2
+  ctx.fillRect(F.x, F.y, F.w, F.h)
+  ctx.fillStyle = RED
+  ctx.fillRect(F.x, F.y, F.w * clamp(t / total), F.h)
+  ctx.lineWidth = 3
+  ctx.strokeStyle = INK
+  ctx.strokeRect(F.x + 1.5, F.y + 1.5, F.w - 3, F.h - 3)
+
+  const cue = d.sound?.cues.find((c) => t >= c.a && t < c.b)
+  if (d.sound && cue) {
+    const py = F.y + F.h + (V ? 22 : 16)
+    const pH = V ? 132 : 110
+    dayPlayer(ctx, F.x, py, F.w, pH, { ...cue, env: d.sound.env }, t, total, V)
+  }
 }
 
 export function animDay(ctx: C, W: number, H: number, d: DayAnim, t: number) {

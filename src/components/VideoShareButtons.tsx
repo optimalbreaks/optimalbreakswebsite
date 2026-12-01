@@ -41,7 +41,7 @@ export interface VideoShareButtonsProps {
    * Varios temas, un selector detrás de otro (el día, hasta 8 destacados).
    * Cada `seconds` es el trozo de esa card; `at` es el segundo en que entra en el vídeo.
    */
-  clips?: { src: string; key: string; label: string; seconds: number; at: number; total: number }[] | null
+  clips?: { src: string; key: string; label: string; seconds: number; at: number; total: number; echo?: number }[] | null
   /**
    * El vídeo ya lleva audio propio. No abre el selector.
    * Sustituye el aviso «sin audio».
@@ -55,7 +55,9 @@ export interface VideoShareButtonsProps {
 
 export default function VideoShareButtons({ lang, title, fileBase, what, makeVideo, makeCaption, audio, clips, audioHint, tone = 'dark', reelReady }: VideoShareButtonsProps) {
   const es = lang === 'es'
-  const queue = clips && clips.length > 0 ? clips : null
+  const film = clips && clips.length > 0 ? clips : null
+  const pickable = film ? film.filter((c) => c.echo == null) : []
+  const queue = pickable.length > 0 ? pickable : null
   const [picker, setPicker] = useState<'reel' | 'fb' | null>(null)
   const [clipAt, setClipAt] = useState(0)
   const pickedRef = useRef<(ShareAudioSegment | null)[]>([])
@@ -190,8 +192,10 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
   }
 
   const finishQueue = (kind: 'reel' | 'fb', taken: (ShareAudioSegment | null)[]) => {
-    const stitched = queue
-      ? stitchShareSegments(queue[0].total, queue.map((c) => ({ at: c.at, seconds: c.seconds })), taken)
+    let pi = 0
+    const segments = (film ?? []).map((c) => (c.echo != null ? taken[c.echo] ?? null : taken[pi++] ?? null))
+    const stitched = film
+      ? stitchShareSegments(film[0].total, film.map((c) => ({ at: c.at, seconds: c.seconds })), segments)
       : taken[0] ?? null
     setPicker(null)
     setClipAt(0)

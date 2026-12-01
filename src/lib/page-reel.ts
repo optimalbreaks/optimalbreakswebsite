@@ -14,7 +14,7 @@
 // piden `mode: 'poster'` para no recortar el flyer.
 // ============================================
 
-import { animAlbum, animBlog, animDay, animEvents, animFortnight, animGift, animTop, animWeek, blogHighlightFrom, dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, DUR, eventsReelDuration, FORTNIGHT_DUR, GIFT_DUR, type EventsAnim, type GiftAnim, type Img } from './page-reel-design'
+import { animAlbum, animBlog, animDay, animEvents, animFortnight, animGift, animMonth, animTop, animWeek, blogHighlightFrom, dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, DUR, eventsReelDuration, FORTNIGHT_DUR, GIFT_DUR, monthReelPlan, monthStampName, type EventsAnim, type GiftAnim, type Img } from './page-reel-design'
 
 export type EventsReelEvent = {
   name: string
@@ -89,7 +89,26 @@ export type PageReelInput =
       agenda?: EventsReelInput
       /** Artículo del día: texto de entrada y una card por tema de la selección, sonando. */
       day?: DayReelInput
+      /**
+       * Artículo del mes: sello negro (como el día) y los 20 más escuchados, 1:30.
+       * No usa el vídeo de datos de la quincena.
+       */
+      month?: MonthReelInput
     }
+
+export type MonthReelTrack = {
+  title: string
+  artists: string
+  artwork: string | null
+  /** URL del mismo origen. Vacío = ese tramo sale mudo. */
+  audio: string | null
+}
+export type MonthReelInput = {
+  es: boolean
+  /** `YYYY-MM-DD` del día 1. El sello dice ese mes. */
+  from: string
+  tracks: MonthReelTrack[]
+}
 
 export type DayReelTrack = {
   title: string
@@ -276,6 +295,38 @@ async function renderDayReel(
   return encodeCanvasVideo(W, H, total, 30, (c, t) => animDay(c, W, H, data, t), onProgress, audio)
 }
 
+async function renderMonthReel(
+  month: MonthReelInput,
+  format: ReelFormat,
+  onProgress?: (ratio: number) => void,
+  audio?: ShareAudioSegment | null,
+): Promise<ReelResult> {
+  const W = format === 'horizontal' ? 1920 : 1080
+  const H = format === 'horizontal' ? 1080 : 1920
+  await loadFonts()
+  const tracks = month.tracks.slice(0, 20)
+  const plan = monthReelPlan(tracks.length, (i) => !!tracks[i]?.audio)
+  const imgs = await loadArtworks(tracks.map((p) => p.artwork))
+  const cards = tracks.map((p, i) => ({ title: p.title, artists: p.artists, img: imgs[i] ?? null }))
+  const cues = plan.slots.map((slot) => {
+    const p = tracks[slot.i]
+    return {
+      a: slot.at,
+      b: slot.at + slot.seconds,
+      title: p.title,
+      artists: p.artists,
+      img: imgs[slot.i] ?? null,
+    }
+  })
+  const data = {
+    es: month.es,
+    month: monthStampName(month.from, month.es),
+    cards,
+    sound: audio && cues.length ? { env: audioEnvelope(audio, plan.total, 30), cues } : null,
+  }
+  return encodeCanvasVideo(W, H, plan.total, 30, (c, t) => animMonth(c, W, H, data, t), onProgress, audio)
+}
+
 /** Reel del regalo: el tema cedido suena, y el vídeo no es el de un álbum. */
 async function renderGiftReel(
   input: Extract<PageReelInput, { kind: 'blog' }>,
@@ -339,6 +390,8 @@ export async function renderPageReel(
     draw = (c, t) => animWeek(c, W, H, { week, count: input.count, tracks }, t)
   } else if (input.day && input.day.picks.length > 0) {
     return renderDayReel(input.day, format, onProgress, audio)
+  } else if (input.month && input.month.tracks.length > 0) {
+    return renderMonthReel(input.month, format, onProgress, audio)
   } else if (input.fortnight) {
     const f = input.fortnight
     const urls = [

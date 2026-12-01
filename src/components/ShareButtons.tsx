@@ -19,8 +19,8 @@ import {
 } from '@/lib/share-track'
 import { aiShareCaption, appendInstagramMentions, buildGiftVideoCaption, buildPageVideoCaption, dayReelTense, type SharePlatform } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
-import type { DayReelInput, PageReelInput } from '@/lib/page-reel'
-import { dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration } from '@/lib/page-reel-design'
+import type { DayReelInput, MonthReelInput, PageReelInput } from '@/lib/page-reel'
+import { dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, monthReelPlan, monthStampName } from '@/lib/page-reel-design'
 import type { ReelData, ReelFormat } from '@/lib/reel-renderer'
 import { SHARE_SEGMENT_SEC, type ShareAudioSegment } from '@/lib/share-audio'
 type BlogReelInput = Extract<PageReelInput, { kind: 'blog' }>
@@ -42,6 +42,25 @@ function dayShareClips(day: DayReelInput) {
       seconds: slot.seconds,
       at: slot.at,
       total,
+    }
+  })
+}
+
+/** Los 20 del mes. El cierre repite el nº 1 (`echo`) sin volver a preguntar. */
+function monthShareClips(month: MonthReelInput) {
+  const tracks = month.tracks.slice(0, 20)
+  const plan = monthReelPlan(tracks.length, (i) => !!tracks[i]?.audio)
+  if (!plan.slots.length) return null
+  return plan.slots.map((slot) => {
+    const p = tracks[slot.i]
+    return {
+      src: p.audio as string,
+      key: `mes:${month.from}:${p.audio}`,
+      label: `${p.title} — ${p.artists}`,
+      seconds: slot.seconds,
+      at: slot.at,
+      total: plan.total,
+      echo: slot.echo,
     }
   })
 }
@@ -292,6 +311,37 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         },
       })
     }
+    if (pageReel?.month && pageReel.month.tracks.length > 0) {
+      const m = pageReel.month
+      const tracks = m.tracks.slice(0, 20)
+      return aiShareCaption({
+        kind: 'digest',
+        platform,
+        lang,
+        url: fullUrl,
+        fallback: (l) =>
+          buildPageVideoCaption(
+            'digest',
+            {
+              title: l === lang ? pageReel.title : undefined,
+              period: 'MONTH',
+              monthFilm: true,
+              monthEs: monthStampName(m.from, true),
+              monthEn: monthStampName(m.from, false),
+              count: tracks.length,
+              tracks: tracks.map((t) => ({ title: t.title, artists: t.artists })),
+            },
+            { lang: l, url: fullUrl, platform },
+          ),
+        context: {
+          film: 'month',
+          monthEs: monthStampName(m.from, true),
+          monthEn: monthStampName(m.from, false),
+          played: tracks.map((t, i) => ({ rank: i + 1, title: t.title, artists: t.artists })),
+          note: 'Escuchas solo en optimalbreaks.com. El vídeo no enseña votos, sellos, BPM ni Top 100.',
+        },
+      })
+    }
     if (pageReel?.fortnight) {
       const f = pageReel.fortnight
       const name = (t?: { title: string; artists: string }) => (t ? `${t.title} — ${t.artists}` : undefined)
@@ -503,9 +553,11 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         <VideoShareButtons
           lang={lang}
           title={title}
-          fileBase={pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
+          fileBase={pageReel?.month ? 'mes' : pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
           what={
-            pageReel?.day
+            pageReel?.month
+              ? { es: 'de lo más escuchado del mes', en: "of the month's most played" }
+              : pageReel?.day
               ? { es: 'de los lanzamientos de hoy', en: "of today's releases" }
               : pageReel?.agenda
                 ? { es: 'de la agenda', en: 'of the agenda' }
@@ -515,9 +567,9 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           }
           makeVideo={makeVideo}
           makeCaption={makeCaption}
-          audio={pageReel?.day ? null : pageReel?.fortnight?.audio ?? pageReel?.albumAudio ?? null}
+          audio={pageReel?.month || pageReel?.day ? null : pageReel?.fortnight?.audio ?? pageReel?.albumAudio ?? null}
           reelReady={!!pageReel?.reelUrl}
-          clips={pageReel?.day ? dayShareClips(pageReel.day) : null}
+          clips={pageReel?.month ? monthShareClips(pageReel.month) : pageReel?.day ? dayShareClips(pageReel.day) : null}
         />
       )}
 
