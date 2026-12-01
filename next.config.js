@@ -103,6 +103,12 @@ const nextConfig = {
         destination: '/:lang/events/circus-by-funktasty-13-aniversario-2027',
         permanent: true,
       },
+      /** Breakbeat Sin Límites, 26 dic 2026: el chat abrió otra ficha con el versus Nokaut vs Blessed. */
+      {
+        source: '/:lang/events/nokaut-vs-blessed',
+        destination: '/:lang/events/breakbeat-sin-limites',
+        permanent: true,
+      },
       /** Madrid Breaks, 12 dic 2026: el mismo cartel se guardó dos veces. Invasion era Next; la otra decía Nox. */
       {
         source: '/:lang/events/madrid-breaks-invasion',
