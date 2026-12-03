@@ -85,6 +85,9 @@ export function GuideVideo({ guide, lang, autoPlay = false }: { guide: SectionGu
         src={src}
         poster={guidePosterUrl(guide, lang, vertical)}
         controls
+        // Solo streaming: sin «Descargar» en el menú de los tres puntos ni «Guardar vídeo como…» con el botón derecho.
+        controlsList="nodownload"
+        onContextMenu={(ev) => ev.preventDefault()}
         playsInline
         preload="metadata"
         className={vertical ? 'block h-[min(78vh,760px)] w-auto max-w-full aspect-[9/16] bg-black' : 'block w-full aspect-video max-h-[78vh] bg-black'}
