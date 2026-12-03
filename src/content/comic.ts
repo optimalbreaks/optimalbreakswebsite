@@ -361,6 +361,42 @@ export const COMIC_CHARACTERS: ComicCharacter[] = [
     alt: { es: 'El DJ ídolo señalando al público con el plato al pecho y el altavoz a la espalda', en: 'The idol DJ pointing at the crowd, turntable on his chest and speaker on his back' },
   },
   {
+    img: 'pm_dj_everglades.jpg', fit: 'cover',
+    name: { es: 'DJ Everglades', en: 'DJ Everglades' },
+    role: { es: 'El productor de Florida · leyenda rave de Orlando', en: 'The Florida producer · Orlando rave legend' },
+    text: {
+      es: 'Un cocodrilo de Florida que produce breakbeat desde antes de que tú salieras de fiesta: la vieja leyenda de la escena rave de Orlando de los 90, la cuna del Florida breaks. Ya no va de joven: va de abuelo rave, con su gorro de pescador, su camiseta tie-dye y una taza de café en la mano a todas horas… y sigue sacando temas. Baila con todo el cuerpo y el café no se le derrama nunca.',
+      en: 'A Florida crocodile who has been producing breakbeat since before you ever went out: the old legend of the 90s Orlando rave scene, the cradle of Florida breaks. He’s done pretending to be young: he’s a rave grandad now, with his bucket hat, his tie-dye T-shirt and a mug of coffee in his hand at all hours… and he’s still putting out tunes. He dances with his whole body and never spills a drop.',
+    },
+    alt: { es: 'DJ Everglades, un cocodrilo con gorro de pescador amarillo, gafas de sol y camiseta tie-dye, haciendo la uve de la paz con una taza de café humeante en la otra mano', en: 'DJ Everglades, a crocodile in a yellow bucket hat, sunglasses and a tie-dye T-shirt, throwing a peace sign with a steaming mug of coffee in his other hand' },
+    quote: { es: 'Yo esto ya lo pinchaba en el 97.', en: 'I was already playing this in ’97.' },
+    more: {
+      label: { es: 'Cosas del pantano', en: 'Swamp stuff' },
+      items: {
+        es: ['Su bajo es tan grave que riza el agua del pantano.', 'El Futuro del Breakbeat capta los temas un mes antes de que salgan… porque los está terminando él.', 'El DJ ídolo, el de L.A., lo admira como a un maestro: el de Orlando estuvo antes.', 'Es cocodrilo, no caimán. Te lo aclara él, con mucha calma y otro sorbo de café.'],
+        en: ['His bass is so low it ripples the swamp water.', 'The Future of Breakbeat picks up tunes a month before they come out… because he’s the one finishing them.', 'The idol DJ, the one from L.A., looks up to him as a master: Orlando got there first.', 'He’s a crocodile, not an alligator. He’ll explain it himself, very calmly, over another sip of coffee.'],
+      },
+    },
+  },
+  {
+    img: 'pm_the_boss.jpg', fit: 'cover',
+    name: { es: 'The Boss', en: 'The Boss' },
+    role: { es: 'El productor andaluz', en: 'The Andalusian producer' },
+    text: {
+      es: 'Rapado, con gorra, perilla y los brazos cruzados: el productor andaluz de toda la vida. Lleva media vida haciendo breaks y es el que te cuenta las «Historias del breakbeat»: las que pasaron de verdad y nadie te había contado. Serio hasta que suelta la guasa, y cuando da su palabra, va a misa.',
+      en: 'Shaved head, cap, goatee and arms crossed: the classic Andalusian producer. He’s spent half his life making breaks and he’s the one who tells the “Breakbeat Stories”: the ones that really happened and nobody ever told you. Dead serious until the joke lands, and when he gives his word, that’s that.',
+    },
+    alt: { es: 'The Boss, un chaval delgado con gorra negra de visera plana, perilla, camiseta negra y un brazo tatuado, con los brazos cruzados sobre un fondo verde y blanco', en: 'The Boss, a slim young man in a black flat-brim cap, goatee, black T-shirt and one tattooed arm, arms crossed against a green and white background' },
+    quote: { es: 'Palabra de Boss.', en: 'Boss’s word.' },
+    more: {
+      label: { es: 'Cosas del jefe', en: 'Boss stuff' },
+      items: {
+        es: ['Presenta las «Historias del breakbeat»: una historia real en dos minutos.', 'En cada vídeo viste de un solo color y no repite nunca. Las zapatillas, siempre las mismas.', 'Su tío jura que estuvo en todas. En todas.', 'La pulsera roja no se la quita ni para producir.'],
+        en: ['He hosts the “Breakbeat Stories”: a true story in two minutes.', 'In every video he wears a single colour and never repeats one. The trainers are always the same.', 'His uncle swears he was at every one of them. Every single one.', 'The red bracelet never comes off, not even in the studio.'],
+      },
+    },
+  },
+  {
     img: 'pm_sujetavelas.jpg', fit: 'cover',
     name: { es: 'El sujetavelas', en: 'The third wheel' },
     role: { es: 'El Pepino, cuando aparece Mar IA', en: 'The Pickle, whenever Mar IA turns up' },
