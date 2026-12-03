@@ -1,0 +1,101 @@
+Alta editorial — Zyn Records (diciembre 2026)
+=============================================
+
+Slug: zyn-records
+Name: Zyn Records
+(Canon Beatport y New Releases: exactamente «Zyn Records».
+El usuario escribió «ZynRecords»: es el display de la cuenta
+zynbreakrecords@gmail.com, no el nombre de tienda.)
+
+country: ES
+founded_year: 2026
+is_active: true
+is_featured: false
+
+website: https://www.instagram.com/zyn_records/
+socials.instagram: igual
+beatport_id: 368442
+beatport_url: https://www.beatport.com/label/zyn-records/368442
+Sin discogs_id: no hay ficha Discogs de este imprint.
+
+NO confundir con:
+- Marcas de consumo «Zyn» (bolsas de nicotina y similares). No es esto.
+- El display ZynRecords de la cuenta editorial-marcada. NO poner el email
+  ni el user_id en la ficha pública.
+
+NO inventar:
+- Fundador / dueño. Beatport e Instagram no lo nombran. Dj Guanxe concentra
+  el volumen; eso no basta para decir que es el sello.
+- Sede en Canarias. Títulos canarios + AndrewFx (La Palma) = escena, no HQ.
+- Año 2025. Destructor en Beatport / Gaana: 12 mayo 2026. La ficha de
+  Dj Guanxe aún dice 2025; no copiar ese error.
+
+Fuentes
+-------
+- Beatport sello 368442. Blurb (español, con faltas): «Sello de música
+  electrónica donde se valora primero al productor y el ollente dónde
+  queremos llegar y abarcar un gran abanico en el ámbito musica».
+  Parafrasear; no volcar el marketing.
+  Logo: geo-media …/ddb8fd30-7a0b-4396-a398-37b8160139de.jpg
+- Instagram @zyn_records (dic 2026): bio vacía, enlace a Beatport,
+  ~52 posts. No usar cifras de followers en la ficha.
+- breaksinfo: Zyn Records (Spain). «No catalog numbers, Ditto Music
+  Distribution IDs used». Primer número listado: 3268232 Dj Guanxe —
+  Breakbeat [2026].
+- Fechas Beatport comprobadas:
+  Sound Scrachet (Dj Guanxe, dj zuko) 2026-03-18
+  Feel the Bass (Red Flag, Dj Guanxe) 2026-03-21
+  Screw You (Dj Guanxe) 2026-03-24
+  Brith Sound 2026-04-07
+  Only in the Darkness 2026-04-09
+  Electric Night (AndrewFx, Devis Hard) 2026-04-15
+  Destructor 2026-05-12
+  The Bass 2026-05-20 cat 3650220
+  Take Control (EVIL CREW & RUTEK) 2026-09-16
+  El Chicha 2026-09-18
+  The Gangster's Nightmare (Electronica) 2026-10-16
+- Ya en NR Optimal Breaks: Electric Night (2026-04-13), Voltage, The Bass,
+  Danger, Doctor Goat / Bigstyle, Aphrodite / Canarian Pleasure,
+  Take Care of Your Heart Rate / Afro Darkness, Gofio Canario, El Chicha.
+- Marca editorial (3 nov 2026): zynbreakrecords@gmail.com → sello
+  «Zyn Records», label_key `zyn records`. Tras el UPSERT enlazar
+  editorial_label_marks.label_id. El skip de sello solo quita créditos
+  del tablero de artistas, no del Top 100 de canciones.
+
+Geografía
+---------
+España. Blurb de Beatport en español; breaksinfo etiqueta Spain;
+títulos Gofio Canario / Canarian Pleasure; roster con Dj Guanxe (ES)
+y AndrewFx (La Palma). No escribir «sede Canarias».
+
+Catálogo
+--------
+Género dominante: Breaks / Breakbeat / UK Bass.
+Excepción: The Gangster's Nightmare — Electronica.
+Distribución: Ditto Music (IDs numéricos, no serie ZYN).
+
+Núcleo: Dj Guanxe (la mayoría del listado).
+Círculo: DJ Zuko / dj zuko, AndrewFx, Red Flag, EVIL CREW, Rutek.
+Devis Hard: un collab (Electric Night). Bio sí, hero no.
+
+key_artists (hero público)
+--------------------------
+1. Dj Guanxe
+2. DJ Zuko
+3. AndrewFx
+4. EVIL CREW
+5. Rutek
+6. Red Flag
+
+key_releases
+------------
+- Dj Guanxe & DJ Zuko - Sound Scrachet (2026)
+- Red Flag & Dj Guanxe - Feel the Bass (2026)
+- AndrewFx & Devis Hard - Electric Night (2026)
+- Dj Guanxe - Destructor (2026)
+- Dj Guanxe - The Bass (2026)
+- DJ Zuko - Voltage (2026)
+- Dj Guanxe - Gofio Canario (2026)
+- Dj Guanxe - El Chicha (2026)
+- EVIL CREW & Rutek - Take Control (2026)
+- EVIL CREW & Rutek - The Gangster's Nightmare (2026)
