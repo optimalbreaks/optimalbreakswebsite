@@ -383,16 +383,16 @@ export const COMIC_CHARACTERS: ComicCharacter[] = [
     name: { es: 'The Boss', en: 'The Boss' },
     role: { es: 'El productor andaluz', en: 'The Andalusian producer' },
     text: {
-      es: 'Rapado, con gorra, perilla y los brazos cruzados: el productor andaluz de toda la vida. Lleva media vida haciendo breaks y es el que te cuenta las «Historias del breakbeat»: las que pasaron de verdad y nadie te había contado. Serio hasta que suelta la guasa, y cuando da su palabra, va a misa.',
-      en: 'Shaved head, cap, goatee and arms crossed: the classic Andalusian producer. He’s spent half his life making breaks and he’s the one who tells the “Breakbeat Stories”: the ones that really happened and nobody ever told you. Dead serious until the joke lands, and when he gives his word, that’s that.',
+      es: 'Andaluz hasta la médula. Rapado, con gorra, perilla y los brazos cruzados: el productor andaluz de toda la vida. Lleva media vida haciendo breaks y es el que te cuenta las «Historias del breakbeat»: las que pasaron de verdad y nadie te había contado. Serio hasta que suelta la guasa, y cuando da su palabra, va a misa.',
+      en: 'Andalusian to the bone. Shaved head, cap, goatee and arms crossed: the classic Andalusian producer. He’s spent half his life making breaks and he’s the one who tells the “Breakbeat Stories”: the ones that really happened and nobody ever told you. Dead serious until the joke lands, and when he gives his word, that’s that.',
     },
     alt: { es: 'The Boss, un chaval delgado con gorra negra de visera plana, perilla, camiseta negra y un brazo tatuado, con los brazos cruzados sobre un fondo verde y blanco', en: 'The Boss, a slim young man in a black flat-brim cap, goatee, black T-shirt and one tattooed arm, arms crossed against a green and white background' },
     quote: { es: 'Palabra de Boss.', en: 'Boss’s word.' },
     more: {
       label: { es: 'Cosas del jefe', en: 'Boss stuff' },
       items: {
-        es: ['Presenta las «Historias del breakbeat»: una historia real en dos minutos.', 'En cada vídeo viste de un solo color y no repite nunca. Las zapatillas, siempre las mismas.', 'Su tío jura que estuvo en todas. En todas.', 'La pulsera roja no se la quita ni para producir.'],
-        en: ['He hosts the “Breakbeat Stories”: a true story in two minutes.', 'In every video he wears a single colour and never repeats one. The trainers are always the same.', 'His uncle swears he was at every one of them. Every single one.', 'The red bracelet never comes off, not even in the studio.'],
+        es: ['Presenta las «Historias del breakbeat»: una historia real en dos minutos.', 'Está tan orgulloso de sus tatuajes que hasta con chaqueta se remanga para que se le vean.', 'En cada vídeo viste de un solo color y no repite nunca. Las zapatillas, siempre las mismas.', 'Su tío jura que estuvo en todas. En todas.', 'La pulsera roja no se la quita ni para producir.'],
+        en: ['He hosts the “Breakbeat Stories”: a true story in two minutes.', 'He’s so proud of his tattoos that even in a jacket he rolls his sleeve up so you can see them.', 'In every video he wears a single colour and never repeats one. The trainers are always the same.', 'His uncle swears he was at every one of them. Every single one.', 'The red bracelet never comes off, not even in the studio.'],
       },
     },
   },
