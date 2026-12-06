@@ -138,6 +138,7 @@ export const FOLLOW_BOARD_LIMIT = 140
 /**
  * Fuera del corte de 140, pero el pase de las 13:00 lee su ficha y publica sus créditos.
  * 15 oct 2026: Dubaxface y AceNoise. 12 nov 2026: Wiguez, Periko y Tedy Leon.
+ * 6 dic 2026: Jordi Slate (en Beatport y en la ficha; no «Slade»).
  * El tablero público no cambia: sigue siendo el Top 100, y el corte de lectura sigue en 140.
  */
 const EXTRA_FOLLOW_NAMES = [
@@ -215,6 +216,8 @@ const EXTRA_FOLLOW_NAMES = [
   'Amnexiac',
   'The Hotheadz',
   'Bass Master',
+  // 6 dic 2026: fuera del corte. El pase publica su ficha entera, cualquier género.
+  'Jordi Slate',
 ]
 
 /** Tedy Leon no tiene ficha. Sin esta página el nombre no abre Beatport. */
