@@ -97,6 +97,17 @@ const nextConfig = {
         destination: '/:lang/artists/dj-superbreak',
         permanent: true,
       },
+      /** Heat Future Xmas, 24 dic 2026: el mismo cartel se guardó como Heart y como Beat. */
+      {
+        source: '/:lang/events/heart-future-xmas-nochebuena-2026',
+        destination: '/:lang/events/heat-future-xmas-nochebuena-2026',
+        permanent: true,
+      },
+      {
+        source: '/:lang/events/beat-future-xmas-nochebuena-2026',
+        destination: '/:lang/events/heat-future-xmas-nochebuena-2026',
+        permanent: true,
+      },
       /** El chat leyó CIRCUS como CIRKUS. Es el 13º aniversario de FunkTasty, 16 ene 2027. */
       {
         source: '/:lang/events/cirkus-rave-aniversario',
