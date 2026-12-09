@@ -1,0 +1,36 @@
+DJ Žaibas — ficha revisada el 9 dic 2026
+==========================================
+
+Fuentes leídas ese día: ficha de Beatport 1216113 (43 filas de temas),
+Apple Music 1596975102, SoundCloud soundcloud.com/djzaibas y el texto
+que ya estaba en la ficha. Chartmetric repite la presentación de
+SoundCloud; no se publican oyentes ni mercados.
+
+Qué se guardó
+-------------
+- Catálogo Beatport entero. Las reediciones (el mismo corte en el álbum
+  Outbreakbeat, en la compilación de los cinco años y en Virtual Ascent)
+  no abren otra fila: se queda la primera fecha. Ocho filas que el pase
+  había fechado con el disco posterior se devolvieron al sencillo:
+  Snowboard 97 (19 jul 2024), Dreamscape (16 ago 2024), Tamsoje
+  (20 sep 2024), Mildness (25 oct 2024), International Oceanographic
+  (22 nov 2024), Reality Shift (21 mar 2025), Vilnius Drift (4 abr 2025)
+  y The Same (1 may 2026).
+- The Awakening, Iridium Breakz I, Hidden Transmission y Alpujarra Rave
+  están en Apple / €covol y no en la ficha de artista de Beatport. Se
+  citan en la bio y no se inventa un id de Beatport.
+- Foto: Beatport sirve el avatar genérico (0dc61986). SoundCloud es un
+  logo verde. Se subió la imagen de artista de Apple Music (3 dic 2024,
+  de espaldas a los platos, luz verde) a
+  media/artists/dj-zaibas/portrait.png.
+- SoundCloud y Beatport en los enlaces. Entra en el seguimiento diario
+  del pase (EXTRA_FOLLOW_NAMES), cualquier género.
+- Beatport escribe el crédito como «z» + carón, y la ficha busca la
+  letra compuesta. Sin componer el nombre, En Optimal Breaks solo veía
+  Andromeda. Los 30 créditos quedaron compuestos y el pase nuevo también
+  los compone al guardar.
+
+No consta
+---------
+Nombre civil, nacionalidad, ni una trayectoria de DJ aparte del alias.
+No es dueño de Close Your Eyes, €covol ni 83. Aswang no tiene ficha.

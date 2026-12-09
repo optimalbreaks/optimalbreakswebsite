@@ -28,7 +28,7 @@ function artistNameTokens(artists: unknown): string[] {
     )
   }
   return names
-    .map((n) => n.trim().toLowerCase().replace(/\s+/g, ' '))
+    .map((n) => n.trim().normalize('NFC').toLowerCase().replace(/\s+/g, ' '))
     .filter(Boolean)
     .sort()
 }

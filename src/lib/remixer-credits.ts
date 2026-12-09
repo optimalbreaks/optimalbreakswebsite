@@ -98,7 +98,7 @@ export function mergeArtistCreditObjects<T extends { name?: string }>(
   const out: T[] = []
   const seen = new Set<string>()
   const push = (name: string, extra?: T) => {
-    const n = name.trim()
+    const n = name.trim().normalize('NFC')
     if (!n) return
     const key = n.toLowerCase()
     if (seen.has(key)) return
