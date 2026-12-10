@@ -181,11 +181,13 @@ export default async function OrganizationDetailPage({ params }: Props) {
           ? { address: { '@type': 'PostalAddress', addressLocality: organization.base_city, addressCountry: organization.country } }
           : {}),
         ...(socials.length ? { sameAs: socials.map(([, v]) => v) } : {}),
-        ...(upcomingEvents.length
-          ? {
-              event: upcomingEvents.slice(0, 20).map((e) => agendaEventJsonLd(e, lang, { promoterName: organization.name, promoterSlug: slug })),
-            }
-          : {}),
+        ...(() => {
+          const event = upcomingEvents
+            .slice(0, 20)
+            .map((e) => agendaEventJsonLd(e, lang, { promoterName: organization.name, promoterSlug: slug }))
+            .filter((row): row is Record<string, unknown> => row !== null)
+          return event.length ? { event } : {}
+        })(),
       },
       breadcrumbJsonLd([
         { name: es ? 'Inicio' : 'Home', url: `${SITE_URL}/${lang}` },

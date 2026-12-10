@@ -467,14 +467,16 @@ export function eventJsonLd(input: EventJsonLdInput, lang: Locale): Record<strin
 
   const isoCountry = isoCountryCodeFromCode(input.country)
 
+  const city = input.city?.trim() || ''
+  const countryName = input.country?.trim() || ''
   const location: Record<string, unknown> = {
     '@type': 'Place',
-    name: input.venue || `${input.city}, ${input.country}`,
+    name: input.venue?.trim() || [city, countryName].filter(Boolean).join(', ') || input.name,
     address: {
       '@type': 'PostalAddress',
       ...(input.address ? { streetAddress: input.address } : {}),
-      addressLocality: input.city,
-      ...(isoCountry ? { addressCountry: isoCountry } : { addressCountry: input.country }),
+      ...(city || countryName ? { addressLocality: city || countryName } : {}),
+      ...(isoCountry ? { addressCountry: isoCountry } : countryName ? { addressCountry: countryName } : {}),
     },
     ...(input.coords
       ? {
@@ -599,7 +601,8 @@ export function agendaEventJsonLd(
   },
   lang: Locale,
   opts: { performers?: string[]; promoterName?: string | null; promoterSlug?: string | null } = {},
-): Record<string, unknown> {
+): Record<string, unknown> | null {
+  if (!e.date_start) return null
   const performers = opts.performers ?? []
   const ld = eventJsonLd(
     {

@@ -420,16 +420,22 @@ export default async function FestivalSeriesPage({ params }: Props) {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'EventSeries',
+        // ItemList, no EventSeries: Google trata EventSeries como Event y exige
+        // startDate y location. La serie no es una sola noche ni un solo sitio.
+        '@type': 'ItemList',
         name: series.name,
         url,
         description: paragraphs.join(' '),
-        ...(parentBrand
-          ? { superEvent: { '@type': 'EventSeries', name: parentBrand.name, url: `${SITE_URL}/${lang}/festivals/${parentBrand.slug}` } }
-          : {}),
-        subEvent: editions
+        numberOfItems: editions.filter((e) => e.date_start).slice(0, 25).length,
+        itemListElement: editions
+          .filter((e) => e.date_start)
           .slice(0, 25)
-          .map((e) => agendaEventJsonLd(e, lang, { performers: flattenLineupArtistNames(e.lineup ?? []) })),
+          .map((e, i) => ({
+            '@type': 'ListItem',
+            position: i + 1,
+            item: agendaEventJsonLd(e, lang, { performers: flattenLineupArtistNames(e.lineup ?? []) }),
+          }))
+          .filter((row) => row.item),
       },
       breadcrumbJsonLd([
         { name: es ? 'Inicio' : 'Home', url: `${SITE_URL}/${lang}` },

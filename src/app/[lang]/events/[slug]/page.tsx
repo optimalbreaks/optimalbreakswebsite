@@ -675,7 +675,12 @@ export default async function EventDetailPage({ params, searchParams }: Props) {
     .filter((x): x is Record<string, unknown> => x !== null)
   const jsonLdGraph = {
     '@context': 'https://schema.org',
-    '@graph': [eventLd, breadcrumbLd, ...(faqLd ? [faqLd] : []), ...sessionsLd],
+    '@graph': [
+      ...(event.date_start ? [eventLd] : []),
+      breadcrumbLd,
+      ...(faqLd ? [faqLd] : []),
+      ...sessionsLd,
+    ],
   }
 
   let festivalSections = splitFestivalDescriptionSections(rawDesc, lang === 'es' ? 'es' : 'en')
