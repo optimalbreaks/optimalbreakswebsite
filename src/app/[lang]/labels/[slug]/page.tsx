@@ -357,7 +357,8 @@ export default async function LabelDetailPage({ params, searchParams }: Props) {
       <div className="px-4 sm:px-6 pt-8 sm:pt-12">
       <Link href={`/${lang}/labels`} className="btn-back"><span className="arrow">←</span> {lang === 'es' ? 'Volver a Sellos' : 'Back to Labels'}</Link>
 
-      {/* Misma estructura hero que artistas: logo acotado + título/compartir en fila (md+) */}
+      {/* Misma estructura hero que artistas: logo + título en fila (md+).
+          Las listas van debajo, a todo el ancho: al lado del logo la barra de botones aplasta el crédito. */}
       <header className={`${showcaseArtists.length > 0 ? 'mb-0' : 'mb-8 md:mb-10'} border-b-[3px] border-[var(--ink)] pb-8 md:pb-10`}>
         <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 lg:gap-10 items-stretch md:items-start">
           <div className="w-full max-w-[min(100%,300px)] sm:max-w-[340px] md:max-w-[min(400px,40vw)] shrink-0 mx-auto md:mx-0">
@@ -379,6 +380,8 @@ export default async function LabelDetailPage({ params, searchParams }: Props) {
               <FanCounter type="label" entityId={label.id} lang={lang} />
               <ShareButtons url={`/${lang}/labels/${slug}`} title={`${label.name} | Optimal Breaks`} lang={lang} />
             </div>
+          </div>
+        </div>
             {(beatportTopTracks.length || beatportPlayFallback) ? (
               <BeatportTopTracks
                 tracks={beatportTopTracks}
@@ -422,8 +425,6 @@ export default async function LabelDetailPage({ params, searchParams }: Props) {
                 </span>
               </a>
             )}
-          </div>
-        </div>
       </header>
       </div>
 
@@ -441,9 +442,9 @@ export default async function LabelDetailPage({ params, searchParams }: Props) {
       ) : null}
 
       <div className="px-4 sm:px-6 pt-8 pb-14 sm:pt-12 sm:pb-20">
-      <div className={`grid grid-cols-1 gap-0 border-4 border-[var(--ink)] ${hasSidebar ? 'md:grid-cols-[2fr_1fr]' : ''}`}>
-        {/* Bio */}
-        <div className={`p-6 sm:p-8 ${hasSidebar ? 'border-b-[3px] md:border-b-0 md:border-r-[3px] border-[var(--ink)]' : ''}`}>
+      <div className={`grid grid-cols-1 gap-0 border-4 border-[var(--ink)] ${hasSidebar ? 'lg:grid-cols-[2fr_1fr]' : ''}`}>
+        {/* Bio. Dos columnas desde lg: a 768 la columna negra se queda demasiado estrecha. */}
+        <div className={`p-6 sm:p-8 ${hasSidebar ? 'border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-[var(--ink)]' : ''}`}>
           <div className="flex flex-wrap gap-2 mb-4">
             {label.country ? (
               <CountryBadge country={label.country} lang={lang} size="md" variant="cutout" />

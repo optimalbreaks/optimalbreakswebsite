@@ -376,7 +376,9 @@ export default async function ArtistDetailPage({ params, searchParams }: Props) 
           <span className="arrow">←</span> {lang === 'es' ? 'Volver a Artistas' : 'Back to Artists'}
         </Link>
 
-        {/* Hero: misma proporción cuadrada que las cards del listado; en md+ foto + nombre en fila */}
+        {/* Hero: foto + nombre en fila desde md. Las listas van debajo, a todo el ancho:
+            al lado de la foto (desde 768) la barra de botones se queda el hueco y el
+            crédito del tema cae a 0 px (se lee en vertical). */}
         <header className="mb-8 md:mb-10 border-b-[3px] border-[var(--ink)] pb-8 md:pb-10">
           <div className="flex flex-col-reverse md:flex-row gap-6 md:gap-8 lg:gap-10 items-stretch md:items-start">
             <div className="w-full max-w-[min(100%,300px)] sm:max-w-[340px] md:max-w-[min(400px,40vw)] shrink-0 mx-auto md:mx-0">
@@ -460,49 +462,49 @@ export default async function ArtistDetailPage({ params, searchParams }: Props) 
                   lang={lang}
                 />
               </div>
-              {(beatportTopTracks.length || beatportPlayFallback) ? (
-                <BeatportTopTracks
-                  tracks={beatportTopTracks}
-                  beatportUrl={artist.beatport_url}
-                  lang={lang}
-                  entityName={artist.name_display || artist.name}
-                  artistSlugMap={artistSlugMap}
-                  labelSlugMap={labelSlugMap}
-                  saveRefsByUrl={beatportSaveRefs}
-                  origin={{
-                    kind: 'artist',
-                    id: artist.id,
-                    slug: artist.slug,
-                    name: artist.name_display || artist.name,
-                  }}
-                  fallbackTrack={beatportPlayFallback}
-                />
-              ) : null}
-              {featuredPicks.length > 0 ? (
-                <ArtistFeaturedTracks
-                  picks={featuredPicks}
-                  lang={lang}
-                  entityName={artist.name_display || artist.name}
-                  artistSlugMap={artistSlugMap}
-                  labelSlugMap={labelSlugMap}
-                  heading={lang === 'es' ? 'EN OPTIMAL BREAKS' : 'ON OPTIMAL BREAKS'}
-                  badge="OB"
-                  saveCounts={onSiteSaveCounts}
-                  origin={{
-                    kind: 'artist',
-                    id: artist.id,
-                    slug: artist.slug,
-                    name: artist.name_display || artist.name,
-                  }}
-                />
-              ) : null}
             </div>
           </div>
+          {(beatportTopTracks.length || beatportPlayFallback) ? (
+            <BeatportTopTracks
+              tracks={beatportTopTracks}
+              beatportUrl={artist.beatport_url}
+              lang={lang}
+              entityName={artist.name_display || artist.name}
+              artistSlugMap={artistSlugMap}
+              labelSlugMap={labelSlugMap}
+              saveRefsByUrl={beatportSaveRefs}
+              origin={{
+                kind: 'artist',
+                id: artist.id,
+                slug: artist.slug,
+                name: artist.name_display || artist.name,
+              }}
+              fallbackTrack={beatportPlayFallback}
+            />
+          ) : null}
+          {featuredPicks.length > 0 ? (
+            <ArtistFeaturedTracks
+              picks={featuredPicks}
+              lang={lang}
+              entityName={artist.name_display || artist.name}
+              artistSlugMap={artistSlugMap}
+              labelSlugMap={labelSlugMap}
+              heading={lang === 'es' ? 'EN OPTIMAL BREAKS' : 'ON OPTIMAL BREAKS'}
+              badge="OB"
+              saveCounts={onSiteSaveCounts}
+              origin={{
+                kind: 'artist',
+                id: artist.id,
+                slug: artist.slug,
+                name: artist.name_display || artist.name,
+              }}
+            />
+          ) : null}
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr] gap-0 border-4 border-[var(--ink)]">
-          {/* Bio */}
-          <div className="p-6 sm:p-8 border-b-[3px] md:border-b-0 md:border-r-[3px] border-[var(--ink)]">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-0 border-4 border-[var(--ink)]">
+          {/* Bio. Dos columnas desde lg: a 768 la columna negra se queda en ~230 px y los títulos de mix se parten. */}
+          <div className="p-6 sm:p-8 border-b-[3px] lg:border-b-0 lg:border-r-[3px] border-[var(--ink)]">
             <div className="flex flex-wrap gap-2 mb-4">
               {artist.styles?.map((s: string, i: number) => (
                 <span key={i} className="cutout red">{s}</span>

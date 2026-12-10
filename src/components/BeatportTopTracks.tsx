@@ -519,8 +519,10 @@ export default function BeatportTopTracks({
                   className={`flex flex-col gap-3 py-3 sm:py-4 px-3 sm:px-5 border-b-[3px] transition-colors ${hasFull ? exclusiveRowClass(isActive) : isActive ? 'bg-[var(--red)]/15 border-[var(--red)]/30' : 'border-[var(--ink)]/10 hover:bg-[var(--yellow)]/10'}`}
                 >
                   {hasFull ? <ExclusiveFullBanner lang={lang} /> : null}
-                  <div className={`flex flex-col gap-3 ${stacked ? '' : 'sm:flex-row sm:items-start sm:gap-4'}`}>
-                    <div className={`flex items-start gap-3 min-w-0 ${stacked ? '' : 'flex-1'}`}>
+                  {/* Misma fila que En Optimal Breaks: botones debajo del título hasta lg.
+                      Desde 640 en la misma línea, la barra se come el crédito. */}
+                  <div className={`flex flex-col gap-3 ${stacked ? '' : 'lg:flex-row lg:items-start lg:gap-4'}`}>
+                    <div className={`flex items-start gap-3 min-w-0 ${stacked ? '' : 'flex-1 lg:min-w-[16rem]'}`}>
                       <PositionBadge position={t.position} variant={badgeVariant} />
 
                       {t.artwork_url && (

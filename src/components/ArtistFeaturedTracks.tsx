@@ -521,8 +521,11 @@ export default function ArtistFeaturedTracks({
                       <span className="ml-auto hidden md:inline font-normal opacity-75 text-[10px] tracking-[0.05em] shrink-0">PREVIEW</span>
                     </div>
                   ) : null}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
-                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                  {/* La barra no encoge. En fila desde 640 se queda ~400 px y el crédito
+                      cae a 0 px (se lee en vertical). Hasta lg, el título ocupa el ancho
+                      y los botones van debajo. Igual que Mis Tracks. */}
+                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+                    <div className="flex items-start gap-3 min-w-0 flex-1 lg:min-w-[16rem]">
                       <Link
                         href={chartHref}
                         className="inline-flex flex-col items-center justify-center shrink-0 w-12 h-12 sm:w-14 sm:h-14 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] hover:bg-[var(--yellow)]/30 transition-colors no-underline"
