@@ -97,6 +97,12 @@ const nextConfig = {
         destination: '/:lang/artists/dj-superbreak',
         permanent: true,
       },
+      /** Ilusión Breaks XMAX, 24 dic 2026: el chat leyó Illusion y abrió otra ficha. */
+      {
+        source: '/:lang/events/illusion-breaks-xmas',
+        destination: '/:lang/events/ilusion-breaks-xmax',
+        permanent: true,
+      },
       /** Heat Future Xmas, 24 dic 2026: el mismo cartel se guardó como Heart y como Beat. */
       {
         source: '/:lang/events/heart-future-xmas-nochebuena-2026',
