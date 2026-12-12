@@ -140,6 +140,7 @@ export const FOLLOW_BOARD_LIMIT = 140
  * 15 oct 2026: Dubaxface y AceNoise. 12 nov 2026: Wiguez, Periko y Tedy Leon.
  * 6 dic 2026: Jordi Slate (en Beatport y en la ficha; no «Slade»).
  * 9 dic 2026: DJ Žaibas (Beatport escribe «Dj žaibas»).
+ * 12 dic 2026: Ruler (ficha `/artists/ruler`, Beatport 825720).
  * El tablero público no cambia: sigue siendo el Top 100, y el corte de lectura sigue en 140.
  */
 const EXTRA_FOLLOW_NAMES = [
@@ -221,6 +222,8 @@ const EXTRA_FOLLOW_NAMES = [
   'Jordi Slate',
   // 9 dic 2026. En Beatport el crédito es «Dj žaibas»; la clave queda igual.
   'DJ Žaibas',
+  // 12 dic 2026: fuera del corte. El pase publica su ficha entera, cualquier género.
+  'Ruler',
 ]
 
 /** Tedy Leon no tiene ficha. Sin esta página el nombre no abre Beatport. */
