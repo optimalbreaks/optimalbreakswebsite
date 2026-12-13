@@ -12,7 +12,8 @@
     "platform": "youtube",
     "video_url": "https://youtu.be/vAoeDFcAntI",
     "embed_url": "https://youtu.be/vAoeDFcAntI",
-    "image_url": "https://i.ytimg.com/vi/vAoeDFcAntI/hqdefault.jpg",
+    "image_url": "https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/mixes/afghan-headspin-olibass-open-air-2026/cover.webp",
+    "download_url": "https://github.com/optimalbreaks/optimalbreakswebsite/releases/download/sesiones-descarga/afghan-headspin-olibass-open-air-2026.mp3",
     "event_slug": "olibass-music-festival-open-air",
     "is_featured": false
   }
