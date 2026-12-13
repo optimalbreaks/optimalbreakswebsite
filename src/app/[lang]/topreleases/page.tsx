@@ -1,10 +1,11 @@
 // ============================================
 // OPTIMAL BREAKS — Top novedades
 // ----------------------------------------------
-// Dos secciones. Arriba, el lanzamiento de hoy: un resumen y las carátulas
-// de la selección de Optimal Breaks. El botón de play suena el día entero
-// (selección y el resto, en ese orden). El calendario y la lista entera
-// viven en el artículo (`/topreleases/dia/YYYY-MM-DD`), no aquí.
+// Dos secciones. Arriba, el lanzamiento de hoy (si hoy no hay nada en la web,
+// el último día que sí tuvo): un resumen y las carátulas de la selección de
+// Optimal Breaks. El botón de play suena el día entero (selección y el resto,
+// en ese orden). El calendario y la lista entera viven en el artículo
+// (`/topreleases/dia/YYYY-MM-DD`), no aquí.
 // Debajo, los meses (antes, quincenas) y las temporadas, que nacen en el blog.
 // Arriba el último mes (suena ahí mismo), debajo una tarjeta por temporada
 // con sus meses dentro. `?year=` cambia de año cuando hay más de uno. Las
@@ -17,7 +18,7 @@ import type { Metadata } from 'next'
 import CardThumbnail from '@/components/CardThumbnail'
 import { DigestTrackStrip } from '@/components/FortnightDigest'
 import { getDictionary } from '@/lib/dictionaries'
-import { DAY_COPY, dayReleaseBlurb, getFortnightLive, loadDayReleases, longReleaseDay, type FortnightLive } from '@/lib/fortnight-live'
+import { DAY_COPY, dayReleaseBlurb, getFortnightLive, loadDayReleasesDoor, longReleaseDay, type FortnightLive } from '@/lib/fortnight-live'
 import { splitArtistDisplayLine } from '@/lib/artist-slug-map'
 import type { Locale } from '@/lib/i18n-config'
 import { PUBLIC_CATALOG_CACHE_TAG } from '@/lib/revalidate-public'
@@ -62,6 +63,7 @@ const COPY = {
     playMonth: '▶ ESCUCHAR EL MES · {n} TEMAS',
     playSeason: (label: string) => `▶ ESCUCHAR ${label} · {n} TEMAS`,
     playDay: '▶ ESCUCHAR HOY · {n} TEMAS',
+    playDayPast: '▶ ESCUCHAR EL DÍA · {n} TEMAS',
     years: 'AÑO',
   },
   en: {
@@ -93,6 +95,7 @@ const COPY = {
     playMonth: '▶ PLAY THE MONTH · {n} TRACKS',
     playSeason: (label: string) => `▶ PLAY ${label} · {n} TRACKS`,
     playDay: '▶ PLAY TODAY · {n} TRACKS',
+    playDayPast: '▶ PLAY THE DAY · {n} TRACKS',
     years: 'YEAR',
   },
 } as const
@@ -191,9 +194,8 @@ export default async function TopReleasesPage({
   await getDictionary(lang)
   const t = COPY[lang]
   const today = todayMadrid()
-  const day = today
   const supabase = createCachedSupabase(300, [PUBLIC_CATALOG_CACHE_TAG])
-  const dayTracksPromise = loadDayReleases(supabase, day)
+  const dayTracksPromise = loadDayReleasesDoor(supabase, today)
 
   // Solo los campos que pinta la página: el digest entero pesa 50–80 KB por artículo.
   const rows = await fetchAllPages<PostRow>(
@@ -236,10 +238,11 @@ export default async function TopReleasesPage({
     liveTargets.map((p) => getFortnightLive(p.from, p.until, p.season || p.month ? 20 : 10, { slug: p.slug, publishedAt: p.published_at })),
   )
   const live = new Map(liveTargets.map((p, i) => [p.slug, liveRows[i]]))
-  const dayGroups = await dayTracksPromise
+  const { day, groups: dayGroups } = await dayTracksPromise
   const dayCopy = DAY_COPY[lang]
   const dayQueue = [...dayGroups.picks, ...dayGroups.rest]
   const dayTotal = dayQueue.length
+  const dayIsToday = day === today
   const heroLabel = (p: Post) => (p.month ? (p.until >= today ? t.thisMonth : t.latestMonth) : t.latest)
 
   const mono = { fontFamily: "'Courier Prime', monospace" } as const
@@ -347,7 +350,7 @@ export default async function TopReleasesPage({
           </h2>
           <article className="border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)]">
             <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b-[3px] border-[var(--ink)] bg-[var(--yellow)]">
-              {day === today ? (
+              {dayIsToday ? (
                 <span className="px-1.5 py-0.5 text-[10px] font-black tracking-[2px] bg-[var(--red)] text-white" style={mono}>
                   {dayCopy.today}
                 </span>
@@ -367,7 +370,7 @@ export default async function TopReleasesPage({
                   groupKey={`topreleases:day-door:${day}`}
                   units={lang === 'es' ? ['escucha', 'escuchas'] : ['play', 'plays']}
                   show={dayGroups.picks.length}
-                  playAll={t.playDay}
+                  playAll={dayIsToday ? t.playDay : t.playDayPast}
                   large
                   plain
                   marked={dayGroups.picks.length}

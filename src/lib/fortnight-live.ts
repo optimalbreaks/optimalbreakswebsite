@@ -176,6 +176,49 @@ async function editorSavedKeys(ids: string[], urls: string[]): Promise<Set<strin
   return saved
 }
 
+/** Último `release_date` ≤ `until` con al menos un tema en edición publicada. */
+export async function latestPublishedReleaseDay(
+  sb: SupabaseClient<Database>,
+  until: string,
+): Promise<string | null> {
+  try {
+    const { data, error } = await sb
+      .from('chart_featured_tracks')
+      .select('release_date, chart_editions!inner(is_published)')
+      .eq('chart_editions.is_published', true)
+      .lte('release_date', until)
+      .gte('release_date', MIN_RELEASE_DAY)
+      .not('release_date', 'is', null)
+      .order('release_date', { ascending: false })
+      .limit(1)
+    if (error) throw error
+    const day = data?.[0]?.release_date?.slice(0, 10) || null
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null
+  } catch (err) {
+    console.warn('[day-releases-latest]', err instanceof Error ? err.message : err)
+    return null
+  }
+}
+
+/**
+ * Puerta de `/topreleases`: el día de hoy en Madrid; si no hay nada publicado
+ * ese día, el último que sí tuvo lanzamientos (no dejar la caja vacía).
+ */
+export async function loadDayReleasesDoor(
+  sb: SupabaseClient<Database>,
+  today: string,
+): Promise<{ day: string; groups: DayReleaseGroups }> {
+  const todayGroups = await loadDayReleases(sb, today)
+  if (todayGroups.picks.length + todayGroups.rest.length > 0) {
+    return { day: today, groups: todayGroups }
+  }
+  const fallback = await latestPublishedReleaseDay(sb, today)
+  if (!fallback || fallback === today) {
+    return { day: today, groups: todayGroups }
+  }
+  return { day: fallback, groups: await loadDayReleases(sb, fallback) }
+}
+
 /** Canciones de la web con esa fecha de salida. `picks` = «+» de Optimal Breaks. */
 export async function loadDayReleases(sb: SupabaseClient<Database>, day: string): Promise<DayReleaseGroups> {
   let rows: DayFeat[]
