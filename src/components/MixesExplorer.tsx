@@ -180,9 +180,7 @@ function MixPlayButton({ mix, size = 'lg' }: { mix: Mix; size?: 'lg' | 'sm' | 'x
 
   const sizeClass = size === 'lg'
     ? 'absolute bottom-3 right-3'
-    : size === 'sm'
-      ? 'mt-2'
-      : ''
+    : 'shrink-0'
 
   return (
     <button
@@ -460,10 +458,17 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
     search.trim() !== '' || yearFilter !== 'all' || platform !== 'all' || onlyDownloads
 
   const chipBase =
-    'cursor-pointer border-[3px] border-[var(--ink)] px-2.5 py-1 transition-colors text-[9px] sm:text-[10px] font-bold uppercase tracking-wider'
+    'shrink-0 cursor-pointer border-[3px] border-[var(--ink)] px-2.5 py-1 transition-colors text-[10px] sm:text-[11px] font-bold uppercase tracking-wider'
   const chipFont: CSSProperties = {
     fontFamily: "'Courier Prime', monospace",
   }
+  const liveYear = new Date().getFullYear()
+  const yearChip = (active: boolean, marked: boolean) =>
+    active
+      ? 'bg-[var(--red)] text-white border-[var(--red)]'
+      : marked
+        ? 'bg-[var(--yellow)]'
+        : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'
 
   function clearFilters() {
     setSearch('')
@@ -496,62 +501,85 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
         </button>
       ) : null}
       {mf ? (
-        <div className="mb-6 space-y-4 border-b-[3px] border-[var(--ink)] pb-6">
-          <div className="relative max-w-md">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dim)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={mf.search_placeholder}
-              className="w-full border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 pl-10 py-2 text-sm focus:outline-none focus:border-[var(--red)] transition-colors"
-              style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700 }}
-            />
+        <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[4px_4px_0_var(--ink)]">
+          <div className="flex flex-col gap-3 border-b-[3px] border-[var(--ink)] p-3 sm:flex-row sm:items-center sm:p-4">
+            <div className="relative min-w-0 flex-1">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--dim)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" strokeLinecap="round" />
+              </svg>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={mf.search_placeholder}
+                className="w-full border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 pl-10 py-2 text-sm focus:outline-none focus:border-[var(--red)] transition-colors"
+                style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700 }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <p
+                className="text-[var(--dim)] m-0"
+                style={{ fontFamily: "'Special Elite', monospace", fontSize: '14px' }}
+              >
+                {mf.showing.replace('{n}', String(filtered.length)).replace('{total}', String(mixes.length))}
+              </p>
+              {hasNonDefaultFilters ? (
+                <button
+                  type="button"
+                  onClick={clearFilters}
+                  style={chipFont}
+                  className={`${chipBase} bg-[var(--paper)] hover:bg-[var(--yellow)]`}
+                >
+                  ✕ {mf.clear_filters}
+                </button>
+              ) : null}
+              <ViewToggle view={view} setView={setView} labels={dict} />
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 gap-y-3">
+          <div className="flex min-w-0 items-center gap-2 border-b-[3px] border-[var(--ink)] px-3 py-2.5">
             <span
-              className="shrink-0 text-[var(--dim)] mr-1"
+              className="shrink-0 text-[var(--dim)]"
               style={{ fontFamily: "'Courier Prime', monospace", fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase' }}
             >
               {mf.year_label}
             </span>
-            <button
-              type="button"
-              style={chipFont}
-              className={`${chipBase} ${yearFilter === 'all' ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-              onClick={() => setYearFilter('all')}
-            >
-              {mf.all_years}
-            </button>
-            {distinctYears.map((y) => (
-              <button
-                key={y}
-                type="button"
-                style={chipFont}
-                className={`${chipBase} ${yearFilter === y ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-                onClick={() => setYearFilter(y)}
-              >
-                {y}
-              </button>
-            ))}
-            {hasUndatedMixes ? (
+            <div className="flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
                 type="button"
                 style={chipFont}
-                className={`${chipBase} ${yearFilter === 'undated' ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
-                onClick={() => setYearFilter('undated')}
+                className={`${chipBase} ${yearChip(yearFilter === 'all', false)}`}
+                onClick={() => setYearFilter('all')}
               >
-                {mf.undated}
+                {mf.all_years}
               </button>
-            ) : null}
+              {distinctYears.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  style={chipFont}
+                  className={`${chipBase} ${yearChip(yearFilter === y, y === liveYear)}`}
+                  onClick={() => setYearFilter(y)}
+                >
+                  {y}
+                </button>
+              ))}
+              {hasUndatedMixes ? (
+                <button
+                  type="button"
+                  style={chipFont}
+                  className={`${chipBase} ${yearChip(yearFilter === 'undated', false)}`}
+                  onClick={() => setYearFilter('undated')}
+                >
+                  {mf.undated}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {distinctPlatforms.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 gap-y-3">
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
               <span
                 className="shrink-0 text-[var(--dim)] mr-1"
                 style={{ fontFamily: "'Courier Prime', monospace", fontSize: '10px', letterSpacing: '2px', textTransform: 'uppercase' }}
@@ -582,7 +610,7 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
                   type="button"
                   style={chipFont}
                   aria-pressed={onlyDownloads}
-                  className={`${chipBase} ${onlyDownloads ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--yellow)] hover:bg-[var(--red)] hover:text-white'}`}
+                  className={`${chipBase} ${onlyDownloads ? 'bg-[var(--red)] text-white border-[var(--red)]' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'}`}
                   onClick={() => setOnlyDownloads((v) => !v)}
                 >
                   ⬇ {es ? 'Descargables' : 'Downloadable'} ({downloadCount})
@@ -590,31 +618,12 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
               ) : null}
             </div>
           ) : null}
-
-          <div className="flex flex-wrap items-center gap-3 gap-y-2">
-            <p
-              className="text-[var(--dim)] m-0"
-              style={{ fontFamily: "'Special Elite', monospace", fontSize: '14px' }}
-            >
-              {mf.showing.replace('{n}', String(filtered.length)).replace('{total}', String(mixes.length))}
-            </p>
-            {hasNonDefaultFilters ? (
-              <button
-                type="button"
-                onClick={clearFilters}
-                style={chipFont}
-                className={`${chipBase} bg-[var(--paper)] hover:bg-[var(--yellow)]`}
-              >
-                ✕ {mf.clear_filters}
-              </button>
-            ) : null}
-          </div>
         </div>
-      ) : null}
-
-      <div className="flex justify-end mb-5">
-        <ViewToggle view={view} setView={setView} labels={dict} />
-      </div>
+      ) : (
+        <div className="flex justify-end mb-5">
+          <ViewToggle view={view} setView={setView} labels={dict} />
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <p
@@ -641,16 +650,32 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
               >
                 <h2
                   id={`mixes-year-${key}`}
-                  className={`mt-0 mb-4 sm:mb-5 pb-3 border-b-[4px] border-[var(--ink)] ${idx === 0 ? '' : 'pt-2'}`}
-                  style={{
-                    fontFamily: "'Unbounded', sans-serif",
-                    fontWeight: 900,
-                    fontSize: 'clamp(26px, 4.5vw, 40px)',
-                    letterSpacing: '-0.04em',
-                    lineHeight: 1.05,
-                  }}
+                  className={`mt-0 mb-4 sm:mb-5 flex items-baseline justify-between gap-4 border-b-[4px] border-[var(--ink)] pb-2 ${idx === 0 ? '' : 'pt-2'}`}
                 >
-                  {title}
+                  <span
+                    style={{
+                      fontFamily: "'Unbounded', sans-serif",
+                      fontWeight: 900,
+                      fontSize: 'clamp(26px, 4.5vw, 40px)',
+                      letterSpacing: '-0.04em',
+                      lineHeight: 1.05,
+                    }}
+                  >
+                    <span className="hl">{title}</span>
+                  </span>
+                  <span
+                    className="shrink-0 text-[var(--dim)]"
+                    style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '2px' }}
+                  >
+                    {visibleItems.length}{' '}
+                    {es
+                      ? visibleItems.length === 1
+                        ? 'SESIÓN'
+                        : 'SESIONES'
+                      : visibleItems.length === 1
+                        ? 'SESSION'
+                        : 'SESSIONS'}
+                  </span>
                 </h2>
                 {view === 'large' ? (
                   <LargeGrid mixes={items} lang={lang} isMixVisible={isMixVisible} autoplayMixId={autoplayMixId} />
@@ -665,7 +690,7 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
                     onClick={() =>
                       setVisibleByYear((v) => ({ ...v, [yearKey]: (v[yearKey] ?? MIXES_PAGE) + MIXES_PAGE }))
                     }
-                    className="w-full px-4 py-3 text-xs font-black tracking-wider text-[var(--ink)] border-[3px] border-t-0 border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)]/40 active:bg-[var(--yellow)]/60 transition-colors cursor-pointer"
+                    className="mt-4 w-full cursor-pointer border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-3 text-xs font-black tracking-wider text-[var(--ink)] shadow-[3px_3px_0_var(--ink)] transition-colors hover:bg-[var(--yellow)]"
                     style={{ fontFamily: "'Courier Prime', monospace" }}
                   >
                     {lang === 'es'
@@ -840,7 +865,7 @@ function LargeGrid({
                   {formatMixDateLine(m, lang)}
                 </span>
               </div>
-              <div className="mt-3" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(14px, 2.5vw, 18px)', textTransform: 'uppercase', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
+              <div className="mt-3 line-clamp-3" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(14px, 2.5vw, 18px)', textTransform: 'uppercase', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
                 <MixTitleLink mix={m} lang={lang} />
               </div>
               <div className="mt-2" style={{ fontFamily: "'Darker Grotesque', sans-serif", fontWeight: 900, fontSize: '14px', color: 'var(--red)' }}>
@@ -877,6 +902,25 @@ function LargeGrid({
   )
 }
 
+/** Fecha y duración, sin repetir la plataforma: el enlace va aparte. */
+function mixWhenLine(m: Mix, lang: string): string {
+  return formatMixDateLine(m, lang).replace(/^(YouTube|SoundCloud|Mixcloud) · /, '')
+}
+
+function PlatformJump({ href, label }: { href: string; label: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="shrink-0 bg-[var(--ink)] text-[var(--yellow)] no-underline transition-colors hover:bg-[var(--red)] hover:text-white"
+      style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '3px 7px' }}
+    >
+      {label} ↗
+    </a>
+  )
+}
+
 function CompactGrid({
   mixes,
   lang,
@@ -889,7 +933,7 @@ function CompactGrid({
   autoplayMixId?: string | null
 }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-0 border-4 border-[var(--ink)]">
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
       {mixes.map((m) => {
         const ytId = extractYouTubeId(m.video_url)
         const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
@@ -900,7 +944,7 @@ function CompactGrid({
             id={`mix-${m.id}`}
             className={
               visible
-                ? 'border-b-[3px] border-r-[3px] border-[var(--ink)] transition-all duration-150 hover:bg-[var(--yellow)] group flex flex-col overflow-hidden relative'
+                ? 'group relative flex min-w-0 flex-col overflow-hidden border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[3px_3px_0_var(--ink)] transition-colors duration-150 hover:bg-[var(--yellow)]'
                 : 'hidden'
             }
           >
@@ -921,34 +965,36 @@ function CompactGrid({
               <CardThumbnail src={m.image_url} alt={m.title} aspectClass="aspect-video" />
             )}
             <MixDownloadStrip mix={m} lang={lang} compact />
-            <div className="p-3 flex flex-col flex-grow min-h-0">
-              <div style={{ fontFamily: "'Darker Grotesque', sans-serif", fontWeight: 900, fontSize: '11px', color: 'var(--red)' }}>
+            <div className="flex min-h-0 min-w-0 flex-grow flex-col gap-1.5 p-3">
+              <div
+                className="truncate uppercase"
+                style={{ fontFamily: "'Darker Grotesque', sans-serif", fontWeight: 900, fontSize: '13px', letterSpacing: '0.04em', color: 'var(--red)', lineHeight: 1.1 }}
+              >
                 {m.artist_name}
               </div>
-              <div className="mt-1" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(11px, 2vw, 14px)', textTransform: 'uppercase', letterSpacing: '-0.3px', lineHeight: 1.2 }}>
+              <div
+                className="line-clamp-2"
+                style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(12px, 1.6vw, 14px)', textTransform: 'uppercase', letterSpacing: '-0.3px', lineHeight: 1.15 }}
+              >
                 <MixTitleLink mix={m} lang={lang} />
               </div>
-              <div className="flex flex-wrap gap-1 mt-1 items-center">
-                <span className="cutout red" style={{ fontSize: '7px', padding: '0px 4px', margin: 0 }}>{m.mix_type?.replace('_', ' ')}</span>
-                <span className="cutout outline" style={{ fontSize: '7px', padding: '0px 4px', margin: 0 }}>
-                  {formatMixDateLine(m, lang)}
+              <div className="mt-auto flex items-end justify-between gap-2 pt-1">
+                <span
+                  className="min-w-0 truncate text-[var(--dim)]"
+                  style={{ fontFamily: "'Courier Prime', monospace", fontSize: '10px', letterSpacing: '0.02em' }}
+                >
+                  {mixWhenLine(m, lang)}
                 </span>
+                {ytId ? (
+                  <PlatformJump href={m.video_url!} label="YouTube" />
+                ) : scTrackUrl ? (
+                  <PlatformJump href={soundCloudOpenHref(scTrackUrl, m.video_url)} label="SoundCloud" />
+                ) : getMixTrack(m) ? (
+                  <MixPlayButton mix={m} size="sm" />
+                ) : m.embed_url ? (
+                  <PlatformJump href={m.embed_url} label="Play" />
+                ) : null}
               </div>
-              {ytId ? (
-                <a href={m.video_url!} target="_blank" rel="noopener noreferrer" className="mt-2 bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors text-center" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 6px' }}>
-                  YouTube ↗
-                </a>
-              ) : scTrackUrl ? (
-                <a href={soundCloudOpenHref(scTrackUrl, m.video_url)} target="_blank" rel="noopener noreferrer" className="mt-2 bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors text-center" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 6px' }}>
-                  SoundCloud ↗
-                </a>
-              ) : getMixTrack(m) ? (
-                <MixPlayButton mix={m} size="sm" />
-              ) : m.embed_url ? (
-                <a href={m.embed_url} target="_blank" rel="noopener noreferrer" className="mt-2 bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors text-center" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 6px' }}>
-                  ▶ PLAY
-                </a>
-              ) : null}
             </div>
           </div>
         )

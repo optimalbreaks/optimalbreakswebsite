@@ -136,7 +136,7 @@ export default async function MixesPage({ params }: { params: Promise<{ lang: Lo
 
   return (
     <div className="lined min-h-screen">
-      <section className="px-4 sm:px-6 pt-10 pb-10 sm:pt-16 sm:pb-12 border-b-[5px] border-[var(--ink)]">
+      <section className="px-4 sm:px-6 pt-8 pb-8 sm:pt-12 sm:pb-10 border-b-[5px] border-[var(--ink)]">
         <div className="sec-tag">MIXES</div>
         <h1 className="sec-title">{dict.mixes.title}<br /><span className="hl">{lang === 'es' ? 'ESENCIALES' : 'ESSENTIAL'}</span></h1>
         <p style={{ fontFamily: "'Special Elite', monospace", fontSize: '17px', lineHeight: 1.8, maxWidth: '700px', color: 'var(--dim)' }}>{dict.mixes.subtitle}</p>
