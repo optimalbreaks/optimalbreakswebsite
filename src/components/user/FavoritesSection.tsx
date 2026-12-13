@@ -20,12 +20,12 @@ import CardThumbnail from '@/components/CardThumbnail'
 import FavoriteButton from '@/components/FavoriteButton'
 import LoadingBreaks from '@/components/LoadingBreaks'
 import type { ViewMode } from '@/components/ViewToggle'
-import SoundCloudVisualEmbed, { isSoundCloudTrackEmbedUrl, soundCloudOpenHref } from '@/components/SoundCloudVisualEmbed'
+import SoundCloudVisualEmbed, { soundCloudOpenHref } from '@/components/SoundCloudVisualEmbed'
+import { mixPlaybackEmbed } from '@/components/MixesExplorer'
 import {
   DashboardMixPlayButton,
   SectionHeader,
   YouTubeIframe,
-  extractYouTubeId,
   formatMixDateLine,
 } from './shared'
 
@@ -319,8 +319,7 @@ export default function FavoritesSection({ lang }: { lang: string }) {
         ) : mixView === 'large' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-[18px]">
             {mixes.map((m) => {
-              const ytId = extractYouTubeId(m.video_url)
-              const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+              const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
               return (
                 <div key={m.id} className="border-[3px] border-[var(--ink)] relative transition-all duration-150 bg-[var(--paper)] overflow-hidden group">
                   <FavoriteButton type="mix" entityId={m.id} lang={lang} />
@@ -354,7 +353,7 @@ export default function FavoritesSection({ lang }: { lang: string }) {
         ) : mixView === 'compact' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-0 border-4 border-[var(--ink)]">
             {mixes.map((m) => {
-              const ytId = extractYouTubeId(m.video_url)
+              const { ytId } = mixPlaybackEmbed(m)
               return (
                 <div key={m.id} className="border-b-[3px] border-r-[3px] border-[var(--ink)] transition-all duration-150 hover:bg-[var(--yellow)] group flex flex-col overflow-hidden relative">
                   <FavoriteButton type="mix" entityId={m.id} lang={lang} />
@@ -366,6 +365,7 @@ export default function FavoritesSection({ lang }: { lang: string }) {
                       <span className="cutout red" style={{ fontSize: '7px', padding: '0px 4px', margin: 0 }}>{m.mix_type?.replace('_', ' ')}</span>
                       <span style={{ fontFamily: "'Courier Prime', monospace", fontSize: '9px', color: 'var(--dim)' }}>{formatMixDateLine(m, lang)}</span>
                     </div>
+                    {!ytId && m.download_url?.startsWith('https://') ? <DashboardMixPlayButton m={m} /> : null}
                   </div>
                 </div>
               )
@@ -374,7 +374,7 @@ export default function FavoritesSection({ lang }: { lang: string }) {
         ) : (
           <div className="border-4 border-[var(--ink)]">
             {mixes.map((m) => {
-              const ytId = extractYouTubeId(m.video_url)
+              const { ytId } = mixPlaybackEmbed(m)
               return (
                 <div key={m.id} className="border-b-[2px] border-[var(--ink)] px-4 sm:px-6 py-3 transition-all duration-150 hover:bg-[var(--yellow)]/40 relative">
                   <FavoriteButton type="mix" entityId={m.id} lang={lang} className="!top-1/2 !-translate-y-1/2 !right-3" />

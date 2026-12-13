@@ -11,13 +11,12 @@ import CardThumbnail from '@/components/CardThumbnail'
 import LoadingBreaks from '@/components/LoadingBreaks'
 import FavoriteButton from '@/components/FavoriteButton'
 import type { ViewMode } from '@/components/ViewToggle'
-import SoundCloudVisualEmbed, { isSoundCloudTrackEmbedUrl, soundCloudOpenHref } from '@/components/SoundCloudVisualEmbed'
-import { getMixTrack } from '@/components/MixesExplorer'
+import SoundCloudVisualEmbed, { soundCloudOpenHref } from '@/components/SoundCloudVisualEmbed'
+import { getMixTrack, mixPlaybackEmbed } from '@/components/MixesExplorer'
 import {
   DashboardMixPlayButton,
   SectionHeader,
   YouTubeIframe,
-  extractYouTubeId,
   formatMixDateLine,
 } from './shared'
 
@@ -60,8 +59,7 @@ export default function MixesSection({ lang }: { lang: string }) {
       ) : view === 'large' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-[18px]">
           {mixes.map((m) => {
-            const ytId = extractYouTubeId(m.video_url)
-            const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+            const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
             return (
               <div key={m.id} className="border-[3px] border-[var(--ink)] relative transition-all duration-150 bg-[var(--paper)] overflow-hidden group">
                 <FavoriteButton type="mix" entityId={m.id} lang={lang} />
@@ -99,8 +97,7 @@ export default function MixesSection({ lang }: { lang: string }) {
       ) : view === 'compact' ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-0 border-4 border-[var(--ink)]">
           {mixes.map((m) => {
-            const ytId = extractYouTubeId(m.video_url)
-            const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+            const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
             return (
               <div key={m.id} className="border-b-[3px] border-r-[3px] border-[var(--ink)] transition-all duration-150 hover:bg-[var(--yellow)] group flex flex-col overflow-hidden relative">
                 <FavoriteButton type="mix" entityId={m.id} lang={lang} />
@@ -122,6 +119,8 @@ export default function MixesSection({ lang }: { lang: string }) {
                     <a href={m.video_url!} target="_blank" rel="noopener noreferrer" className="mt-2 bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors text-center" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 6px' }}>YouTube ↗</a>
                   ) : scTrackUrl ? (
                     <a href={soundCloudOpenHref(scTrackUrl, m.video_url)} target="_blank" rel="noopener noreferrer" className="mt-2 bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors text-center" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 6px' }}>SoundCloud ↗</a>
+                  ) : getMixTrack(m) ? (
+                    <DashboardMixPlayButton m={m} />
                   ) : null}
                 </div>
               </div>
@@ -131,8 +130,7 @@ export default function MixesSection({ lang }: { lang: string }) {
       ) : (
         <div className="border-4 border-[var(--ink)]">
           {mixes.map((m) => {
-            const ytId = extractYouTubeId(m.video_url)
-            const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+            const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
             return (
               <div key={m.id} className="border-b-[2px] border-[var(--ink)] px-4 sm:px-6 py-3 transition-all duration-150 hover:bg-[var(--yellow)]/40 relative">
                 <FavoriteButton type="mix" entityId={m.id} lang={lang} className="!top-1/2 !-translate-y-1/2 !right-3" />
@@ -159,6 +157,8 @@ export default function MixesSection({ lang }: { lang: string }) {
                     <span className="cutout outline" style={{ fontSize: '8px', padding: '1px 6px', margin: 0 }}>{formatMixDateLine(m, lang)}</span>
                     {scTrackUrl ? (
                       <a href={soundCloudOpenHref(scTrackUrl, m.video_url)} target="_blank" rel="noopener noreferrer" className="bg-[var(--ink)] text-[var(--yellow)] no-underline hover:bg-[var(--red)] hover:text-white transition-colors" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '9px', letterSpacing: '1px', padding: '2px 8px' }}>SC ↗</a>
+                    ) : getMixTrack(m)?.source === 'mp3' ? (
+                      <DashboardMixPlayButton m={m} />
                     ) : null}
                   </div>
                 </div>

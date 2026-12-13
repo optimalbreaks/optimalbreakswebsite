@@ -149,23 +149,29 @@ function mixPageTrack(m: Mix, source: 'mp3' | 'soundcloud', src: string): MixTra
   }
 }
 
+/** Con MP3 alojado, la tarjeta suena ese archivo. YouTube y SoundCloud no abren la ficha. */
+export function mixPlaybackEmbed(m: {
+  slug?: string | null
+  download_url?: string | null
+  video_url?: string | null
+  embed_url?: string | null
+}): { ytId: string | null; scTrackUrl: string | null } {
+  if (m.slug && m.download_url?.startsWith('https://')) return { ytId: null, scTrackUrl: null }
+  const ytId = extractYouTubeId(m.video_url)
+  const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+  return { ytId, scTrackUrl }
+}
+
 function getMixTrack(m: Mix): MixTrack | null {
   const audioUrl = m.audio_url
   if (audioUrl) return mixPageTrack(m, 'mp3', audioUrl)
-  if (m.embed_url?.includes('soundcloud.com')) return mixPageTrack(m, 'soundcloud', m.embed_url)
-  if (m.embed_url && /\.mp3(\?|$)/i.test(m.embed_url)) return mixPageTrack(m, 'mp3', m.embed_url)
-  // Sesión solo MP3 (sin YouTube ni SoundCloud): se oye el mismo archivo de la descarga.
+  // El MP3 de la release gana aunque la sesión también esté en YouTube o SoundCloud.
   // No se rellena audio_url: eso cambiaría las tarjetas que ya tienen vídeo.
-  if (
-    m.slug &&
-    m.download_url?.startsWith('https://') &&
-    !extractYouTubeId(m.video_url) &&
-    !extractYouTubeId(m.embed_url) &&
-    !isSoundCloudTrackEmbedUrl(m.embed_url) &&
-    !isSoundCloudTrackEmbedUrl(m.video_url)
-  ) {
+  if (m.slug && m.download_url?.startsWith('https://')) {
     return mixPageTrack(m, 'mp3', `/descargar/${m.slug}.mp3?play=1`)
   }
+  if (m.embed_url?.includes('soundcloud.com')) return mixPageTrack(m, 'soundcloud', m.embed_url)
+  if (m.embed_url && /\.mp3(\?|$)/i.test(m.embed_url)) return mixPageTrack(m, 'mp3', m.embed_url)
   return null
 }
 
@@ -208,7 +214,7 @@ function MixPlayButton({ mix, size = 'lg' }: { mix: Mix; size?: 'lg' | 'sm' | 'x
   )
 }
 
-/** ▶ de la ficha, al lado de «Descargar sesión en MP3». Solo sesiones sin vídeo. */
+/** ▶ de la ficha, al lado de «Descargar sesión en MP3». El audio es el MP3 alojado. */
 export function MixSessionListenButton({ mix, lang }: { mix: Mix; lang: string }) {
   const { playMix, stopMix, currentMix, mixPlaying } = useMixAudioGated()
   const track = getMixTrack(mix)
@@ -801,8 +807,7 @@ export function MixSessionGrid({ mixes, lang }: { mixes: Mix[]; lang: string }) 
 
 /** Reproductor principal de /mixes/<slug>: portada + play, iframe solo al pulsar. */
 export function MixSessionPlayer({ mix, lang }: { mix: Mix; lang: string }) {
-  const ytId = extractYouTubeId(mix.video_url)
-  const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(mix.embed_url) ? mix.embed_url!.trim() : null
+  const { ytId, scTrackUrl } = mixPlaybackEmbed(mix)
   return (
     <div className="relative border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)] overflow-hidden">
       <FavoriteButton type="mix" entityId={mix.id} lang={lang} />
@@ -834,8 +839,7 @@ function LargeGrid({
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-[18px]">
       {mixes.map((m) => {
-        const ytId = extractYouTubeId(m.video_url)
-        const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+        const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
         const visible = isMixVisible(m)
         return (
           <div
@@ -935,8 +939,7 @@ function CompactGrid({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
       {mixes.map((m) => {
-        const ytId = extractYouTubeId(m.video_url)
-        const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+        const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
         const visible = isMixVisible(m)
         return (
           <div
@@ -1017,8 +1020,7 @@ function ListView({
   return (
     <div className="border-4 border-[var(--ink)]">
       {mixes.map((m) => {
-        const ytId = extractYouTubeId(m.video_url)
-        const scTrackUrl = !ytId && isSoundCloudTrackEmbedUrl(m.embed_url) ? m.embed_url!.trim() : null
+        const { ytId, scTrackUrl } = mixPlaybackEmbed(m)
         const visible = isMixVisible(m)
         if (ytId) {
           return (
