@@ -1,0 +1,19 @@
+[
+  {
+    "slug": "dj-tokyo-breakbeat-fest-industrial-copera",
+    "title": "DJ Tokyo — Breakbeat Fest, Industrial Copera",
+    "artist_name": "DJ Tokyo",
+    "description_es": "Sesión de DJ Tokyo en Breakbeat Fest, el 5 de diciembre de 2026, en Industrial Copera (Granada). Publicada en su YouTube el 14 de diciembre de 2026.",
+    "description_en": "DJ Tokyo's set at Breakbeat Fest, on 5 December 2026, at Industrial Copera (Granada). Published on his YouTube on 14 December 2026.",
+    "mix_type": "youtube_session",
+    "year": 2026,
+    "published_at": "2026-12-05T17:00:00.000Z",
+    "duration_minutes": 58,
+    "platform": "youtube",
+    "video_url": "https://www.youtube.com/watch?v=aAKQeJuFo1c",
+    "embed_url": "https://www.youtube.com/watch?v=aAKQeJuFo1c",
+    "image_url": "https://i.ytimg.com/vi/aAKQeJuFo1c/hqdefault.jpg",
+    "is_featured": false,
+    "event_slug": "breakbeat-fest-industrial-copera"
+  }
+]
