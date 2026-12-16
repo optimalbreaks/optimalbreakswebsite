@@ -1,56 +1,99 @@
-DJ Quest — corrección fijada el 16 dic 2026
-==========================================
+DJ Quest — ficha fijada el 16 dic 2026
+======================================
 
-Fuente de los hechos: este archivo. Salen del PDF «DJ QUEST BIOGRAPHY»
-que pasó Narciso el 16 dic 2026. El dossier en bruto no se versiona
-(gitignore) y se borró del disco. Si una regeneración contradice un
-hecho de aquí, se queda este archivo.
+Fuentes, por orden: (1) el dossier que pasó Narciso el 16 dic 2026
+(«DJ QUEST BIOGRAPHY», el mismo texto que su página de Beatport);
+(2) lo comprobado en internet ese día; (3) los eventos y sesiones que
+ya están en la web. El dossier en bruto no se versiona y se borró.
 
-El texto publicado no se copia del PDF ni se le parece. Ese dossier
-lo reciben muchas webs y un párrafo calcado es contenido duplicado.
-Se reescribe: otro orden, otras frases. Prohibido trasladar del kit
-«bajos pesados, mezcla limpia, criterio de club», «llevar el drum and
-bass a tempos de garage», «de ahí salió el sello», «dio a conocer»,
-«figura clave», «uno de los cimientos» y la lista del catálogo en el
-orden del dossier (remixes primero, luego los originales, luego el
-álbum). Los hechos de abajo sí; el redactado, no.
+Cómo se escribe
+---------------
+- La biografía es larga: nueve párrafos. No se acorta a un resumen.
+- No se copia el dossier ni se le parece: lo reciben muchas webs y un
+  párrafo calcado es contenido duplicado. Mismo hecho, otra frase y
+  otro orden. Nada de «figura clave», «uno de los cimientos»,
+  «verdadero innovador» ni elogios sin dato.
+- Internet no sustituye al dossier: lo refuerza y lo corrige.
 
-Hechos que hay que conservar
------------------------------
-- DJ y productor británico de breakbeat. Activo desde 1999. Viene del
-  drum and bass. A finales de los noventa probó a llevar ese sonido a
-  tempos de UK garage. De ahí salió Pulse Recordings, sello de sus
-  primeras producciones.
-- Cyberfunk nació de ese periodo. Es su sello. Desde ahí dio a conocer
-  a The Breakfastaz y a Odissi, y publicó a Deep Impact, Baobinga y
-  Mutiny. Resident Advisor, reseña 2636 (2004): «Quest's Cyberfunk
-  label», con el productor de Florida DJ Odissi.
-  https://ra.co/reviews/2636
-- Conexiones que él cita: Stanton Warriors, Blowfelt, Zinc y Deekline,
-  en el nu skool breaks.
-- Más de 25 años pinchando fuera del Reino Unido, con presencia en
-  España. Sesiones ya en la ficha, no inventar otras: Floridance 2007
-  en el circuito de Jerez; Summer Festival 2008 en el Estadio Olímpico
-  de la Isla de la Cartuja (Sevilla) con Odissi; Retro Music Festival 09
-  en el Auditorio de La Cartuja con Mutiny.
-- Temas que él destaca: remix de Back to Your Roots (Jonny L),
-  Soundcheck (Krafty Kuts), Break Me, Wormhole, Gravel Muncha, Black
-  Hole y Muffled Mayhem. Álbum Rat Sessions Vol. 1 (2002), con Warship.
+Hechos comprobados
+------------------
+- En activo desde 1999 (dossier). Primeros discos: 2000. Viene del
+  drum and bass; produce con ese bajo a velocidad de UK garage. La
+  prensa lo llamó «breakbeat garage»; luego, nu skool breaks. Nombres
+  que él cita: Stanton Warriors, Blowfelt, Zinc, Deekline.
+- Pulse Recordings, su primer sello, 2000-2001: One More Time / Bust
+  It (PULSE 003), Warship / Checkmate (PULSE 005), Egypt con Ken Mac
+  (PULSE 008), Captain Porno / Open Mission (PULSE 009), Letz Roll /
+  Trunklets (PULSE 010).
+- Deekline oyó Warship en Music House mientras lo cortaban en
+  dubplate. De ahí, la amistad y el fichaje por Rat Records y Hardcore
+  Beats. 2001: Bad Boy DJ / Stringz, Old Skool / Flute Tune.
+  Fuente: su bio de Beatport y la de su página de 2008.
+- Rat Sessions Vol. 1, Rat Records, 2002. CD doble RS001CD: 20 temas y
+  una mezcla con MC IC3. Vinilo RS001LP, tres discos, nueve temas.
+  Fuente: Tower Records Japón y Grind Records.
+- Cyberfunk: fundado en 2001 según la página del sello en Beatport.
+  Primeras referencias, 2002: Tripod / Solo Run, Bad Debt / System
+  Error (con Ben Coupland). Gravel Muncha / Beer Guzzla, 2003, CFUNK
+  008 (Beer Guzzla con The Breakfastaz; reseña RA 1385, oct 2003).
+  Muffled Mayhem con Uncouth Yoof. The Dubplate Files Vol. 1, 2006,
+  CFUNKCD001. En el sello: The Breakfastaz (Spit It Out, Crazy), Deep
+  Impact (Carpet Muncha), Odissi, Baobinga, Mutiny.
+- Odissi es productora y vocalista, de Florida, afincada después en el
+  oeste de Londres. Es una mujer: no escribir «el productor».
+  Wormhole / Get Nasty / Reaktor, Hardcore Beats HB011, 2004 (RA lo da
+  como enero de 2005). La reseña RA 2636 es de ESE maxi, firmada por
+  Karl Palma, y habla del sello Cyberfunk de Quest. No es la crónica
+  de una fiesta. https://ra.co/reviews/2636
+  Juntos: Loser (2005), Fetish (2006), You Rang? (2007), Break Me
+  (Botchit & Scarper, 2007), álbum Expedition to Planet Zog (2008,
+  17 cortes, con Speaker's Corner junto a Eskmo y Back to the Old
+  Skool).
+- Otros sellos: Black Hole con ED209 (Hardcore Beats, 2004); Resident
+  y Oil Drum (Mechanoise); Funkatech; Wireframe.
+- Remixes: Soundcheck, de Skool of Thought y Krafty Kuts, con DJ
+  Mutiny (Supercharged, 2005). Back to Your Roots, de Jonny L y
+  Superfly 7 (Shogun Audio SHA017, 2008; primer disco de ese sello
+  fuera del drum and bass). Garbage, de Rennie Pilgrem (TCR, 2008).
+  Look At You, de Atomic Hooligan y Tim Healey, con Mutiny (2009).
+- España. Sesiones en la web: Floridance 2007 (circuito de Jerez);
+  Summer Festival 2008 (Estadio Olímpico, Isla de la Cartuja, Sevilla)
+  con Odissi; Retro Music Festival 09 (Auditorio de La Cartuja) con
+  Mutiny; Nightmare Breakz 3 (sala Baluarte, Sevilla). Eventos en la
+  web: Raveart Retro Halloween, 1 nov 2025, Complejo Embrujo, Las
+  Gabias; apertura de RitMika, 19 sep 2026, Pandora (Sevilla); DOMO
+  Halloween, 31 oct 2026, Complejo Embrujo; Heat Nochebuena, 24 dic
+  2026, Paris 15 (Málaga); Pure Bassline & Cyberfunk Recordings, 25
+  mar 2027, Pandora. Pasada cada fecha, el verbo va en pasado.
+- 2015: Long Time / Special Forces, Different Strokes EP. Cyberfunk
+  vuelve en 2026: Wormhole 2026 (remix de Destroyers), Gravel Muncha
+  remasterizado (remix de DataFunk), Say Yeah y Low Slung de 2001,
+  Frequency Damage EP, Squeaks / Snake Style, The Cyberfunk 50 Remix
+  EP. Rough Division, ene 2026: Like This (con Destroyers), Cobra
+  Dance, Reboot To The Old Skool, Latin Breaks Reloaded (con Mutiny).
+
+Lo que el dossier dice y no se repite
+-------------------------------------
+- «Break Me, Gravel Muncha y Wormhole, de hace más de 25 años». Las
+  fechas no dan: Gravel Muncha es de 2003, Wormhole de 2004 y Break Me
+  de 2007. Se escribe que siguen sonando, y «más de veinte años» solo
+  para las dos primeras. El de 2000 es Warship.
+- El dossier pone Cyberfunk como consecuencia directa de Pulse. En
+  medio están Rat Records y el álbum. Se cuenta en ese orden.
 
 Prohibido volver a escribir
-----------------------------
-- «Losing Control». No es suya. Se lo dijo a Narciso. Fuera de
-  essential_tracks, de key_releases y de las dos biografías.
-- El nombre civil «Steve Whittle». El press kit no lo confirma.
-  real_name queda null hasta que él lo diga.
-- Que fundó un sello que no esté en el press kit. labels_founded es
-  solo Pulse Recordings y Cyberfunk.
+---------------------------
+- «Losing Control». No es suya; se lo dijo a Narciso. La fila del
+  catálogo (Armada Music, 2001, con House Negro) es de otro DJ Quest.
+  Fuera de essential_tracks, de key_releases y de las biografías.
+- Nombre civil. «Steve Whittle» no tiene fuente. Discogs da «Marcus
+  Britnell». real_name queda null hasta que él lo confirme a Narciso.
+- Sellos fundados: solo Pulse Recordings y Cyberfunk.
 - Mencionar Optimal Breaks ni 40 Breaks Vitales.
-- Relleno de escena (pegada, herramienta para DJs, legado genérico)
-  que no esté en el press kit o en las tres sesiones de arriba.
 
 No tocar recommended_mixes ni las cifras de saves, fans y temas: salen
 de otra tabla.
 
-Retrato: DjQuest_Retro_Raveart_2025-9.jpg, recorte cuadrado con la cara
-en el centro. No usar la foto del logo ni la del público.
+Retrato: foto del Retro Raveart 2025, recorte cuadrado con la cara en
+el centro (media/artists/dj-quest/portrait-raveart.webp). No usar la
+foto del logo ni la del público.
