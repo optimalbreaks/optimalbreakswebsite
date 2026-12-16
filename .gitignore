@@ -52,6 +52,11 @@ scripts/_archive-*-progress.txt
 # El zip y los JPG/PNG no los sirve la web; lo publicado va a Storage.
 karmic_waves_events/
 
+# Dossier que manda el artista (vídeos y fotos en bruto). No se versiona:
+# la foto publicada va a Storage y los hechos, a artists_docs. Se puede borrar.
+DJ QUEST PRESS KIT/
+DJ QUEST PRESS KIT.zip
+
 # Carruseles / exports de Instagram (no los sirve la web)
 instagram_images/
 

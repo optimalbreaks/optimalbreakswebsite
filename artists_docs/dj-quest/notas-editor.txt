@@ -1,0 +1,56 @@
+DJ Quest — corrección fijada el 16 dic 2026
+==========================================
+
+Fuente de los hechos: este archivo. Salen del PDF «DJ QUEST BIOGRAPHY»
+que pasó Narciso el 16 dic 2026. El dossier en bruto no se versiona
+(gitignore) y se borró del disco. Si una regeneración contradice un
+hecho de aquí, se queda este archivo.
+
+El texto publicado no se copia del PDF ni se le parece. Ese dossier
+lo reciben muchas webs y un párrafo calcado es contenido duplicado.
+Se reescribe: otro orden, otras frases. Prohibido trasladar del kit
+«bajos pesados, mezcla limpia, criterio de club», «llevar el drum and
+bass a tempos de garage», «de ahí salió el sello», «dio a conocer»,
+«figura clave», «uno de los cimientos» y la lista del catálogo en el
+orden del dossier (remixes primero, luego los originales, luego el
+álbum). Los hechos de abajo sí; el redactado, no.
+
+Hechos que hay que conservar
+-----------------------------
+- DJ y productor británico de breakbeat. Activo desde 1999. Viene del
+  drum and bass. A finales de los noventa probó a llevar ese sonido a
+  tempos de UK garage. De ahí salió Pulse Recordings, sello de sus
+  primeras producciones.
+- Cyberfunk nació de ese periodo. Es su sello. Desde ahí dio a conocer
+  a The Breakfastaz y a Odissi, y publicó a Deep Impact, Baobinga y
+  Mutiny. Resident Advisor, reseña 2636 (2004): «Quest's Cyberfunk
+  label», con el productor de Florida DJ Odissi.
+  https://ra.co/reviews/2636
+- Conexiones que él cita: Stanton Warriors, Blowfelt, Zinc y Deekline,
+  en el nu skool breaks.
+- Más de 25 años pinchando fuera del Reino Unido, con presencia en
+  España. Sesiones ya en la ficha, no inventar otras: Floridance 2007
+  en el circuito de Jerez; Summer Festival 2008 en el Estadio Olímpico
+  de la Isla de la Cartuja (Sevilla) con Odissi; Retro Music Festival 09
+  en el Auditorio de La Cartuja con Mutiny.
+- Temas que él destaca: remix de Back to Your Roots (Jonny L),
+  Soundcheck (Krafty Kuts), Break Me, Wormhole, Gravel Muncha, Black
+  Hole y Muffled Mayhem. Álbum Rat Sessions Vol. 1 (2002), con Warship.
+
+Prohibido volver a escribir
+----------------------------
+- «Losing Control». No es suya. Se lo dijo a Narciso. Fuera de
+  essential_tracks, de key_releases y de las dos biografías.
+- El nombre civil «Steve Whittle». El press kit no lo confirma.
+  real_name queda null hasta que él lo diga.
+- Que fundó un sello que no esté en el press kit. labels_founded es
+  solo Pulse Recordings y Cyberfunk.
+- Mencionar Optimal Breaks ni 40 Breaks Vitales.
+- Relleno de escena (pegada, herramienta para DJs, legado genérico)
+  que no esté en el press kit o en las tres sesiones de arriba.
+
+No tocar recommended_mixes ni las cifras de saves, fans y temas: salen
+de otra tabla.
+
+Retrato: DjQuest_Retro_Raveart_2025-9.jpg, recorte cuadrado con la cara
+en el centro. No usar la foto del logo ni la del público.

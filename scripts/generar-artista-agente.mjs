@@ -302,6 +302,13 @@ function validateMinimal(obj) {
  * @param {boolean} [opts.saveJson] — tras guardar en BD, también escribir data/artists/<slug>.json
  * @param {boolean} [opts.revise] — inyecta ficha actual + prompt de revision (mejorar sin borrar)
  */
+/** Notas que el editor dejó fijadas. El agente las carga solo, también en un lote. */
+function bindingEditorNotes(slug) {
+  const p = join(ROOT, 'artists_docs', slug, 'notas-editor.txt')
+  if (!existsSync(p)) return ''
+  return readFileSync(p, 'utf8').trim()
+}
+
 export async function runArtistAgent({
   slug,
   artistName,
@@ -313,6 +320,12 @@ export async function runArtistAgent({
   quiet = false,
   revise = false,
 }) {
+  const locked = bindingEditorNotes(slug)
+  if (locked) {
+    const block = `NOTAS DEL EDITOR (obligatorias; prevalecen sobre la ficha actual, sobre la web y sobre el conocimiento general):\n${locked}`
+    extraNotes = extraNotes ? `${block}\n\n${extraNotes}` : block
+    if (!quiet) console.log('[agente] Notas de editor fijadas:', slug)
+  }
   let currentArtistJson = ''
   if (revise) {
     currentArtistJson = (await loadCurrentArtistJsonForRevise(slug)) || ''
