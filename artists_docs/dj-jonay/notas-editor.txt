@@ -14,7 +14,16 @@ FUENTES, POR ORDEN
 4. Discogs para los años de los discos y el catálogo del sello.
 
 CÓMO SE ESCRIBE
-- La biografía es larga (trece párrafos por idioma). No se acorta a un resumen.
+- Formato de la casa, el de las fichas de Stanton Warriors, Huda Hudia y Colombo (pedido de Narciso,
+  16 dic 2026): trece párrafos de 300 a 500 caracteres, unos 5.000 por idioma. Orden: quién es,
+  contexto de la isla, generación, radio y salas, sonido, primeros discos, promotor y marca, sello,
+  Rasco, remezclas, circuito de fuera, documental y lugar en la escena.
+- Sin cuento. La primera versión contaba la entrevista al detalle y Narciso la tumbó. No vuelven a
+  la biografía: Michael Jackson y Bob Marley, la minicadena, el padre y la matinal del Ku, las
+  monedas de cien, el walkman, lo de «atrapado», Anyelo, Molino y Cactus Park, los números de
+  catálogo, el día y el mes de cada disco, la lista de ciudades del documental ni los 18.000 vinilos.
+  Todo eso se queda aquí abajo, como hechos comprobados, por si hace falta.
+- No se acorta a tres párrafos ni se alarga con anécdotas.
 - Redacción propia. No se copia su biografía de Beatport ni la de Centreforce.
 - Sin «legendario», «pionero», «referente», «imprescindible» ni «pilar de la escena».
 - Lo que solo cuenta él va con «según ha contado» o «cuenta».
@@ -77,7 +86,8 @@ LO QUE LAS NOTAS DECÍAN Y SE CORRIGIÓ
 SOLO EN SU VOZ (sin comprobar fuera)
 - Viajes a Inglaterra desde finales de 1992, tiendas de Londres con un walkman a los 14 y lo de
   «atrapado» en el hardcore: entrevista en Canal 4 Radio que cita Narciso. No se encontró en abierto.
-  Va en la ficha con «según ha contado» y «cuenta». Si él lo matiza, se cambia.
+  En la ficha solo queda que viajaba a Inglaterra a por discos desde muy joven, con «según ha
+  contado él mismo». Sin año, sin walkman y sin «atrapado». Si él lo matiza, se cambia.
 
 PROHIBIDO ESCRIBIR HASTA QUE ÉL LO CONFIRME
 - Nombre completo «Jonay Martínez Amador» (sale en Slip Back In Time, Experimental TV y la venta de
