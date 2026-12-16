@@ -84,7 +84,13 @@ Lo que el dossier dice y no se repite
 Prohibido volver a escribir
 ---------------------------
 - «Losing Control». No es suya; se lo dijo a Narciso. La fila del
-  catálogo (Armada Music, 2001, con House Negro) es de otro DJ Quest.
+  catálogo (Armada Music, 2001, con House Negro) es de otro DJ Quest:
+  un maxi holandés de house y trance (Massive Drive Gold) que Discogs
+  firma «House Negro vs. DJ Quest (3)». Beatport los junta en la
+  misma página (5447). El 16 dic 2026 el crédito de «Losing Control»
+  y de «Star Tracking» pasó a «DJ Quest (3)» en las dos filas, sin
+  borrarlas, para que no salgan en su ficha. No devolverlo a «DJ
+  Quest».
   Fuera de essential_tracks, de key_releases y de las biografías.
 - Nombre civil. «Steve Whittle» no tiene fuente. Discogs da «Marcus
   Britnell». real_name queda null hasta que él lo confirme a Narciso.
