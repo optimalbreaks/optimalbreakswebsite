@@ -125,3 +125,15 @@ music/dowload_mixes/
 
 # Revisor del chat editorial: lleva textos de colaboradores
 docs/chatbot/INFORME-REVISION-CHAT.md
+
+# Grabaciones sueltas en la raíz (no las sirve la web)
+/*.mp4
+
+# RAR de imágenes suelto. El logo publicado es el WebP.
+public/images/*.rar
+
+# Copia AVIF del logo de Distorsión; la ficha sirve el WebP.
+public/images/labels/distorsion_records.avif
+
+# Scratch de agentes (no es código ni ficha)
+tmp/
