@@ -38,12 +38,14 @@ export type ParkineoTrackErrorCode =
   | 'not_mp3'
   | 'duration_unknown'
   | 'unreachable'
+  | 'entry_exists'
+  | 'contest_closed'
 
 const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = {
   es: {
     name: 'El nombre tiene que tener entre 2 y 60 caracteres.',
     title: 'El título tiene que tener entre 2 y 120 caracteres.',
-    confirm: 'Marca que el tema es tuyo, que es breakbeat y que podemos publicarlo si entra.',
+    confirm: 'Marca que el tema es tuyo, que es breakbeat, que es inédito y que aceptas las bases del concurso.',
     file: 'Hace falta un MP3.',
     too_big: 'El MP3 puede pesar como mucho 25 MB.',
     pending_exists: 'Ya tienes un tema en cola. Cuando lo escuchemos podrás mandar otro.',
@@ -52,11 +54,13 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     not_mp3: 'Solo MP3. Un WAV o un enlace no entran en este cajón.',
     duration_unknown: 'No hemos podido leer la duración de ese MP3.',
     unreachable: 'No hemos podido leer el archivo. Vuelve a mandarlo.',
+    entry_exists: 'Ya tienes un tema en el concurso. Es uno por productor.',
+    contest_closed: 'El concurso está cerrado: ya no se pueden mandar temas.',
   },
   en: {
     name: 'The name must be between 2 and 60 characters.',
     title: 'The title must be between 2 and 120 characters.',
-    confirm: 'Tick that the track is yours, that it is breakbeat, and that we may publish it if it goes in.',
+    confirm: 'Tick that the track is yours, that it is breakbeat, that it is unreleased and that you accept the contest rules.',
     file: 'An MP3 is required.',
     too_big: 'The MP3 can be 25 MB at most.',
     pending_exists: 'You already have a track in the queue. You can send another once we have listened.',
@@ -65,7 +69,42 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     not_mp3: 'MP3 only. A WAV or a link does not belong in this box.',
     duration_unknown: 'We could not read the length of that MP3.',
     unreachable: 'We could not read the file. Send it again.',
+    entry_exists: 'You already have a track in the contest. It is one per producer.',
+    contest_closed: 'The contest is closed: tracks can no longer be sent.',
   },
+}
+
+// --------------------------------------------
+// Concurso de temas con Samay Records (Narciso, 17-dic-2026).
+// Temas inéditos de breakbeat, uno por productor, MP3 de 1 a 15 min.
+// Gana el tema con más marcas (votos) del público al cierre; el premio
+// es publicarlo en Samay Records. Cierre «por ahora»: 28-feb-2027, 23:59
+// de Madrid. Para alargarlo basta con cambiar `closesAt`.
+// Cuentan los temas mandados desde `startsAt` (los de antes no compiten).
+// --------------------------------------------
+export const PARKINEO_CONTEST = {
+  label: 'Samay Records',
+  startsAt: '2026-12-17T00:00:00+01:00',
+  closesAt: '2027-02-28T23:59:59+01:00',
+} as const
+
+export function parkineoContestOpen(now: Date = new Date()): boolean {
+  return now.getTime() <= Date.parse(PARKINEO_CONTEST.closesAt)
+}
+
+/** Un tema cuenta en esta edición si se mandó desde el arranque del concurso. */
+export function parkineoInContest(createdAt: string | null | undefined): boolean {
+  const t = Date.parse(String(createdAt || ''))
+  return Number.isFinite(t) && t >= Date.parse(PARKINEO_CONTEST.startsAt)
+}
+
+export function parkineoContestCloseLabel(es: boolean): string {
+  return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', {
+    timeZone: 'Europe/Madrid',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(PARKINEO_CONTEST.closesAt))
 }
 
 export function parkineoTrackMessage(code: ParkineoTrackErrorCode, lang: ParkineoTrackLang): string {

@@ -9,7 +9,7 @@ import { PARKINEO_PUBLIC_COLUMNS } from '@/lib/parkineo'
 import { COMIC_IMG } from '@/content/comic'
 import ParkineoBoard, { type ParkineoListItem } from '@/components/ParkineoBoard'
 import ParkineoTracks from '@/components/ParkineoTracks'
-import { PARKINEO_TRACK_PUBLIC_COLUMNS, type ParkineoTrackPublic } from '@/lib/parkineo-tracks'
+import { PARKINEO_CONTEST, PARKINEO_TRACK_PUBLIC_COLUMNS, type ParkineoTrackPublic } from '@/lib/parkineo-tracks'
 
 export const revalidate = 300
 
@@ -68,6 +68,11 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 ? 'Si pinchas break y todavía no estás en la web, aquí suena tu sesión. Como en la puerta de la fiesta, en el grupo o en el parking: gente que empieza y se lo curra.'
                 : 'If you play breaks and you are not on the site yet, this is where your session plays. Like at the door of the party, in the group chat or in the car park: people starting out and putting the work in.'}
             </p>
+            <p className="mt-4 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6, fontWeight: 700 }}>
+              {es
+                ? `¿Produces? Manda un tema inédito al concurso: el más votado se publica en ${PARKINEO_CONTEST.label}.`
+                : `Do you produce? Send an unreleased track to the contest: the most voted one is released on ${PARKINEO_CONTEST.label}.`}
+            </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a
                 href="#mandar"
@@ -81,7 +86,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 className="inline-block border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-5 py-3 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
                 style={{ ...DISPLAY, fontSize: '14px' }}
               >
-                {es ? 'Mandar mi tema ↓' : 'Send my track ↓'}
+                {es ? `Concurso ${PARKINEO_CONTEST.label} ↓` : `${PARKINEO_CONTEST.label} contest ↓`}
               </a>
               <a
                 href="#sesiones"

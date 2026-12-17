@@ -7,7 +7,11 @@ import { usePreviewAudioGated } from '@/hooks/useGatedDeckAudio'
 import type { PreviewTrack } from '@/components/DeckAudioProvider'
 import {
   formatTrackLength,
+  PARKINEO_CONTEST,
   PARKINEO_TRACK_MAX_BYTES,
+  parkineoContestCloseLabel,
+  parkineoContestOpen,
+  parkineoInContest,
   parkineoTrackCycleLabel,
   type ParkineoTrackPublic,
 } from '@/lib/parkineo-tracks'
@@ -93,6 +97,9 @@ export default function ParkineoTracks({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hasPending, setHasPending] = useState(false)
+  const [hasEntry, setHasEntry] = useState(false)
+  const contestOpen = parkineoContestOpen()
+  const closeLabel = parkineoContestCloseLabel(es)
   const [justSent, setJustSent] = useState(false)
   const [marked, setMarked] = useState<Set<string>>(new Set())
   const queue = useMemo(
@@ -107,15 +114,21 @@ export default function ParkineoTracks({
   useEffect(() => {
     if (!user) {
       setHasPending(false)
+      setHasEntry(false)
       setMarked(new Set())
       return
     }
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { data?: { status?: string }[]; votes?: string[] }) => {
+      .then((json: { data?: { status?: string; created_at?: string }[]; votes?: string[] }) => {
         if (cancelled) return
         setHasPending((json.data || []).some((row) => row.status === 'pending'))
+        setHasEntry(
+          (json.data || []).some(
+            (row) => (row.status === 'pending' || row.status === 'published') && parkineoInContest(row.created_at),
+          ),
+        )
         setMarked(new Set(json.votes || []))
       })
       .catch(() => {})
@@ -145,6 +158,7 @@ export default function ParkineoTracks({
       if (!prepRes.ok) {
         setError(prep.error || (es ? 'No se ha podido enviar.' : 'Could not send it.'))
         if (prep.code === 'pending_exists') setHasPending(true)
+        if (prep.code === 'entry_exists') setHasEntry(true)
         return
       }
       const put = await fetch(prep.signedUrl, {
@@ -172,9 +186,11 @@ export default function ParkineoTracks({
       if (!commitRes.ok) {
         setError(committed.error || (es ? 'No se ha podido enviar.' : 'Could not send it.'))
         if (committed.code === 'pending_exists') setHasPending(true)
+        if (committed.code === 'entry_exists') setHasEntry(true)
         return
       }
       setHasPending(true)
+      setHasEntry(true)
       setJustSent(true)
       setTitle('')
       setFile(null)
@@ -226,18 +242,38 @@ export default function ParkineoTracks({
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
           <div>
             <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 0.95, letterSpacing: '-1px' }}>
-              {es ? '¿Quieres salir de aquí?' : 'Want to move on from here?'}
+              {es ? `Concurso: tu tema en ${PARKINEO_CONTEST.label}` : `Contest: your track on ${PARKINEO_CONTEST.label}`}
             </h2>
             <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '16px', lineHeight: 1.6 }}>
               {es
-                ? 'Si ya produces y quieres aspirar a ser artista de la web, mándanos un tema. Lo escuchamos. Si entra, suena aquí y la gente puede marcarlo. Cada semestre destacamos el premio de temas nuevos de Optimal Breaks.'
-                : 'If you already produce and you want to aim for an artist page, send us a track. We listen. If it goes in, it plays here and people can mark it. Each half-year we highlight the Optimal Breaks new-tracks prize.'}
+                ? `Si produces breakbeat y todavía no tienes sello, manda un tema inédito. Lo escuchamos y, si entra, suena aquí y la gente lo vota con el corazón. El tema con más votos al cierre se publica en ${PARKINEO_CONTEST.label}, sello español.`
+                : `If you produce breakbeat and you are not on a label yet, send an unreleased track. We listen and, if it goes in, it plays here and people vote for it with the heart. The track with the most votes at the close is released on ${PARKINEO_CONTEST.label}, a Spanish label.`}
             </p>
-            <p className="mt-3 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '14px', lineHeight: 1.6 }}>
-              {es
-                ? 'Estamos montando sellos colaboradores para publicar el ganador. Todavía no hay uno, y mandar el archivo no lo garantiza. Cuenta para el semestre en el que lo publiquemos. No es una ficha de artista ni abre bookings.'
-                : 'We are lining up collaborator labels to release the winner. There is not one yet, and sending the file does not guarantee it. It counts in the half-year we publish it. This is not an artist profile and it does not open bookings.'}
-            </p>
+            <h3 className="mt-6 mb-0" style={{ ...DISPLAY, fontSize: '16px', lineHeight: 1.2 }}>
+              {es ? 'Bases' : 'Rules'}
+            </h3>
+            <ul className="mt-3 mb-0 pl-5 max-w-[560px]" style={{ ...MONO, fontSize: '14px', lineHeight: 1.6 }}>
+              {(es
+                ? [
+                    'Un tema inédito de breakbeat, producido por ti.',
+                    'Uno por productor. MP3 de 1 a 15 minutos, 25 MB como mucho.',
+                    'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
+                    'Vota el público con su cuenta: un voto por tema y cuenta.',
+                    `Se puede mandar y votar hasta el ${closeLabel}, a las 23:59 (hora de Madrid).`,
+                    `Gana el tema con más votos al cierre. Su publicación en ${PARKINEO_CONTEST.label} se cierra con el sello y con su autor.`,
+                  ]
+                : [
+                    'One unreleased breakbeat track, produced by you.',
+                    'One per producer. MP3 from 1 to 15 minutes, 25 MB at most.',
+                    'We listen before it goes public. We may choose not to publish it, or take it down.',
+                    'The public votes with their account: one vote per track and account.',
+                    `You can send and vote until ${closeLabel}, 23:59 (Madrid time).`,
+                    `The track with the most votes at the close wins. Its release on ${PARKINEO_CONTEST.label} is agreed with the label and its author.`,
+                  ]
+              ).map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
           </div>
           <div>
             {loading ? (
@@ -256,6 +292,17 @@ export default function ParkineoTracks({
                   {es ? 'Entrar y mandar →' : 'Sign in and send →'}
                 </Link>
               </div>
+            ) : !contestOpen ? (
+              <div className="border-4 border-[var(--ink)] bg-[var(--paper)] p-5 sm:p-7 shadow-[8px_8px_0_var(--ink)]">
+                <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(20px, 2.6vw, 26px)', lineHeight: 1.1 }}>
+                  {es ? 'Concurso cerrado' : 'Contest closed'}
+                </p>
+                <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+                  {es
+                    ? `Se cerró el ${closeLabel}. Ya no se pueden mandar temas ni votar. Pronto contamos quién gana.`
+                    : `It closed on ${closeLabel}. Tracks can no longer be sent and voting is over. We will announce the winner soon.`}
+                </p>
+              </div>
             ) : hasPending ? (
               <div className="border-4 border-[var(--ink)] bg-[var(--paper)] p-5 sm:p-7 shadow-[8px_8px_0_var(--ink)]">
                 <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(20px, 2.6vw, 26px)', lineHeight: 1.1 }}>
@@ -263,12 +310,23 @@ export default function ParkineoTracks({
                 </p>
                 <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
                   {es
-                    ? 'Lo escuchamos antes de publicarlo. El estado está en tu cuenta. Cuando salga de la cola podrás mandar otro.'
-                    : 'We listen before it goes public. The status is in your account. You can send another once it leaves the queue.'}
+                    ? 'Lo escuchamos antes de publicarlo. El estado está en tu cuenta. El concurso es de un tema por productor: si no entra, podrás mandar otro.'
+                    : 'We listen before it goes public. The status is in your account. The contest is one track per producer: if it does not go in, you can send another.'}
                 </p>
                 <Link href={`/${lang}/mi-cuenta/parkineo`} className="mt-4 inline-block text-[var(--red)]" style={{ ...MONO, fontWeight: 700 }}>
                   {es ? 'Ver mi cuenta →' : 'See my account →'}
                 </Link>
+              </div>
+            ) : hasEntry ? (
+              <div className="border-4 border-[var(--ink)] bg-[var(--paper)] p-5 sm:p-7 shadow-[8px_8px_0_var(--ink)]">
+                <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(20px, 2.6vw, 26px)', lineHeight: 1.1 }}>
+                  {es ? 'Ya estás en el concurso' : 'You are in the contest'}
+                </p>
+                <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+                  {es
+                    ? `Tu tema ya está publicado y se puede votar hasta el ${closeLabel}. Es uno por productor. Pásalo para que lo voten.`
+                    : `Your track is published and can be voted on until ${closeLabel}. It is one per producer. Share it so people vote.`}
+                </p>
               </div>
             ) : (
               <form
@@ -279,7 +337,7 @@ export default function ParkineoTracks({
                 }}
               >
                 <h3 className="m-0" style={{ ...DISPLAY, fontSize: '22px', lineHeight: 1.1 }}>
-                  {es ? 'Manda tu tema' : 'Send your track'}
+                  {es ? 'Manda tu tema al concurso' : 'Send your track to the contest'}
                 </h3>
                 <label className="mt-4 block" style={{ ...MONO, fontSize: '12px', fontWeight: 700 }}>
                   {es ? 'Tu nombre' : 'Your name'}
@@ -323,8 +381,8 @@ export default function ParkineoTracks({
                   />
                   <span>
                     {es
-                      ? 'Este tema lo he producido yo y es breakbeat. Optimal Breaks puede escucharlo y, si entra, publicarlo aquí para que se vote. Puede no publicarlo o quitarlo.'
-                      : 'I produced this track and it is breakbeat. Optimal Breaks may listen to it and, if it goes in, publish it here so people can mark it. They may choose not to publish it, or take it down.'}
+                      ? 'Este tema lo he producido yo, es breakbeat y es inédito. Acepto las bases del concurso. Optimal Breaks puede escucharlo y, si entra, publicarlo aquí para que se vote. Puede no publicarlo o quitarlo.'
+                      : 'I produced this track, it is breakbeat and it is unreleased. I accept the contest rules. Optimal Breaks may listen to it and, if it goes in, publish it here so people can vote. They may choose not to publish it, or take it down.'}
                   </span>
                 </label>
                 {error ? (
@@ -354,6 +412,15 @@ export default function ParkineoTracks({
               </span>
             ) : null}
           </h2>
+          <p className="mt-4 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+            {contestOpen
+              ? es
+                ? `Vota con el corazón los que te gusten. El que más votos tenga el ${closeLabel} se publica en ${PARKINEO_CONTEST.label}.`
+                : `Vote with the heart for the ones you like. The one with the most votes on ${closeLabel} is released on ${PARKINEO_CONTEST.label}.`
+              : es
+                ? 'La votación del concurso está cerrada.'
+                : 'Contest voting is closed.'}
+          </p>
           {tracks.length === 0 ? (
             <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
               {es ? 'Todavía no hay temas publicados. El primero puede ser el tuyo.' : 'No tracks published yet. The first one can be yours.'}
@@ -388,15 +455,16 @@ export default function ParkineoTracks({
                         <button
                           type="button"
                           onClick={() => void toggleMark(track.id)}
+                          disabled={!contestOpen}
                           aria-pressed={on}
                           className={`border-[3px] border-[var(--ink)] px-3 py-2 cursor-pointer ${on ? 'bg-[var(--red)] text-white' : 'bg-[var(--paper)]'}`}
                           style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
                         >
-                          {on ? (es ? '♥ Marcado' : '♥ Marked') : es ? '♡ Marcar' : '♡ Mark'}
+                          {on ? (es ? '♥ Votado' : '♥ Voted') : es ? '♡ Votar' : '♡ Vote'}
                         </button>
                       ) : (
                         <Link href={loginHref} className="border-[3px] border-[var(--ink)] px-3 py-2 text-[var(--ink)] no-underline" style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}>
-                          {es ? '♡ Marcar' : '♡ Mark'}
+                          {es ? '♡ Votar' : '♡ Vote'}
                         </Link>
                       )}
                     </div>
