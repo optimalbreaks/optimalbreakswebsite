@@ -34,8 +34,10 @@ type TrackRow = {
   votes_users?: number
   points_optimal: number
   points_godino: number
+  points_janb: number
   points_samay: number
   points_frequency: number
+  points_dkr: number
   account_name: string | null
   account_email: string | null
 }
@@ -246,8 +248,8 @@ export default function ContestAdminPage() {
           Votos cualificados · estrellas
         </h2>
         <p className="mt-0 mb-4 text-[13px] leading-relaxed" style={MONO}>
-          El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas cuatro cuentas suman su nota entera. Optimal Breaks y Godino ya están fichados.
-          Samay Records y Frequency Fusion se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
+          El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas seis cuentas suman su nota entera. Optimal Breaks, Godino y Jan-B ya están fichados.
+          Samay Records, Frequency Fusion y Dirty Kitchen Rave se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
         </p>
         <div className="grid gap-3">
           {PARKINEO_JURY_SEATS.map((item) => {
@@ -341,7 +343,7 @@ export default function ContestAdminPage() {
                       {formatTrackLength(track.duration_seconds)}
                       {' · '}
                       {formatParkineoPoints(track.votes || 0)} {track.votes === 1 ? 'punto' : 'puntos'}
-                      {` · usu. ${formatParkineoPoints(track.points_users || 0)} (${track.votes_users || 0} ${track.votes_users === 1 ? 'nota' : 'notas'}) · OB ${formatParkineoPoints(track.points_optimal || 0)} · Godino ${formatParkineoPoints(track.points_godino || 0)} · Samay ${formatParkineoPoints(track.points_samay || 0)} · Freq. ${formatParkineoPoints(track.points_frequency || 0)}`}
+                      {` · usu. ${formatParkineoPoints(track.points_users || 0)} (${track.votes_users || 0} ${track.votes_users === 1 ? 'nota' : 'notas'}) · OB ${formatParkineoPoints(track.points_optimal || 0)} · Godino ${formatParkineoPoints(track.points_godino || 0)} · Jan-B ${formatParkineoPoints(track.points_janb || 0)} · Samay ${formatParkineoPoints(track.points_samay || 0)} · Freq. ${formatParkineoPoints(track.points_frequency || 0)} · DKR ${formatParkineoPoints(track.points_dkr || 0)}`}
                       {track.contest_phase ? ` · fase ${track.contest_phase}` : ' · fuera'}
                       {eligible ? '' : ' · anterior al concurso'}
                       {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}

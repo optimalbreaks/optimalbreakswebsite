@@ -78,8 +78,8 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
               </h1>
               <p className="mt-5 mb-0 max-w-[620px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
-                  ? `Productores de breakbeat sin sello. Un tema por fase. Pasan 20, luego 10, 5 y 2: esos dos ya tienen sello. En la final hay primero y segundo, uno en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.`
-                  : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 2: those two already have a label. The final has first and second, one on ${PARKINEO_CONTEST.labels[0]} and one on ${PARKINEO_CONTEST.labels[1]}.`}
+                  ? `Productores de breakbeat sin sello. Un tema por fase. Pasan 20, luego 10, 5 y 3: esos tres ya tienen sello. En la final hay primero, segundo y tercero, uno en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}.`
+                  : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 3: those three already have a label. The final has first, second and third, one on ${PARKINEO_CONTEST.labels[0]}, one on ${PARKINEO_CONTEST.labels[1]} and one on ${PARKINEO_CONTEST.labels[2]}.`}
               </p>
             </div>
             <div className="flex flex-col gap-4 lg:items-end">

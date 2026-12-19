@@ -1643,7 +1643,7 @@ export interface ParkineoContestAdvanceRow extends Record<string, unknown> {
 }
 
 export interface ParkineoContestJuryRow extends Record<string, unknown> {
-  seat: 'optimal' | 'godino' | 'samay' | 'frequency'
+  seat: 'optimal' | 'godino' | 'janb' | 'samay' | 'frequency' | 'dkr'
   user_id: string | null
   updated_at: string
 }

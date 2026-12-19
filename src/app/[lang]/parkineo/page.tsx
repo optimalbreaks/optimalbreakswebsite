@@ -40,8 +40,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
   const [board, contestLabels] = await Promise.all([loadParkineoContestBoard(), loadParkineoContestLabels()])
 
   const facts = es
-    ? ['Gratis', 'Un tema por fase', 'Dos sellos']
-    : ['Free', 'One track per phase', 'Two labels']
+    ? ['Gratis', 'Un tema por fase', 'Tres sellos']
+    : ['Free', 'One track per phase', 'Three labels']
 
   return (
     <div className="lined min-h-screen">
@@ -93,8 +93,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
               style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(17px, 2.2vw, 20px)', lineHeight: 1.6, color: 'var(--ink)' }}
             >
               {es
-                ? `Si produces breakbeat y todavía no tienes sello, aquí entra tu tema. Hay dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.`
-                : `If you produce breakbeat and you are not on a label yet, this is where your track goes in. There are two winners: one on ${PARKINEO_CONTEST.labels[0]} and one on ${PARKINEO_CONTEST.labels[1]}.`}
+                ? `Si produces breakbeat y todavía no tienes sello, aquí entra tu tema. Hay tres ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}.`
+                : `If you produce breakbeat and you are not on a label yet, this is where your track goes in. There are three winners: one on ${PARKINEO_CONTEST.labels[0]}, one on ${PARKINEO_CONTEST.labels[1]} and one on ${PARKINEO_CONTEST.labels[2]}.`}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a

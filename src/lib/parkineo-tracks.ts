@@ -45,6 +45,15 @@ export const PARKINEO_JURY_SEATS = [
     round: true,
   },
   {
+    seat: 'janb',
+    es: 'Jan-B',
+    en: 'Jan-B',
+    shortEs: 'Jan-B',
+    shortEn: 'Jan-B',
+    logo: '/images/artists/jan_b_artist.webp',
+    round: true,
+  },
+  {
     seat: 'samay',
     es: 'Samay Records',
     en: 'Samay Records',
@@ -62,6 +71,15 @@ export const PARKINEO_JURY_SEATS = [
     logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-circle.jpg',
     round: true,
   },
+  {
+    seat: 'dkr',
+    es: 'Dirty Kitchen Rave',
+    en: 'Dirty Kitchen Rave',
+    shortEs: 'DKR',
+    shortEn: 'DKR',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
+    round: false,
+  },
 ] as const
 
 export type ParkineoJurySeat = (typeof PARKINEO_JURY_SEATS)[number]['seat']
@@ -71,8 +89,10 @@ export type ParkineoContestPoints = {
   votes_users: number
   points_optimal: number
   points_godino: number
+  points_janb: number
   points_samay: number
   points_frequency: number
+  points_dkr: number
   votes: number
 }
 
@@ -88,8 +108,10 @@ export function publicParkineoContestPoints(points: ParkineoContestPoints): Park
     points_users: points.points_users,
     points_optimal: points.points_optimal,
     points_godino: points.points_godino,
+    points_janb: points.points_janb,
     points_samay: points.points_samay,
     points_frequency: points.points_frequency,
+    points_dkr: points.points_dkr,
     votes: points.votes,
   }
 }
@@ -100,8 +122,10 @@ export function emptyParkineoContestPoints(): ParkineoContestPoints {
     votes_users: 0,
     points_optimal: 0,
     points_godino: 0,
+    points_janb: 0,
     points_samay: 0,
     points_frequency: 0,
+    points_dkr: 0,
     votes: 0,
   }
 }
@@ -126,10 +150,10 @@ export function parseParkineoRating(value: unknown): number | null {
   return stepped
 }
 
+/** Total: la media del público más la nota entera de cada asiento del jurado. */
 export function parkineoContestTotal(points: Omit<ParkineoContestPoints, 'votes' | 'votes_users'>): number {
-  return roundParkineoPoints(
-    points.points_users + points.points_optimal + points.points_godino + points.points_samay + points.points_frequency,
-  )
+  const jury = PARKINEO_JURY_SEATS.reduce((sum, item) => sum + (points[`points_${item.seat}`] || 0), 0)
+  return roundParkineoPoints(points.points_users + jury)
 }
 
 export function parkineoJurySeatLabel(seat: ParkineoJurySeat, es: boolean, short = false): string {
@@ -214,15 +238,15 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
 
 // --------------------------------------------
 // Concurso de productores amateurs (Narciso, 19-dic-2026).
-// Dos sellos: Samay Records y Frequency Fusion.
-// Fases: entran y pasan 20 → 10 → 5 → 2 (esos 2 ya tienen sello) → final, primero y segundo.
+// Tres sellos: Samay Records, Frequency Fusion y Dirty Kitchen Rave (este último, 19 dic 2026).
+// Fases: entran y pasan 20 → 10 → 5 → 3 (esos 3 ya tienen sello) → final, primero, segundo y tercero.
 // Un tema inédito por productor y fase; quien pasa manda otro.
 // Las fechas de cada fase se anuncian: no hay cierre fijo.
 // Cuentan los temas mandados desde `startsAt` (los de antes no compiten).
 // --------------------------------------------
 export const PARKINEO_CONTEST = {
-  labels: ['Samay Records', 'Frequency Fusion'] as const,
-  label: 'Samay Records y Frequency Fusion',
+  labels: ['Samay Records', 'Frequency Fusion', 'Dirty Kitchen Rave'] as const,
+  label: 'Samay Records, Frequency Fusion y Dirty Kitchen Rave',
   startsAt: '2026-12-17T00:00:00+01:00',
 } as const
 
@@ -258,14 +282,22 @@ export const PARKINEO_CONTEST_LABELS_FALLBACK: readonly ParkineoContestLabel[] =
     instagram: 'https://www.instagram.com/frequency_fusion_records/',
     beatport_url: 'https://www.beatport.com/label/frequency-fusion-records/120974',
   },
+  {
+    slug: 'dirty-kitchen-rave',
+    name: 'DIRTY KITCHEN RAVE',
+    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
+    website: 'https://dirtykitchenrave.bandcamp.com/',
+    instagram: 'https://www.instagram.com/dirtykitchenrave/',
+    beatport_url: 'https://www.beatport.com/label/dirty-kitchen-rave/112835',
+  },
 ]
 
 export const PARKINEO_CONTEST_PHASES = [
   { phase: 1, cut: 20, es: 'Entrada', en: 'Entry', nextEs: 'Pasan 20', nextEn: '20 go through' },
   { phase: 2, cut: 10, es: 'Top 20', en: 'Top 20', nextEs: 'Pasan 10', nextEn: '10 go through' },
   { phase: 3, cut: 5, es: 'Top 10', en: 'Top 10', nextEs: 'Pasan 5', nextEn: '5 go through' },
-  { phase: 4, cut: 2, es: 'Top 5', en: 'Top 5', nextEs: 'Quedan 2 y ya tienen sello', nextEn: '2 remain and already have a label' },
-  { phase: 5, cut: 1, es: 'Final', en: 'Final', nextEs: 'Hay primero y segundo', nextEn: 'There is a first and a second' },
+  { phase: 4, cut: 3, es: 'Top 5', en: 'Top 5', nextEs: 'Quedan 3 y ya tienen sello', nextEn: '3 remain and already have a label' },
+  { phase: 5, cut: 1, es: 'Final', en: 'Final', nextEs: 'Hay primero, segundo y tercero', nextEn: 'There is a first, a second and a third' },
 ] as const
 
 export const PARKINEO_CONTEST_LAST_PHASE = 5 as const
@@ -310,9 +342,16 @@ export function parkineoInContest(createdAt: string | null | undefined): boolean
 }
 
 export function parkineoContestLabelsLine(es: boolean): string {
-  return es
-    ? `${PARKINEO_CONTEST.labels[0]} y ${PARKINEO_CONTEST.labels[1]}`
-    : `${PARKINEO_CONTEST.labels[0]} and ${PARKINEO_CONTEST.labels[1]}`
+  const labels = [...PARKINEO_CONTEST.labels]
+  const last = labels.pop() || ''
+  return `${labels.join(', ')} ${es ? 'y' : 'and'} ${last}`
+}
+
+/** Los jueces que suman su nota entera, en el orden de la tabla: «A, B y C». */
+export function parkineoContestJuryLine(es: boolean): string {
+  const names = PARKINEO_JURY_SEATS.map((item) => (es ? item.es : item.en))
+  const last = names.pop() || ''
+  return `${names.join(', ')} ${es ? 'y' : 'and'} ${last}`
 }
 
 export function parkineoTrackMessage(code: ParkineoTrackErrorCode, lang: ParkineoTrackLang): string {

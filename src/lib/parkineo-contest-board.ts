@@ -102,10 +102,7 @@ export function scoreParkineoContestVotes(
     if (!rating) continue
     const row = bump(vote.track_id)
     const seat = jury[vote.user_id]
-    if (seat === 'optimal') row.points_optimal = rating
-    else if (seat === 'godino') row.points_godino = rating
-    else if (seat === 'samay') row.points_samay = rating
-    else if (seat === 'frequency') row.points_frequency = rating
+    if (seat) row[`points_${seat}`] = rating
     else {
       publicSum[vote.track_id] = (publicSum[vote.track_id] || 0) + rating
       row.votes_users += 1
@@ -207,14 +204,14 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v4'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v5'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()
 }
 
 /**
- * Los dos sellos del concurso desde su ficha (`labels`), en el orden de la
+ * Los sellos del concurso desde su ficha (`labels`), en el orden de la
  * configuración. Lo que falte en la ficha se completa con el respaldo.
  */
 export async function loadParkineoContestLabels(): Promise<ParkineoContestLabel[]> {

@@ -7,6 +7,8 @@ import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import {
   PARKINEO_CONTEST,
   PARKINEO_CONTEST_PHASES,
+  PARKINEO_JURY_SEATS,
+  parkineoContestJuryLine,
   parkineoContestPhaseLabel,
 } from '@/lib/parkineo-tracks'
 import { loadParkineoContestState } from '@/lib/parkineo-contest-board'
@@ -19,8 +21,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
   const es = lang === 'es'
   const title = es ? 'Bases del concurso de productores amateurs' : 'Rules of the amateur producers contest'
   const description = es
-    ? 'Bases del concurso de productores amateurs de Optimal Breaks: un tema por fase, de 20 a 10, 5 y 2, y una final con primero y segundo en Samay Records y Frequency Fusion.'
-    : 'Rules of the Optimal Breaks amateur producers contest: one track per phase, from 20 to 10, 5 and 2, then a final with first and second on Samay Records and Frequency Fusion.'
+    ? `Bases del concurso de productores amateurs de Optimal Breaks: un tema por fase, de 20 a 10, 5 y 3, y una final con primero, segundo y tercero en ${PARKINEO_CONTEST.label}.`
+    : `Rules of the Optimal Breaks amateur producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with first, second and third on ${PARKINEO_CONTEST.label}.`
   const image = parkineoContestOgImage(lang)
   return {
     ...base,
@@ -47,13 +49,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
 
   const facts = es
     ? [
-        { k: 'Premio', v: `Dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.` },
+        { k: 'Premio', v: `Tres ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}.` },
         { k: 'Quién', v: 'Productores de breakbeat que todavía no publican en un sello.' },
         { k: 'Qué', v: 'Un tema inédito por productor y fase. MP3 de 1 a 15 minutos y 25 MB como mucho.' },
         { k: 'Precio', v: 'Gratis. Solo hace falta una cuenta en Optimal Breaks.' },
       ]
     : [
-        { k: 'Prize', v: `Two winners: one is released on ${PARKINEO_CONTEST.labels[0]} and the other on ${PARKINEO_CONTEST.labels[1]}.` },
+        { k: 'Prize', v: `Three winners: one is released on ${PARKINEO_CONTEST.labels[0]}, another on ${PARKINEO_CONTEST.labels[1]} and another on ${PARKINEO_CONTEST.labels[2]}.` },
         { k: 'Who', v: 'Breakbeat producers who are not on a label yet.' },
         { k: 'What', v: 'One unreleased track per producer and phase. MP3, 1 to 15 minutes and 25 MB at most.' },
         { k: 'Cost', v: 'Free. You only need an Optimal Breaks account.' },
@@ -98,15 +100,15 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'Votación y corte',
           rules: [
             'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
-            'La columna de usuarios es la media de las notas del público. Optimal Breaks, Godino, Samay Records y Frequency Fusion suman su nota entera. El total es esa media más las cuatro notas del jurado.',
-            'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 2. Esos 2 ya tienen sello. Luego hay una final: primero y segundo.',
+            `La columna de usuarios es la media de las notas del público. ${parkineoContestJuryLine(true)} suman su nota entera. El total es esa media más las ${PARKINEO_JURY_SEATS.length} notas del jurado.`,
+            'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 3. Esos 3 ya tienen sello. Luego hay una final: primero, segundo y tercero.',
           ],
         },
         {
           id: 'premio',
           title: 'Premio',
           rules: [
-            `Los dos de la fase 4 ya se publican en sello: uno en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}. En la final se decide el primero y el segundo.`,
+            `Los tres de la fase 4 ya se publican en sello: uno en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}. En la final se decide el primero, el segundo y el tercero.`,
             'Qué ganador va a cada sello y las condiciones de la publicación se cierran con los sellos y con cada autor.',
           ],
         },
@@ -143,15 +145,15 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'Voting and the cut',
           rules: [
             'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
-            'The users column is the average of the public ratings. Optimal Breaks, Godino, Samay Records and Frequency Fusion add their full rating. The total is that average plus the four jury ratings.',
-            'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 2. Those 2 already have a label. Then there is a final: first and second.',
+            `The users column is the average of the public ratings. ${parkineoContestJuryLine(false)} add their full rating. The total is that average plus the ${PARKINEO_JURY_SEATS.length} jury ratings.`,
+            'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 3. Those 3 already have a label. Then there is a final: first, second and third.',
           ],
         },
         {
           id: 'premio',
           title: 'Prize',
           rules: [
-            `The two from phase 4 are already released on a label: one on ${PARKINEO_CONTEST.labels[0]} and one on ${PARKINEO_CONTEST.labels[1]}. The final decides first and second.`,
+            `The three from phase 4 are already released on a label: one on ${PARKINEO_CONTEST.labels[0]}, one on ${PARKINEO_CONTEST.labels[1]} and one on ${PARKINEO_CONTEST.labels[2]}. The final decides first, second and third.`,
             'Which winner goes to which label, and the release terms, are agreed with the labels and each author.',
           ],
         },

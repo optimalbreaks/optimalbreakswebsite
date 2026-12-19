@@ -1,6 +1,6 @@
 // ============================================
 // OPTIMAL BREAKS — los sellos del concurso de Parkineo
-// Samay Records y Frequency Fusion ponen el premio: cada uno publica a un
+// Samay Records, Frequency Fusion y Dirty Kitchen Rave ponen el premio: cada uno publica a un
 // ganador. Sin ellos no hay concurso (Narciso, 19 dic 2026): logo, ficha y
 // enlaces a sus webs, en el hero de /parkineo. Sin hooks: componente de servidor.
 // ============================================
@@ -71,11 +71,11 @@ export default function ParkineoContestLabels({
         </div>
         <p className="m-0 max-w-[520px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.55, fontWeight: 700 }}>
           {es
-            ? 'Ponen el premio: cada uno publica el tema de uno de los dos ganadores. Gracias por apostar por quien empieza.'
-            : 'They put up the prize: each one releases the track of one of the two winners. Thanks for backing people who are starting out.'}
+            ? 'Ponen el premio: cada uno publica el tema de uno de los tres ganadores. Gracias por apostar por quien empieza.'
+            : 'They put up the prize: each one releases the track of one of the three winners. Thanks for backing people who are starting out.'}
         </p>
       </div>
-      <ul className="mt-6 mb-0 p-0 list-none grid gap-5 md:grid-cols-2">
+      <ul className="mt-6 mb-0 p-0 list-none grid gap-5 md:grid-cols-3">
         {labels.map((label) => (
           <li
             key={label.slug}

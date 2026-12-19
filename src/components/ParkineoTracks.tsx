@@ -224,8 +224,8 @@ export default function ParkineoTracks({
             </h2>
             <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '16px', lineHeight: 1.6 }}>
               {es
-                ? `Si produces breakbeat y todavía no tienes sello, manda un tema inédito. Lo escuchamos y, si entra, suena aquí y la gente lo vota. Hay dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.`
-                : `If you produce breakbeat and you are not on a label yet, send an unreleased track. We listen and, if it goes in, it plays here and people vote. There are two winners: one is released on ${PARKINEO_CONTEST.labels[0]} and the other on ${PARKINEO_CONTEST.labels[1]}.`}
+                ? `Si produces breakbeat y todavía no tienes sello, manda un tema inédito. Lo escuchamos y, si entra, suena aquí y la gente lo vota. Hay tres ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}.`
+                : `If you produce breakbeat and you are not on a label yet, send an unreleased track. We listen and, if it goes in, it plays here and people vote. There are three winners: one is released on ${PARKINEO_CONTEST.labels[0]}, another on ${PARKINEO_CONTEST.labels[1]} and another on ${PARKINEO_CONTEST.labels[2]}.`}
             </p>
             <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '13px', fontWeight: 700 }}>
               {es ? `Fase actual: ${phaseLabel}` : `Current phase: ${phaseLabel}`}
@@ -240,8 +240,8 @@ export default function ParkineoTracks({
                     'Un tema por productor y fase. MP3 de 1 a 15 minutos, 25 MB como mucho.',
                     'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
                     'Vota el público con su cuenta: un voto por tema y cuenta. Nadie vota su propio tema.',
-                    'Pasan 20, luego 10, 5 y 2. Esos dos ya tienen sello. En la final hay primero y segundo.',
-                    `Los dos finalistas se publican en sello: ${labelsLine}.`,
+                    'Pasan 20, luego 10, 5 y 3. Esos tres ya tienen sello. En la final hay primero, segundo y tercero.',
+                    `Los tres finalistas se publican en sello: ${labelsLine}.`,
                     'Las fechas de cada fase se anuncian aquí. No hay un día de cierre fijo.',
                   ]
                 : [
@@ -249,8 +249,8 @@ export default function ParkineoTracks({
                     'One track per producer and phase. MP3 from 1 to 15 minutes, 25 MB at most.',
                     'We listen before it goes public. We may choose not to publish it, or take it down.',
                     'The public votes with their account: one vote per track and account. Nobody votes for their own track.',
-                    '20 go through, then 10, 5 and 2. Those two already have a label. The final has first and second.',
-                    `The two finalists are released on a label: ${labelsLine}.`,
+                    '20 go through, then 10, 5 and 3. Those three already have a label. The final has first, second and third.',
+                    `The three finalists are released on a label: ${labelsLine}.`,
                     'Dates for each phase are announced here. There is no fixed closing day.',
                   ]
               ).map((rule) => (

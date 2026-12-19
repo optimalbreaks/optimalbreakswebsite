@@ -16,6 +16,7 @@ import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/
 import {
   PARKINEO_JURY_SEATS,
   formatParkineoPoints,
+  parkineoContestJuryLine,
   parkineoContestPhaseMeta,
   parkineoContestTotal,
   parkineoJurySeatLabel,
@@ -31,14 +32,14 @@ const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px
 
 const HEAD_FACE = { ...MONO, fontWeight: 700, textTransform: 'uppercase' } as const
 
-// Desde 768 px, una fila: pos · play · tema · usuarios · Optimal · Godino · Samay ·
-// Frequency · total · puntuación. Por debajo la tabla cabe entera en un móvil de 360 px
-// sin desplazarse: la fila tiene dos líneas. Arriba, pos · tema · las cinco notas · total;
-// debajo, el play (bajo la posición) y las estrellas (bajo las notas). El tema y el total
-// ocupan las dos líneas. Las celdas se colocan a mano en móvil (`CELL`) y vuelven al
-// orden natural en `md`.
+// Desde 768 px, una fila: pos · play · tema · usuarios · una columna por asiento del
+// jurado (PARKINEO_JURY_SEATS) · total · puntuación. Por debajo la tabla cabe entera en
+// un móvil de 360 px sin desplazarse: la fila tiene dos líneas. Arriba, pos · tema · las
+// notas · total; debajo, el play (bajo la posición) y las estrellas (bajo las notas). El
+// tema y el total ocupan las dos líneas. Las celdas se colocan a mano en móvil (`CELL`)
+// y vuelven al orden natural en `md`. Con siete notas, en el móvil van más juntas.
 const ROW_GRID =
-  'grid gap-x-1 gap-y-2 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_26px_26px_26px_26px_26px_42px] md:grid-cols-[36px_36px_minmax(0,1fr)_44px_44px_44px_44px_44px_56px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_56px_56px_56px_56px_56px_64px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_84px_84px_84px_84px_84px_72px_176px]'
+  'grid gap-x-0.5 gap-y-2 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_repeat(7,24px)_40px] md:grid-cols-[36px_36px_minmax(0,1fr)_repeat(7,38px)_50px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_repeat(7,48px)_58px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_repeat(7,68px)_72px_176px]'
 
 const CELL = {
   pos: 'col-start-1 row-start-1 md:col-auto md:row-auto',
@@ -50,13 +51,15 @@ const CELL = {
     'col-start-5 row-start-1 md:col-auto md:row-auto',
     'col-start-6 row-start-1 md:col-auto md:row-auto',
     'col-start-7 row-start-1 md:col-auto md:row-auto',
+    'col-start-8 row-start-1 md:col-auto md:row-auto',
+    'col-start-9 row-start-1 md:col-auto md:row-auto',
   ],
-  total: 'col-start-8 row-start-1 row-span-2 md:col-auto md:row-auto',
-  stars: 'col-start-3 col-span-5 row-start-2 md:col-auto md:row-auto',
+  total: 'col-start-10 row-start-1 row-span-2 md:col-auto md:row-auto',
+  stars: 'col-start-3 col-span-7 row-start-2 md:col-auto md:row-auto',
 } as const
 
-const SCORE_CELL = 'flex items-center justify-center text-center text-[12px] md:text-[16px] lg:text-[18px]'
-const LOGO_SIZE = 'h-6 w-6 md:h-8 md:w-8 xl:h-10 xl:w-10'
+const SCORE_CELL = 'flex items-center justify-center text-center text-[11px] md:text-[15px] lg:text-[16px] xl:text-[18px]'
+const LOGO_SIZE = 'h-[22px] w-[22px] md:h-8 md:w-8 xl:h-10 xl:w-10'
 
 const STAR_PATH =
   'M12 1.6 14.7 8.4 22.2 9.1 16.5 14.1 18.2 21.4 12 17.6 5.8 21.4 7.5 14.1 1.8 9.1 9.3 8.4 Z'
@@ -251,14 +254,7 @@ function livePoints(
   seat: ParkineoJurySeat | null,
 ): ParkineoContestPublicPoints {
   const base = fresh || track
-  const next = {
-    points_users: base.points_users,
-    points_optimal: base.points_optimal,
-    points_godino: base.points_godino,
-    points_samay: base.points_samay,
-    points_frequency: base.points_frequency,
-    votes: base.votes,
-  }
+  const next: ParkineoContestPublicPoints = { ...base, votes: base.votes }
   if (seat) next[`points_${seat}`] = Math.max(0, current)
   next.votes = parkineoContestTotal(next)
   return next
@@ -388,7 +384,7 @@ export default function ParkineoContestStandings({
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
     { label: es ? 'Puntos' : 'Points', value: formatParkineoPoints(totalPoints) },
-    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º y 2º' : '1st and 2nd') : cut },
+    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º·2º·3º' : '1st·2nd·3rd') : cut },
   ]
 
   return (
@@ -402,8 +398,8 @@ export default function ParkineoContestStandings({
             <p className="mt-3 mb-0 max-w-[680px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
               {votingOpen
                 ? es
-                  ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. Optimal Breaks, Godino, Samay Records y Frequency Fusion suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
-                  : `Listen and give half a star up to five. The users column is the public average. Optimal Breaks, Godino, Samay Records and Frequency Fusion add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
+                  ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
+                  : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
                 : es
                   ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                   : 'Voting for this phase is closed. The table stays as it finished.'}

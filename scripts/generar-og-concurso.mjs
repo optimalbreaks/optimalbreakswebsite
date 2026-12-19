@@ -3,7 +3,7 @@
 // OPTIMAL BREAKS — OG del concurso de productores amateurs (Parkineo)
 // Salida: public/images/opengraph/sections/parkineo-concurso[-en].png (1200×630)
 // Tarjeta tipográfica (como charts-catalog): cinta amarilla, papel crema,
-// mini clasificación de liga con línea de corte y fases 20 → 10 → 5 → 2 → F.
+// mini clasificación de liga con línea de corte y fases 20 → 10 → 5 → 3 → F.
 // No lleva nombres ni votos reales: la tabla es ilustrativa y no caduca.
 // Uso: npm run og:concurso
 // ============================================
@@ -27,8 +27,8 @@ const COPY = {
   es: {
     tag: 'Parkineo · Concurso',
     lines: ['Concurso', 'productores', 'amateurs'],
-    prize: 'Dos ganadores, dos sellos',
-    labels: 'Samay Records + Frequency Fusion',
+    prize: 'Tres ganadores, tres sellos',
+    labels: 'Samay + Frequency Fusion + Dirty Kitchen Rave',
     phases: 'Fases',
     board: 'Clasificación',
     you: '¿Tu tema?',
@@ -40,8 +40,8 @@ const COPY = {
   en: {
     tag: 'Parkineo · Contest',
     lines: ['Amateur', 'producers', 'contest'],
-    prize: 'Two winners, two labels',
-    labels: 'Samay Records + Frequency Fusion',
+    prize: 'Three winners, three labels',
+    labels: 'Samay + Frequency Fusion + Dirty Kitchen Rave',
     phases: 'Phases',
     board: 'Standings',
     you: 'Your track?',
@@ -63,7 +63,7 @@ function html(t, fonts) {
     const row = `<div class="${cls}"><span class="pos">${i + 1}</span><span class="play">▶</span><span class="ttl">${title}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="heart">${i === 0 ? '♥' : '♡'}</span></div>`
     return i === CUT_AFTER - 1 ? `${row}<div class="cut">▲ ${t.cut}</div>` : row
   }).join('')
-  const phases = ['20', '10', '5', '2', 'F']
+  const phases = ['20', '10', '5', '3', 'F']
     .map((n, i, all) => `<span class="ph${i === 0 ? ' now' : ''}">${n}</span>${i < all.length - 1 ? '<span class="arr">→</span>' : ''}`)
     .join('')
   return `<!doctype html><html><head><meta charset="utf-8"><style>${fonts}

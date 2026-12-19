@@ -1,6 +1,6 @@
 // ============================================
 // OPTIMAL BREAKS — escalera de fases del concurso de Parkineo
-// 20 → 10 → 5 → 2 (con sello) → final, primero y segundo.
+// 20 → 10 → 5 → 3 (con sello) → final, primero, segundo y tercero.
 // Sin hooks: vale en servidor y en cliente.
 // ============================================
 
