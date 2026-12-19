@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { revalidateParkineo } from '@/lib/revalidate-public'
-import { parkineoTrackCycle, parkineoContestPhaseMeta } from '@/lib/parkineo-tracks'
+import { parkineoTrackCycle, parkineoContestPhaseMeta, parkineoInContest } from '@/lib/parkineo-tracks'
 import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
 import type { ParkineoTrack } from '@/types/database'
 
@@ -41,9 +41,8 @@ export async function GET(request: NextRequest) {
     for (const p of profiles || []) {
       names[p.id] = { display_name: p.display_name, username: p.username, email: null }
     }
-    const pendingIds = rows.filter((r) => r.status === 'pending').map((r) => r.user_id)
     await Promise.all(
-      Array.from(new Set(pendingIds)).slice(0, 40).map(async (id) => {
+      ids.slice(0, 80).map(async (id) => {
         try {
           const { data: userData } = await svc.auth.admin.getUserById(id)
           names[id] = {
@@ -92,47 +91,95 @@ export async function POST(request: NextRequest) {
   }
 
   const id = String(body.id || '').trim()
-  const action = body.action === 'publish' ? 'publish' : body.action === 'reject' ? 'reject' : null
+  const action =
+    body.action === 'publish' ? 'publish'
+      : body.action === 'reject' ? 'reject'
+        : body.action === 'admit' ? 'admit'
+          : body.action === 'withdraw' ? 'withdraw'
+            : null
   if (!id || !action) return NextResponse.json({ error: 'Falta el tema o la decisión' }, { status: 400 })
 
   const reason = String(body.reason || '').trim().slice(0, 280)
   const svc = createServiceSupabase()
   const { data: existing, error: readError } = await svc
     .from('parkineo_tracks')
-    .select('id, status')
+    .select('id, user_id, status, contest_phase, created_at')
     .eq('id', id)
     .maybeSingle()
   if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
   if (!existing) return NextResponse.json({ error: 'No está' }, { status: 404 })
 
   const now = new Date().toISOString()
-  const patch = action === 'publish'
-    ? existing.status === 'published'
-      ? {
-          status: 'published' as const,
-          decided_at: now,
-          decided_by: auth.userId,
-          reject_reason: null,
-        }
-      : {
-          status: 'published' as const,
-          published_at: now,
-          decided_at: now,
-          decided_by: auth.userId,
-          reject_reason: null,
-          cycle: parkineoTrackCycle(),
-        }
-    : {
+  const state = await loadParkineoContestStateLive()
+
+  if (action === 'withdraw') {
+    const { error } = await svc.from('parkineo_tracks').update({ contest_phase: null }).eq('id', id)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateParkineo()
+    return NextResponse.json({ ok: true })
+  }
+
+  if (action === 'admit' && existing.status !== 'published') {
+    return NextResponse.json({ error: 'Solo se mete en la fase un tema ya publicado.' }, { status: 400 })
+  }
+
+  const enterPhase =
+    action === 'admit' || (action === 'publish' && parkineoInContest(existing.created_at))
+
+  if (enterPhase) {
+    const { data: clash } = await svc
+      .from('parkineo_tracks')
+      .select('id')
+      .eq('user_id', existing.user_id)
+      .eq('contest_phase', state.phase)
+      .eq('status', 'published')
+      .neq('id', id)
+      .limit(1)
+    if (clash && clash.length > 0) {
+      return NextResponse.json({
+        error: 'Esa cuenta ya tiene un tema publicado en esta fase. Tiene que quedar uno.',
+      }, { status: 409 })
+    }
+  }
+
+  const contestPhase = enterPhase ? state.phase : null
+
+  const patch = action === 'reject'
+    ? {
         status: 'rejected' as const,
         decided_at: now,
         decided_by: auth.userId,
         reject_reason: reason || null,
+        contest_phase: null,
       }
+    : action === 'admit'
+      ? {
+          contest_phase: contestPhase,
+          decided_at: now,
+          decided_by: auth.userId,
+        }
+      : existing.status === 'published'
+        ? {
+            status: 'published' as const,
+            decided_at: now,
+            decided_by: auth.userId,
+            reject_reason: null,
+            contest_phase: contestPhase,
+          }
+        : {
+            status: 'published' as const,
+            published_at: now,
+            decided_at: now,
+            decided_by: auth.userId,
+            reject_reason: null,
+            cycle: parkineoTrackCycle(),
+            contest_phase: contestPhase,
+          }
 
   const { error } = await svc.from('parkineo_tracks').update(patch).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  if (action === 'publish' || existing.status === 'published') revalidateParkineo()
+  if (action !== 'reject' || existing.status === 'published') revalidateParkineo()
   return NextResponse.json({ ok: true })
 }
 

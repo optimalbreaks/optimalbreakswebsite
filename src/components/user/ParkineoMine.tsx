@@ -26,6 +26,7 @@ type MineTrack = {
   status: 'pending' | 'published' | 'rejected'
   reject_reason: string | null
   cycle: string | null
+  contest_phase: number | null
 }
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
@@ -143,7 +144,7 @@ export default function ParkineoMine({ lang }: { lang: string }) {
           return (
             <li key={track.id} className="border-4 border-[var(--ink)] p-4 bg-[var(--paper)]">
               <p className="m-0" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, textTransform: 'uppercase' }}>
-                {track.status === 'published' ? (
+                {track.status === 'published' && track.contest_phase ? (
                   <Link href={`/${lang}/parkineo/concurso#tema-${track.slug}`} className="text-inherit no-underline hover:text-[var(--red)]">
                     {track.title}
                   </Link>
@@ -154,6 +155,9 @@ export default function ParkineoMine({ lang }: { lang: string }) {
               <p className="mt-1 mb-0" style={{ ...MONO, fontSize: '12px' }}>
                 {track.artist_name} · {formatTrackLength(track.duration_seconds)}
                 {cycle ? ` · ${cycle}` : ''} · {statusLabel(track.status, es)}
+                {track.status === 'published' && !track.contest_phase
+                  ? (es ? ' · fuera de la clasificación' : ' · not in the standings')
+                  : ''}
               </p>
               {track.status === 'rejected' && track.reject_reason ? (
                 <p className="mt-2 mb-0" style={{ ...MONO, fontSize: '13px' }}>{track.reject_reason}</p>

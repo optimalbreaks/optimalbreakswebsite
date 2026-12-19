@@ -139,8 +139,10 @@ export function parkineoContestVotingOpen(state: ParkineoContestState = PARKINEO
 
 /** Un tema cuenta en esta edición si se mandó desde el arranque del concurso. */
 export function parkineoInContest(createdAt: string | null | undefined): boolean {
-  const t = Date.parse(String(createdAt || ''))
-  return Number.isFinite(t) && t >= Date.parse(PARKINEO_CONTEST.startsAt)
+  if (!createdAt) return false
+  const sent = new Date(createdAt).getTime()
+  const start = new Date(PARKINEO_CONTEST.startsAt).getTime()
+  return Number.isFinite(sent) && Number.isFinite(start) && sent >= start
 }
 
 export function parkineoContestLabelsLine(es: boolean): string {

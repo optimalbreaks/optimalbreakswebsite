@@ -4,8 +4,6 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import ParkineoPlayer, { type ParkineoPlayable } from '@/components/ParkineoPlayer'
-import { ParkineoTrackPlayButton } from '@/components/ParkineoTracks'
-import { formatTrackLength, parkineoContestPhaseLabel, parkineoContestPhaseMeta, parkineoTrackCycleLabel, type ParkineoContestState } from '@/lib/parkineo-tracks'
 import { parkineoWhatsAppHref } from '@/lib/parkineo'
 
 type Row = ParkineoPlayable & {
@@ -39,35 +37,7 @@ type ParkineoStats = {
   byTrack: Record<string, Listen>
 }
 
-type TrackRow = {
-  id: string
-  user_id: string
-  artist_name: string
-  title: string
-  duration_seconds: number
-  status: 'pending' | 'published' | 'rejected'
-  reject_reason: string | null
-  cycle: string | null
-  contest_phase: number | null
-  votes: number
-  account_name: string | null
-  account_email: string | null
-}
-
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
-
-function madridStamp(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  return new Intl.DateTimeFormat('es-ES', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/Madrid',
-  }).format(d)
-}
 
 function shortListen(row: Listen | undefined, extra: 'hearts' | 'marks', marks?: number): string {
   const plays = row?.plays ?? 0
@@ -80,6 +50,19 @@ function shortListen(row: Listen | undefined, extra: 'hearts' | 'marks', marks?:
     bits.push(`${n} ${n === 1 ? 'marca' : 'marcas'}`)
   }
   return bits.join(' · ')
+}
+
+function madridStamp(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return new Intl.DateTimeFormat('es-ES', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Madrid',
+  }).format(d)
 }
 
 function listenBits(row: Listen | undefined, marks?: number): string {
@@ -111,12 +94,9 @@ export default function ParkineoAdminPage() {
   const lang = params.lang || 'es'
   const [rows, setRows] = useState<Row[] | null>(null)
   const [stats, setStats] = useState<ParkineoStats | null>(null)
-  const [tracks, setTracks] = useState<TrackRow[] | null>(null)
-  const [contest, setContest] = useState<ParkineoContestState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
-  const [trackReasons, setTrackReasons] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -130,18 +110,10 @@ export default function ParkineoAdminPage() {
     }
     setRows(json.data || [])
     setStats(json.stats || null)
-    const tracksRes = await fetch('/api/admin/parkineo/tracks')
-    const tracksJson = await tracksRes.json()
-    if (!tracksRes.ok) {
-      setError(tracksJson.error || 'No se ha podido cargar la cola de temas')
-      setTracks([])
-      return
-    }
-    setTracks(tracksJson.data || [])
-    setContest(tracksJson.contest || null)
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load()
   }, [load])
 
@@ -175,52 +147,7 @@ export default function ParkineoAdminPage() {
     }
   }
 
-  const contestAction = async (body: Record<string, unknown>) => {
-    setBusy('contest')
-    setError(null)
-    setNotice(null)
-    try {
-      const res = await fetch('/api/admin/parkineo/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        setError(json.error || 'No se ha guardado')
-        return
-      }
-      if (body.action === 'advance') {
-        setNotice(`Corte hecho. Pasan ${json.advanced ?? 0}. Fase ${json.phase}.`)
-      }
-      await load()
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const decideTrack = async (id: string, action: 'publish' | 'reject') => {
-    setBusy(id)
-    setError(null)
-    try {
-      const res = await fetch('/api/admin/parkineo/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, action, reason: trackReasons[id] || '' }),
-      })
-      const json = await res.json()
-      if (!res.ok) {
-        setError(json.error || 'No se ha guardado')
-        return
-      }
-      await load()
-    } finally {
-      setBusy(null)
-    }
-  }
-
   const pending = (rows || []).filter((r) => r.status === 'pending').length
-  const pendingTracks = (tracks || []).filter((r) => r.status === 'pending').length
   const rankedSessions = [...(rows || [])]
     .filter((row) => row.status === 'published' || (stats?.bySession[row.id]?.plays || 0) > 0)
     .sort((a, b) => {
@@ -231,14 +158,6 @@ export default function ParkineoAdminPage() {
       const hb = stats?.bySession[b.id]?.hearts || 0
       return hb - ha
     })
-  const rankedTracks = [...(tracks || [])]
-    .filter((row) => row.status === 'published' || (stats?.byTrack[row.id]?.plays || 0) > 0)
-    .sort((a, b) => {
-      const pa = stats?.byTrack[a.id]?.plays || 0
-      const pb = stats?.byTrack[b.id]?.plays || 0
-      if (pb !== pa) return pb - pa
-      return b.votes - a.votes
-    })
 
   return (
     <div>
@@ -246,8 +165,8 @@ export default function ParkineoAdminPage() {
         Parkineo
       </h1>
       <p style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
-        {pending} sesiones en cola. {pendingTracks} temas en cola. Publicar los saca en <Link href={`/${lang}/parkineo`}>/{lang}/parkineo</Link>.
-        El tema no crea ficha de artista, no entra en Mixes y su marca no cuenta en el Top 100. El corte de cada fase se pasa aquí.
+        {pending} sesiones en cola. Publicar las saca en <Link href={`/${lang}/parkineo`}>/{lang}/parkineo</Link>.
+        Los MP3 del concurso se validan en <Link href={`/${lang}/administrator/concurso`}>Concurso</Link>.
       </p>
       {stats ? (
         <section className="mb-8 border-4 border-[var(--ink)] bg-[var(--paper)] p-4">
@@ -264,7 +183,7 @@ export default function ParkineoAdminPage() {
             Sesiones: {listenBits(stats.sessions)}.
             {stats.sessions.plays7d ? ` ${stats.sessions.plays7d} en 7 días.` : ''}
             <br />
-            Temas: {listenBits(stats.tracks, (tracks || []).reduce((sum, track) => sum + track.votes, 0))}.
+            Temas: {listenBits(stats.tracks)}.
             {stats.tracks.plays7d ? ` ${stats.tracks.plays7d} en 7 días.` : ''}
           </p>
           <h3 className="mt-0 mb-2" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, fontSize: '14px', textTransform: 'uppercase' }}>
@@ -283,26 +202,6 @@ export default function ParkineoAdminPage() {
                   {row.status === 'published' ? 'publicada' : row.status === 'pending' ? 'en cola' : 'descartada'}
                   <br />
                   {listenBits(stats.bySession[row.id] || { plays: 0, plays7d: 0, accounts: 0, anonymous: 0, lastAt: null, hearts: 0 })}
-                </li>
-              ))}
-            </ol>
-          )}
-          <h3 className="mt-0 mb-2" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, fontSize: '14px', textTransform: 'uppercase' }}>
-            Temas
-          </h3>
-          {rankedTracks.length === 0 ? (
-            <p className="mb-0" style={{ ...MONO, fontSize: '13px' }}>Todavía no hay temas publicados.</p>
-          ) : (
-            <ol className="m-0 p-0 list-none grid gap-2">
-              {rankedTracks.map((track, index) => (
-                <li key={track.id} className="border-[3px] border-[var(--ink)] px-3 py-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.45 }}>
-                  <span style={{ fontWeight: 700 }}>{index + 1}. {track.title}</span>
-                  {' · '}
-                  {track.artist_name}
-                  {' · '}
-                  {track.status === 'published' ? 'publicado' : track.status === 'pending' ? 'en cola' : 'descartado'}
-                  <br />
-                  {listenBits(stats.byTrack[track.id], track.votes)}
                 </li>
               ))}
             </ol>
@@ -399,133 +298,6 @@ export default function ParkineoAdminPage() {
                   ) : null}
                 </div>
               </div>
-            </div>
-          </article>
-        ))}
-      </div>
-
-      <h2 className="mt-12" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px', textTransform: 'uppercase' }}>
-        Concurso
-      </h2>
-      {contest ? (
-        <section className="mb-8 border-4 border-[var(--ink)] bg-[var(--paper)] p-4">
-          <p className="mt-0 mb-3" style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
-            Fase {contest.phase} · {parkineoContestPhaseLabel(contest.phase, true)}.
-            {' '}
-            {parkineoContestPhaseMeta(contest.phase).nextEs}.
-            {' '}
-            Envíos {contest.submissions_open ? 'abiertos' : 'cerrados'}.
-            {' '}
-            Votación {contest.voting_open ? 'abierta' : 'cerrada'}.
-            {' '}
-            El orden y los votos se ven en /parkineo/concurso. Las fechas de cada fase se anuncian; no hay cierre fijo.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={busy === 'contest'}
-              onClick={() => void contestAction({ action: 'phase', submissions_open: !contest.submissions_open })}
-              className="border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 cursor-pointer"
-              style={{ ...MONO, fontWeight: 700 }}
-            >
-              {contest.submissions_open ? 'Cerrar envíos' : 'Abrir envíos'}
-            </button>
-            <button
-              type="button"
-              disabled={busy === 'contest'}
-              onClick={() => void contestAction({ action: 'phase', voting_open: !contest.voting_open })}
-              className="border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 cursor-pointer"
-              style={{ ...MONO, fontWeight: 700 }}
-            >
-              {contest.voting_open ? 'Cerrar votación' : 'Abrir votación'}
-            </button>
-            {contest.phase < 4 ? (
-              <button
-                type="button"
-                disabled={busy === 'contest'}
-                onClick={() => {
-                  if (window.confirm(`¿Pasar el corte de la fase ${contest.phase}? Pasan ${parkineoContestPhaseMeta(contest.phase).cut}.`)) {
-                    void contestAction({ action: 'advance' })
-                  }
-                }}
-                className="border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 cursor-pointer"
-                style={{ ...MONO, fontWeight: 700 }}
-              >
-                Pasar el corte
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      <h2 className="mt-12" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px', textTransform: 'uppercase' }}>
-        Temas
-      </h2>
-      <p style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
-        MP3 de un minuto a 15. Un tema por productor y fase. El recuento de votos se ve en el concurso público.
-      </p>
-      {tracks === null ? <p style={MONO}>Cargando temas…</p> : null}
-      <div className="grid gap-4">
-        {(tracks || []).map((track) => (
-          <article key={track.id} className="border-4 border-[var(--ink)] bg-[var(--paper)] p-4">
-            <p className="m-0" style={{ ...MONO, fontSize: '11px', letterSpacing: '1px' }}>
-              {track.status === 'pending' ? 'EN COLA' : track.status === 'published' ? 'PUBLICADO' : 'DESCARTADO'}
-              {' · '}
-              {formatTrackLength(track.duration_seconds)}
-              {' · '}
-              {stats ? shortListen(stats.byTrack[track.id], 'marks', track.votes) : `${track.votes} ${track.votes === 1 ? 'marca' : 'marcas'}`}
-              {track.contest_phase ? ` · fase ${track.contest_phase}` : ''}
-              {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}
-            </p>
-            <h3 className="mt-1 mb-1" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, fontSize: '18px', textTransform: 'uppercase' }}>
-              {track.title}
-            </h3>
-            <p className="m-0" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
-              {track.artist_name}
-              <br />
-              {track.account_name || 'Sin nombre'}{track.account_email ? ` · ${track.account_email}` : ''}
-              {' · '}
-              <Link href={`/${lang}/administrator/users/${track.user_id}`}>Cuenta</Link>
-            </p>
-            <div className="mt-3">
-              <ParkineoTrackPlayButton trackId={track.id} title={track.title} artist={track.artist_name} />
-            </div>
-            {track.reject_reason ? (
-              <p className="mt-2 mb-0" style={{ ...MONO, fontSize: '13px' }}>{track.reject_reason}</p>
-            ) : null}
-            <label className="block mt-3" style={{ ...MONO, fontSize: '11px' }}>
-              Nota al descartar (la ve en su cuenta)
-              <input
-                value={trackReasons[track.id] ?? track.reject_reason ?? ''}
-                onChange={(e) => setTrackReasons((prev) => ({ ...prev, [track.id]: e.target.value }))}
-                maxLength={280}
-                className="mt-1 w-full border-[3px] border-[var(--ink)] bg-[var(--paper)] px-2 py-2"
-                style={{ ...MONO, fontSize: '13px' }}
-              />
-            </label>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {track.status !== 'published' ? (
-                <button
-                  type="button"
-                  disabled={busy === track.id}
-                  onClick={() => void decideTrack(track.id, 'publish')}
-                  className="border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 cursor-pointer"
-                  style={{ ...MONO, fontWeight: 700 }}
-                >
-                  Publicar
-                </button>
-              ) : null}
-              {track.status !== 'rejected' ? (
-                <button
-                  type="button"
-                  disabled={busy === track.id}
-                  onClick={() => void decideTrack(track.id, 'reject')}
-                  className="border-[3px] border-[var(--ink)] bg-[var(--red)] px-3 py-2 text-white cursor-pointer"
-                  style={{ ...MONO, fontWeight: 700 }}
-                >
-                  Descartar
-                </button>
-              ) : null}
             </div>
           </article>
         ))}
