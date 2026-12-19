@@ -1,23 +1,18 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import { usePreviewAudioGated } from '@/hooks/useGatedDeckAudio'
 import type { PreviewTrack } from '@/components/DeckAudioProvider'
 import {
-  formatTrackLength,
   PARKINEO_CONTEST,
   PARKINEO_CONTEST_STATE_FALLBACK,
   PARKINEO_TRACK_MAX_BYTES,
   parkineoContestLabelsLine,
   parkineoContestOpen,
   parkineoContestPhaseLabel,
-  parkineoContestVotingOpen,
-  parkineoTrackCycleLabel,
   type ParkineoContestState,
-  type ParkineoContestTrack,
-  type ParkineoTrackPublic,
 } from '@/lib/parkineo-tracks'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
@@ -25,9 +20,9 @@ const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTr
 const BTN =
   'inline-block border-[3px] border-[var(--ink)] px-5 py-3 no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0_var(--ink)]'
 
-const PARKINEO_QUEUE = 'parkineo'
+export const PARKINEO_QUEUE = 'parkineo'
 
-function parkineoPreviewItem(
+export function parkineoPreviewItem(
   track: { id: string; title: string; artist: string; slug?: string },
   lang: string,
   count: boolean,
@@ -85,16 +80,13 @@ export function ParkineoTrackPlayButton({
   )
 }
 
+/** Formulario del concurso en /parkineo. La clasificación vive en ParkineoContestStandings. */
 export default function ParkineoTracks({
   lang,
-  tracks,
   state = PARKINEO_CONTEST_STATE_FALLBACK,
-  variant = 'submit',
 }: {
   lang: string
-  tracks: Array<ParkineoTrackPublic | ParkineoContestTrack>
   state?: ParkineoContestState
-  variant?: 'submit' | 'board'
 }) {
   const es = lang === 'es'
   const { user, loading } = useAuth()
@@ -108,25 +100,14 @@ export default function ParkineoTracks({
   const [hasEntry, setHasEntry] = useState(false)
   const [advanced, setAdvanced] = useState(state.phase === 1)
   const contestOpen = parkineoContestOpen(state)
-  const votingOpen = parkineoContestVotingOpen(state)
   const phaseLabel = parkineoContestPhaseLabel(state.phase, es)
   const labelsLine = parkineoContestLabelsLine(es)
   const [justSent, setJustSent] = useState(false)
-  const [marked, setMarked] = useState<Set<string>>(new Set())
-  const queue = useMemo(
-    () => tracks.map((track) => parkineoPreviewItem(
-      { id: track.id, title: track.title, artist: track.artist_name, slug: track.slug },
-      lang,
-      true,
-    )),
-    [tracks, lang],
-  )
 
   useEffect(() => {
     if (!user) {
       setHasPending(false)
       setHasEntry(false)
-      setMarked(new Set())
       return
     }
     let cancelled = false
@@ -134,7 +115,6 @@ export default function ParkineoTracks({
       .then((r) => r.json())
       .then((json: {
         data?: { status?: string; contest_phase?: number | null }[]
-        votes?: string[]
         contest?: { phase?: number; advanced?: boolean }
       }) => {
         if (cancelled) return
@@ -146,7 +126,6 @@ export default function ParkineoTracks({
           ),
         )
         setAdvanced(json.contest?.advanced ?? phase === 1)
-        setMarked(new Set(json.votes || []))
       })
       .catch(() => {})
     return () => {
@@ -219,31 +198,8 @@ export default function ParkineoTracks({
     }
   }
 
-  const toggleMark = async (id: string) => {
-    if (!user) return
-    const was = marked.has(id)
-    setMarked((prev) => {
-      const next = new Set(prev)
-      if (was) next.delete(id)
-      else next.add(id)
-      return next
-    })
-    const res = await fetch('/api/parkineo/tracks', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'vote', id }),
-    })
-    if (!res.ok) {
-      setMarked((prev) => {
-        const next = new Set(prev)
-        if (was) next.add(id)
-        else next.delete(id)
-        return next
-      })
-    }
-  }
 
-  const loginHref = `/${lang}/login?next=${encodeURIComponent(variant === 'board' ? `/${lang}/parkineo/concurso` : `/${lang}/parkineo#tema`)}`
+  const loginHref = `/${lang}/login?next=${encodeURIComponent(`/${lang}/parkineo#tema`)}`
   const ready = artistName.trim() && title.trim() && file && confirm && file.size <= PARKINEO_TRACK_MAX_BYTES
   const fileHint = !file
     ? null
@@ -253,12 +209,8 @@ export default function ParkineoTracks({
         ? es ? 'Tiene que ser un .mp3.' : 'It has to be a .mp3.'
         : file.name
 
-  const showForm = variant === 'submit'
-  const showBoard = variant === 'board'
-
   return (
     <div>
-      {showForm ? (
       <section id="tema" className="scroll-mt-24 px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)] bg-[var(--yellow)]">
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
           <div>
@@ -302,10 +254,10 @@ export default function ParkineoTracks({
             </ul>
             <p className="mt-5 mb-0 flex flex-wrap gap-4" style={{ ...MONO, fontSize: '14px', fontWeight: 700 }}>
               <Link href={`/${lang}/parkineo/detalles-concurso`} className="text-[var(--red)] no-underline hover:underline">
-                {es ? 'Detalles bases concurso →' : 'Full contest rules →'}
+                {es ? 'Bases completas →' : 'Full contest rules →'}
               </Link>
               <Link href={`/${lang}/parkineo/concurso`} className="text-[var(--red)] no-underline hover:underline">
-                {es ? 'Ver el concurso →' : 'See the contest →'}
+                {es ? 'Ver la clasificación →' : 'See the standings →'}
               </Link>
             </p>
           </div>
@@ -344,8 +296,8 @@ export default function ParkineoTracks({
                 </p>
                 <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
                   {es
-                    ? 'Solo mandan tema nuevo quienes han pasado el corte. El tablero está en el concurso.'
-                    : 'Only producers who made the cut send a new track. The board is on the contest page.'}
+                    ? 'Solo mandan tema nuevo quienes han pasado el corte. La clasificación está en la página del concurso.'
+                    : 'Only producers who made the cut send a new track. The standings are on the contest page.'}
                 </p>
               </div>
             ) : hasPending ? (
@@ -369,7 +321,7 @@ export default function ParkineoTracks({
                 </p>
                 <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
                   {es
-                    ? 'Tu tema ya está publicado y se puede votar en esta fase. Es uno por productor. Pásalo para que lo voten.'
+                    ? 'Tu tema ya está publicado y se puede votar en esta fase. Es uno por productor y fase. Pásalo para que lo voten.'
                     : 'Your track is published and can be voted on in this phase. It is one per producer. Share it so people vote.'}
                 </p>
               </div>
@@ -446,85 +398,6 @@ export default function ParkineoTracks({
           </div>
         </div>
       </section>
-      ) : null}
-
-      {showBoard ? (
-      <section id="temas" className="scroll-mt-24 px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)]">
-        <div className="mx-auto max-w-[1280px]">
-          <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 1, letterSpacing: '-1px' }}>
-            {es ? `Clasificación · ${phaseLabel}` : `Standings · ${phaseLabel}`}
-            {tracks.length > 0 ? (
-              <span className="ml-3 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-2 py-1 align-middle" style={{ ...MONO, fontSize: '13px', fontWeight: 700 }}>
-                {tracks.length}
-              </span>
-            ) : null}
-          </h2>
-          <p className="mt-4 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
-            {votingOpen
-              ? es
-                ? `Vota con el corazón. El orden y los votos se ven aquí. Al cierre de la fase pasan los que marque el corte. Quedan dos, uno para cada sello: ${labelsLine}.`
-                : `Vote with the heart. Order and votes are shown here. At the end of the phase the cut goes through. Two remain, one for each label: ${labelsLine}.`
-              : es
-                ? 'La votación de esta fase está cerrada.'
-                : 'Voting for this phase is closed.'}
-          </p>
-          {tracks.length === 0 ? (
-            <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
-              {es ? 'Todavía no hay temas publicados. El primero puede ser el tuyo.' : 'No tracks published yet. The first one can be yours.'}
-            </p>
-          ) : (
-            <ul className="mt-8 mb-0 p-0 list-none grid gap-4">
-              {tracks.map((track) => {
-                const cycle = parkineoTrackCycleLabel(track.cycle, es)
-                const on = marked.has(track.id)
-                return (
-                  <li key={track.id} id={`tema-${track.slug}`} className="border-4 border-[var(--ink)] bg-[var(--paper)] p-4 shadow-[4px_4px_0_var(--ink)]">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <ParkineoTrackPlayButton
-                        trackId={track.id}
-                        title={track.title}
-                        artist={track.artist_name}
-                        queue={queue}
-                        groupKey={PARKINEO_QUEUE}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="m-0" style={{ ...DISPLAY, fontSize: '18px', lineHeight: 1.15 }}>
-                          {'rank' in track ? `${track.rank}. ` : ''}
-                          {track.title}
-                        </p>
-                        <p className="mt-1 mb-0" style={{ ...MONO, fontSize: '13px' }}>
-                          {track.artist_name}
-                          {' · '}
-                          {formatTrackLength(track.duration_seconds)}
-                          {'votes' in track ? ` · ${track.votes} ${track.votes === 1 ? (es ? 'voto' : 'vote') : es ? 'votos' : 'votes'}` : ''}
-                          {cycle ? ` · ${cycle}` : ''}
-                        </p>
-                      </div>
-                      {user ? (
-                        <button
-                          type="button"
-                          onClick={() => void toggleMark(track.id)}
-                          disabled={!votingOpen}
-                          aria-pressed={on}
-                          className={`border-[3px] border-[var(--ink)] px-3 py-2 cursor-pointer ${on ? 'bg-[var(--red)] text-white' : 'bg-[var(--paper)]'}`}
-                          style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
-                        >
-                          {on ? (es ? '♥ Votado' : '♥ Voted') : es ? '♡ Votar' : '♡ Vote'}
-                        </button>
-                      ) : (
-                        <Link href={loginHref} className="border-[3px] border-[var(--ink)] px-3 py-2 text-[var(--ink)] no-underline" style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}>
-                          {es ? '♡ Votar' : '♡ Vote'}
-                        </Link>
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-      </section>
-      ) : null}
     </div>
   )
 }

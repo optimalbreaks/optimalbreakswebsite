@@ -79,7 +79,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 className="inline-block border-[3px] border-[var(--ink)] bg-[var(--red)] px-5 py-3 text-white no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
                 style={{ ...DISPLAY, fontSize: '14px' }}
               >
-                {es ? 'Ver el concurso' : 'See the contest'}
+                {es ? 'Ver la clasificación' : 'See the standings'}
               </Link>
               <a
                 href="#sesiones"
@@ -125,7 +125,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
           </figure>
         </div>
       </section>
-      <ParkineoTracks lang={lang} tracks={board.tracks} state={board.state} variant="submit" />
+      <ParkineoTracks lang={lang} state={board.state} />
       <ParkineoBoard lang={lang} sessions={sessions} />
     </div>
   )

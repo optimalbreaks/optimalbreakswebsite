@@ -2,10 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { Locale } from '@/lib/i18n-config'
 import { staticPageMetadata } from '@/lib/seo'
+import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import {
   PARKINEO_CONTEST,
   PARKINEO_CONTEST_PHASES,
   parkineoContestLabelsLine,
+  parkineoContestPhaseLabel,
 } from '@/lib/parkineo-tracks'
 import { loadParkineoContestState } from '@/lib/parkineo-contest-board'
 
@@ -26,80 +28,286 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, letterSpacing: '1px', textTransform: 'uppercase' } as const
+const BTN =
+  'inline-block border-[3px] border-[var(--ink)] px-5 py-3 no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]'
+
+type RuleGroup = { id: string; title: string; rules: string[] }
 
 export default async function ParkineoContestRulesPage({ params }: { params: Promise<{ lang: Locale }> }) {
   const { lang } = await params
   const es = lang === 'es'
   const state = await loadParkineoContestState()
   const labels = parkineoContestLabelsLine(es)
+  const phaseLabel = parkineoContestPhaseLabel(state.phase, es)
+  const total = PARKINEO_CONTEST_PHASES.length
 
-  const rules = es
+  const facts = es
     ? [
-        'Puede entrar quien produce breakbeat y todavía no publica en un sello. No hace falta ficha de artista.',
-        'Un tema inédito: no puede haber salido en otro sello ni estar publicado como lanzamiento.',
-        'MP3 de 1 a 15 minutos, 25 MB como mucho. El archivo se sube aquí.',
-        'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
-        'Un tema por productor y fase. Si no entra, se puede mandar otro en esa misma fase.',
-        'Vota el público con su cuenta: un voto por tema y cuenta. En el concurso se ven el orden y los votos.',
-        'El sello, Optimal Breaks y el público opinan. Si hay empate, tira el voto del público.',
-        `Quedan dos. Cada uno se publica en un sello: ${labels}. El reparto se cierra con los sellos y con cada autor.`,
-        'Las fechas de cada fase se anuncian en Parkineo. No hay un día de cierre fijo.',
+        { k: 'Premio', v: `Dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.` },
+        { k: 'Quién', v: 'Productores de breakbeat que todavía no publican en un sello.' },
+        { k: 'Qué', v: 'Un tema inédito en MP3, de 1 a 15 minutos y 25 MB como mucho.' },
+        { k: 'Precio', v: 'Gratis. Solo hace falta una cuenta en Optimal Breaks.' },
       ]
     : [
-        'Anyone who produces breakbeat and is not yet on a label can enter. An artist profile is not required.',
-        'One unreleased track: it must not have come out on another label or as a published release.',
-        'MP3 from 1 to 15 minutes, 25 MB at most. The file is uploaded here.',
-        'We listen before it goes public. We may choose not to publish it, or take it down.',
-        'One track per producer and phase. If it does not go in, another can be sent in that same phase.',
-        'The public votes with their account: one vote per track and account. The contest page shows order and votes.',
-        'The label, Optimal Breaks and the public all have a say. If there is a tie, the public vote decides.',
-        `Two remain. Each is released on one label: ${labels}. The split is agreed with the labels and each author.`,
-        'Dates for each phase are announced on Parkineo. There is no fixed closing day.',
+        { k: 'Prize', v: `Two winners: one is released on ${PARKINEO_CONTEST.labels[0]} and the other on ${PARKINEO_CONTEST.labels[1]}.` },
+        { k: 'Who', v: 'Breakbeat producers who are not on a label yet.' },
+        { k: 'What', v: 'One unreleased track as MP3, 1 to 15 minutes and 25 MB at most.' },
+        { k: 'Cost', v: 'Free. You only need an Optimal Breaks account.' },
       ]
+
+  const steps = es
+    ? [
+        { n: '01', t: 'Mandas el tema', d: 'Subes el MP3 desde Parkineo con tu cuenta.' },
+        { n: '02', t: 'Lo escuchamos', d: 'Antes de publicarlo. Si no entra, puedes mandar otro en la misma fase.' },
+        { n: '03', t: 'Vota el público', d: 'El tema sale en la clasificación y la gente lo vota.' },
+        { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Quien pasa manda un tema nuevo.' },
+      ]
+    : [
+        { n: '01', t: 'You send the track', d: 'Upload the MP3 from Parkineo with your account.' },
+        { n: '02', t: 'We listen', d: 'Before it goes public. If it does not go in, you can send another in the same phase.' },
+        { n: '03', t: 'The public votes', d: 'The track shows up in the standings and people vote for it.' },
+        { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Those who pass send a new track.' },
+      ]
+
+  const groups: RuleGroup[] = es
+    ? [
+        {
+          id: 'quien',
+          title: 'Quién puede entrar',
+          rules: [
+            'Quien produce breakbeat y todavía no publica en un sello. No hace falta ficha de artista.',
+            'Se entra con una cuenta de Optimal Breaks. Es gratis.',
+          ],
+        },
+        {
+          id: 'tema',
+          title: 'El tema',
+          rules: [
+            'Producido por ti, de breakbeat e inédito: no puede haber salido en ningún sello ni como lanzamiento.',
+            'MP3 de 1 a 15 minutos, 25 MB como mucho. El archivo se sube en Parkineo.',
+            'Uno por productor y fase. Si no entra, se puede mandar otro en esa misma fase.',
+            'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
+          ],
+        },
+        {
+          id: 'voto',
+          title: 'Votación y corte',
+          rules: [
+            'Vota el público con su cuenta: un voto por tema y cuenta. La clasificación muestra el orden y los votos.',
+            'En el corte opinan el público, los sellos y Optimal Breaks. Si hay empate, decide el voto del público.',
+            'Fases 20 → 10 → 5 → 2. Quien pasa el corte manda un tema nuevo para la fase siguiente.',
+          ],
+        },
+        {
+          id: 'premio',
+          title: 'Premio',
+          rules: [
+            `Quedan dos. Cada uno se publica en un sello: ${labels}.`,
+            'Qué ganador va a cada sello y las condiciones de la publicación se cierran con los sellos y con cada autor.',
+          ],
+        },
+        {
+          id: 'fechas',
+          title: 'Fechas',
+          rules: [
+            'No hay un día de cierre fijo. Las fechas de cada fase se anuncian en Parkineo.',
+            'El envío de temas y la votación se abren y se cierran por separado. En la página del concurso se ve cómo está cada uno.',
+          ],
+        },
+      ]
+    : [
+        {
+          id: 'quien',
+          title: 'Who can enter',
+          rules: [
+            'Anyone who produces breakbeat and is not on a label yet. An artist profile is not required.',
+            'You enter with an Optimal Breaks account. It is free.',
+          ],
+        },
+        {
+          id: 'tema',
+          title: 'The track',
+          rules: [
+            'Produced by you, breakbeat and unreleased: it cannot have come out on any label or as a release.',
+            'MP3 from 1 to 15 minutes, 25 MB at most. The file is uploaded on Parkineo.',
+            'One per producer and phase. If it does not go in, another can be sent in that same phase.',
+            'We listen before it goes public. We may choose not to publish it, or take it down.',
+          ],
+        },
+        {
+          id: 'voto',
+          title: 'Voting and the cut',
+          rules: [
+            'The public votes with their account: one vote per track and account. The standings show order and votes.',
+            'The public, the labels and Optimal Breaks all have a say in the cut. If there is a tie, the public vote decides.',
+            'Phases 20 → 10 → 5 → 2. Whoever makes the cut sends a new track for the next phase.',
+          ],
+        },
+        {
+          id: 'premio',
+          title: 'Prize',
+          rules: [
+            `Two remain. Each is released on one label: ${labels}.`,
+            'Which winner goes to which label, and the release terms, are agreed with the labels and each author.',
+          ],
+        },
+        {
+          id: 'fechas',
+          title: 'Dates',
+          rules: [
+            'There is no fixed closing day. Dates for each phase are announced on Parkineo.',
+            'Sending tracks and voting open and close separately. The contest page shows where each one stands.',
+          ],
+        },
+      ]
+
+  // Numeración seguida de todas las bases, aunque vayan por apartados.
+  const numbered = groups.map((group, gi) => ({
+    ...group,
+    start: groups.slice(0, gi).reduce((sum, prev) => sum + prev.rules.length, 0),
+  }))
 
   return (
     <div className="lined min-h-screen">
-      <section className="px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16">
-        <div className="mx-auto max-w-[860px]">
+      <section className="px-4 sm:px-6 pt-10 pb-12 sm:pt-14 border-b-[5px] border-[var(--ink)]">
+        <div className="mx-auto max-w-[1280px]">
           <p className="m-0">
             <Link href={`/${lang}/parkineo`} className="text-[var(--red)] no-underline hover:underline" style={{ ...MONO, fontWeight: 700 }}>
-              {es ? '← Parkineo' : '← Parkineo'}
+              ← Parkineo
             </Link>
           </p>
-          <h1 className="mt-6 mb-0" style={{ ...DISPLAY, fontSize: 'clamp(28px, 5vw, 48px)', lineHeight: 0.95 }}>
-            {es ? 'Detalles bases concurso' : 'Full contest rules'}
-          </h1>
-          <p className="mt-4 mb-0" style={{ ...MONO, fontSize: '16px', lineHeight: 1.6 }}>
-            {es
-              ? `Concurso de productores amateurs. Fase actual: ${PARKINEO_CONTEST_PHASES.find((p) => p.phase === state.phase)?.es}.`
-              : `Amateur producers contest. Current phase: ${PARKINEO_CONTEST_PHASES.find((p) => p.phase === state.phase)?.en}.`}
-          </p>
-          <ol className="mt-8 mb-0 pl-5" style={{ ...MONO, fontSize: '15px', lineHeight: 1.7 }}>
-            {rules.map((rule) => (
-              <li key={rule} className="mb-3">{rule}</li>
-            ))}
-          </ol>
-          <h2 className="mt-10 mb-0" style={{ ...DISPLAY, fontSize: '22px' }}>
-            {es ? 'Las fases' : 'The phases'}
-          </h2>
-          <ul className="mt-4 mb-0 pl-5" style={{ ...MONO, fontSize: '15px', lineHeight: 1.7 }}>
-            {PARKINEO_CONTEST_PHASES.map((phase) => (
-              <li key={phase.phase} className="mb-2">
+          <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
+            <div>
+              <div className="sec-tag bg-[var(--yellow)]">
+                {es ? `Ahora: fase ${state.phase} de ${total} · ${phaseLabel}` : `Now: phase ${state.phase} of ${total} · ${phaseLabel}`}
+              </div>
+              <h1 className="sec-title sec-title--compact">
+                {es ? 'Bases del' : 'Contest'}
+                <br />
+                <span className="hl">{es ? 'concurso' : 'rules'}</span>
+              </h1>
+              <p className="mt-5 mb-0 max-w-[560px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
-                  ? `${phase.phase}. ${phase.es}: ${phase.phase === 1 ? 'entra quien quiera, un tema' : 'quien pasó manda un tema nuevo'}. ${phase.nextEs}.`
-                  : `${phase.phase}. ${phase.en}: ${phase.phase === 1 ? 'anyone can enter, one track' : 'whoever went through sends a new track'}. ${phase.nextEn}.`}
+                  ? 'Concurso de productores amateurs de Optimal Breaks. Todo lo que hay que saber antes de mandar un tema.'
+                  : 'The Optimal Breaks amateur producers contest. Everything to know before sending a track.'}
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link href={`/${lang}/parkineo#tema`} className={`${BTN} bg-[var(--red)] text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>
+                  {es ? 'Mandar un tema' : 'Send a track'}
+                </Link>
+                <Link href={`/${lang}/parkineo/concurso`} className={`${BTN} bg-[var(--paper)] text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+                  {es ? 'Ver la clasificación' : 'See the standings'}
+                </Link>
+              </div>
+            </div>
+            <dl className="m-0 grid sm:grid-cols-2 border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
+              {facts.map((fact, index) => (
+                <div
+                  key={fact.k}
+                  className={[
+                    'p-4 sm:p-5',
+                    index > 0 ? 'border-t-[3px] border-[var(--ink)]' : '',
+                    index === 1 ? 'sm:border-t-0 sm:border-l-[3px]' : '',
+                    index === 3 ? 'sm:border-l-[3px]' : '',
+                    index === 0 ? 'bg-[var(--yellow)]' : '',
+                  ].join(' ')}
+                >
+                  <dt style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>{fact.k}</dt>
+                  <dd className="mt-2 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.5, fontWeight: 700 }}>{fact.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)] bg-[var(--yellow)]">
+        <div className="mx-auto max-w-[1280px]">
+          <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(22px, 3vw, 32px)', lineHeight: 1 }}>
+            {es ? 'Cómo funciona' : 'How it works'}
+          </h2>
+          <ol className="mt-8 mb-0 p-0 list-none grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step) => (
+              <li key={step.n} className="border-[3px] border-[var(--ink)] bg-[var(--paper)] p-4 sm:p-5 shadow-[4px_4px_0_var(--ink)]">
+                <span className="block text-[var(--red)]" style={{ ...DISPLAY, fontSize: '28px', lineHeight: 1 }}>{step.n}</span>
+                <span className="mt-3 block" style={{ ...DISPLAY, fontSize: '16px', lineHeight: 1.15 }}>{step.t}</span>
+                <span className="mt-2 block" style={{ ...MONO, fontSize: '14px', lineHeight: 1.5 }}>{step.d}</span>
               </li>
             ))}
-          </ul>
-          <p className="mt-8 mb-0 flex flex-wrap gap-4" style={{ ...MONO, fontWeight: 700 }}>
-            <Link href={`/${lang}/parkineo/concurso`} className="text-[var(--red)] no-underline hover:underline">
-              {es ? 'Ir al concurso →' : 'Go to the contest →'}
-            </Link>
-            <Link href={`/${lang}/parkineo#tema`} className="text-[var(--red)] no-underline hover:underline">
-              {es ? 'Mandar un tema →' : 'Send a track →'}
-            </Link>
+          </ol>
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)]">
+        <div className="mx-auto max-w-[1280px]">
+          <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(22px, 3vw, 32px)', lineHeight: 1 }}>
+            {es ? 'Las fases' : 'The phases'}
+          </h2>
+          <p className="mt-3 mb-8 max-w-[640px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+            {es
+              ? 'Cada fase tiene su clasificación. Quien pasa el corte manda un tema nuevo y empieza de cero en la siguiente.'
+              : 'Each phase has its own standings. Whoever makes the cut sends a new track and starts from zero in the next one.'}
           </p>
-          <p className="mt-6 mb-0" style={{ ...MONO, fontSize: '13px' }}>
+          <ParkineoContestPhases lang={lang} current={state.phase} />
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)]">
+        <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <nav aria-label={es ? 'Apartados de las bases' : 'Rules sections'} className="lg:sticky lg:top-24 lg:self-start">
+            <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(22px, 3vw, 32px)', lineHeight: 1 }}>
+              {es ? 'Bases' : 'Rules'}
+            </h2>
+            <ul className="mt-5 mb-0 p-0 list-none flex flex-wrap gap-2 lg:flex-col">
+              {groups.map((group) => (
+                <li key={group.id}>
+                  <a
+                    href={`#${group.id}`}
+                    className="inline-block border-2 border-[var(--ink)] bg-[var(--paper)] px-3 py-1 text-[var(--ink)] no-underline hover:bg-[var(--yellow)]"
+                    style={{ ...MONO, fontSize: '13px', fontWeight: 700 }}
+                  >
+                    {group.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="grid gap-6">
+            {numbered.map((group) => (
+              <article key={group.id} id={group.id} className="scroll-mt-24 border-[3px] border-[var(--ink)] bg-[var(--paper)]">
+                <h3 className="m-0 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] px-4 py-2" style={{ ...DISPLAY, fontSize: '15px', lineHeight: 1.2 }}>
+                  {group.title}
+                </h3>
+                <ol className="m-0 p-0 list-none">
+                  {group.rules.map((rule, ri) => (
+                      <li key={rule} className="grid grid-cols-[48px_minmax(0,1fr)] border-t-2 border-[var(--ink)] first:border-t-0">
+                        <span className="flex items-start justify-center border-r-2 border-[var(--ink)] py-3 text-[var(--red)]" style={{ ...DISPLAY, fontSize: '14px' }}>
+                          {group.start + ri + 1}
+                        </span>
+                        <span className="px-4 py-3" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>{rule}</span>
+                      </li>
+                  ))}
+                </ol>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 sm:px-6 py-12 sm:py-14 bg-[var(--ink)] text-[var(--paper)]">
+        <div className="mx-auto max-w-[1280px] flex flex-wrap items-center justify-between gap-6">
+          <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(20px, 3vw, 30px)', lineHeight: 1.1 }}>
+            {es ? '¿Tienes el tema?' : 'Got the track?'}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link href={`/${lang}/parkineo#tema`} className={`${BTN} bg-[var(--yellow)] text-[var(--ink)] border-[var(--paper)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+              {es ? 'Mandar un tema' : 'Send a track'}
+            </Link>
+            <Link href={`/${lang}/parkineo/concurso`} className={`${BTN} bg-[var(--paper)] text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+              {es ? 'Ver la clasificación' : 'See the standings'}
+            </Link>
+          </div>
+          <p className="m-0 w-full" style={{ ...MONO, fontSize: '13px' }}>
             {PARKINEO_CONTEST.labels.join(' · ')}
           </p>
         </div>

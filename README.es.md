@@ -981,8 +981,8 @@ Pedido por Narciso el 17-dic-2026 (entonces solo Samay Records) y redefinido el 
 - **Páginas:** `/parkineo` (resumen + formulario), `/parkineo/detalles-concurso` (bases), `/parkineo/concurso` (clasificación: orden y votos). El botón amarillo dice «Concurso productores amateurs».
 - **Configuración:** `PARKINEO_CONTEST` y `PARKINEO_CONTEST_PHASES` en `src/lib/parkineo-tracks.ts`. Estado vivo: `parkineo_contest_state` (migración **112**). El admin abre/cierra envíos y votación y pasa el corte en `/administrator/parkineo`.
 - **Uno por productor y fase:** la API (`/api/parkineo/tracks`) contesta `entry_exists` si la cuenta ya tiene un tema en cola o publicado en esa fase. En fase > 1 hace falta fila en `parkineo_contest_advances` (`not_advanced`). Si se rechaza, puede mandar otro.
-- **Votos:** un voto por tema y cuenta. En `/parkineo/concurso` se ven el orden y el recuento. El corazón de las sesiones sigue sin número.
-- El corazón del tema dice «Votar / Votado».
+- **Votos:** un voto por tema y cuenta. En `/parkineo/concurso` la tabla es de liga (`ParkineoContestStandings`): posición compartida en empate, zona de corte y recuento. El voto propio suma o resta al momento, sin reordenar. El corazón de las sesiones sigue sin número.
+- El botón del tema dice «Votar / Votado». La escalera de fases (`ParkineoContestPhases`) sale en el concurso y en las bases.
 
 ### Artículo quincenal del blog (oct 2026)
 
