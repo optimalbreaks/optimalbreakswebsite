@@ -185,6 +185,18 @@ export function parkineoTrackSlug(artistName: string, title: string): string {
   return parkineoSlugBase(artistName, title)
 }
 
+/** Nombre del MP3 al bajarlo desde Parkineo Concurso: artista y título, sin caracteres de ruta. */
+export function parkineoTrackDownloadName(artistName: string, title: string): string {
+  const clean = (value: string) =>
+    value
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80)
+  const base = [clean(artistName), clean(title)].filter(Boolean).join(' - ') || 'tema'
+  return `${base}.mp3`
+}
+
 const BITRATE_V1_L1 = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 0]
 const BITRATE_V1_L2 = [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 0]
 const BITRATE_V1_L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0]

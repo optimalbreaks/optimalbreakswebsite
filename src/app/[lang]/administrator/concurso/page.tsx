@@ -162,7 +162,7 @@ export default function ContestAdminPage() {
       <p className="mb-5 max-w-[44rem] text-[13px] leading-relaxed" style={MONO}>
         Escucha cada MP3 antes de publicarlo. Hasta entonces no sale en{' '}
         <Link href={`/${lang}/parkineo/concurso`}>/{lang}/parkineo/concurso</Link> y no se vota.
-        Un tema por productor y fase.
+        Un tema por productor y fase. Descarga el archivo para mandárselo a quien no entra en el panel.
       </p>
 
       {contest ? (
@@ -283,7 +283,15 @@ export default function ContestAdminPage() {
                     {track.account_name || 'Sin nombre'}{track.account_email ? ` · ${track.account_email}` : ''}
                   </p>
                 </div>
-                <ParkineoTrackPlayButton trackId={track.id} title={track.title} artist={track.artist_name} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <ParkineoTrackPlayButton trackId={track.id} title={track.title} artist={track.artist_name} />
+                  <a
+                    href={`/api/admin/parkineo/tracks/${track.id}/file`}
+                    className="admin-btn admin-btn--ghost admin-btn--sm no-underline"
+                  >
+                    Descargar MP3
+                  </a>
+                </div>
               </div>
               <div className="mt-3">
                 <Link href={`/${lang}/administrator/users/${track.user_id}`} className="admin-btn admin-btn--ghost admin-btn--sm no-underline">Cuenta</Link>
