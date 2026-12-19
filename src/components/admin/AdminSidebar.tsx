@@ -19,7 +19,6 @@ const NAV_ITEMS = [
   { key: 'bookings', label: 'Bookings', icon: '✉', path: '/bookings' },
   { key: 'chat', label: 'Chat', icon: '💬', path: '/chat', openWidget: true },
   { key: 'collaborators', label: 'Colaboradores', icon: '☺', path: '/colaboradores' },
-  { key: 'concurso', label: 'Concurso', icon: 'C', path: '/concurso' },
   { key: 'dashboard', label: 'Dashboard', icon: '◉', path: '' },
   { key: 'scenes', label: 'Escenas', icon: '☰', path: '/scenes' },
   { key: 'escuchas', label: 'Escuchas', icon: '▶', path: '/escuchas' },
@@ -30,7 +29,8 @@ const NAV_ITEMS = [
   { key: 'mailing', label: 'Mailing', icon: '📨', path: '/mailing' },
   { key: 'mails', label: 'Mails', icon: '@', path: '/mails' },
   { key: 'mixes', label: 'Mixes', icon: '▶', path: '/mixes' },
-  { key: 'parkineo', label: 'Parkineo', icon: 'P', path: '/parkineo' },
+  { key: 'concurso', label: 'Parkineo Concurso', icon: 'C', path: '/concurso' },
+  { key: 'parkineo', label: 'Parkineo Sesiones', icon: 'P', path: '/parkineo' },
   { key: 'red', label: 'Red artistas', icon: '💬', path: '/red' },
   { key: 'gifts', label: 'Regalos', icon: '⬇', path: '/regalos' },
   { key: 'tracks', label: 'Saved Tracks', icon: '♪', path: '/tracks' },
@@ -51,7 +51,7 @@ export default function AdminSidebar({
   return (
     <aside
       id="admin-sidebar-nav"
-      className={`flex w-[13.5rem] shrink-0 min-h-0 flex-col border-r-4 border-[var(--ink)] bg-[var(--paper)] py-5 transition-transform duration-200 ease-out max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:h-full max-md:min-h-0 max-md:overflow-y-auto max-md:shadow-[6px_0_0_var(--ink)] md:relative md:translate-x-0 ${
+      className={`flex w-[15.5rem] shrink-0 min-h-0 flex-col border-r-4 border-[var(--ink)] bg-[var(--paper)] py-5 transition-transform duration-200 ease-out max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:h-full max-md:min-h-0 max-md:overflow-y-auto max-md:shadow-[6px_0_0_var(--ink)] md:relative md:translate-x-0 ${
         mobileOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full'
       }`}
     >
