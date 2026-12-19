@@ -9,7 +9,8 @@ import { PARKINEO_PUBLIC_COLUMNS } from '@/lib/parkineo'
 import { COMIC_IMG } from '@/content/comic'
 import ParkineoBoard, { type ParkineoListItem } from '@/components/ParkineoBoard'
 import ParkineoTracks from '@/components/ParkineoTracks'
-import { PARKINEO_CONTEST, PARKINEO_TRACK_PUBLIC_COLUMNS, type ParkineoTrackPublic } from '@/lib/parkineo-tracks'
+import { loadParkineoContestBoard } from '@/lib/parkineo-contest-board'
+import { PARKINEO_CONTEST } from '@/lib/parkineo-tracks'
 
 export const revalidate = 300
 
@@ -35,65 +36,57 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
       .range(from, to),
   ).catch(() => [] as ParkineoListItem[])
 
-  const tracks = await fetchAllPages<ParkineoTrackPublic>((from, to) =>
-    supabase
-      .from('parkineo_tracks')
-      .select(PARKINEO_TRACK_PUBLIC_COLUMNS)
-      .eq('status', 'published')
-      .order('published_at', { ascending: false })
-      .order('id', { ascending: true })
-      .range(from, to),
-  ).catch(() => [] as ParkineoTrackPublic[])
+  const board = await loadParkineoContestBoard()
 
   const facts = es
-    ? ['Gratis', 'Sin ser artista', 'Lista pública']
-    : ['Free', 'No artist page needed', 'Public list']
+    ? ['Gratis', 'Dos sellos', 'Fases 20-10-5-2']
+    : ['Free', 'Two labels', 'Phases 20-10-5-2']
 
   return (
     <div className="lined min-h-screen">
       <section className="px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16 border-b-[5px] border-[var(--ink)]">
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
           <div>
-            <div className="sec-tag">{es ? 'Parkineo · sesiones abiertas' : 'Parkineo · open sessions'}</div>
+            <div className="sec-tag">{es ? 'Parkineo · concurso' : 'Parkineo · contest'}</div>
             <h1 className="sec-title">
-              {es ? 'SESIONES DE' : 'SESSIONS FROM'}
+              {es ? 'CONCURSO' : 'AMATEUR'}
               <br />
-              <span className="hl">{es ? 'QUIEN EMPIEZA' : 'PEOPLE STARTING OUT'}</span>
+              <span className="hl">{es ? 'PRODUCTORES AMATEURS' : 'PRODUCERS CONTEST'}</span>
             </h1>
             <p
               className="m-0 max-w-[620px]"
               style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(17px, 2.2vw, 20px)', lineHeight: 1.6, color: 'var(--ink)' }}
             >
               {es
-                ? 'Si pinchas break y todavía no estás en la web, aquí suena tu sesión. Como en la puerta de la fiesta, en el grupo o en el parking: gente que empieza y se lo curra.'
-                : 'If you play breaks and you are not on the site yet, this is where your session plays. Like at the door of the party, in the group chat or in the car park: people starting out and putting the work in.'}
+                ? `Si produces breakbeat y todavía no tienes sello, aquí entra tu tema. Hay dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.`
+                : `If you produce breakbeat and you are not on a label yet, this is where your track goes in. There are two winners: one on ${PARKINEO_CONTEST.labels[0]} and one on ${PARKINEO_CONTEST.labels[1]}.`}
             </p>
             <p className="mt-4 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6, fontWeight: 700 }}>
               {es
-                ? `¿Produces? Manda un tema inédito al concurso: el más votado se publica en ${PARKINEO_CONTEST.label}.`
-                : `Do you produce? Send an unreleased track to the contest: the most voted one is released on ${PARKINEO_CONTEST.label}.`}
+                ? 'Debajo siguen las sesiones de Parkineo: quien pincha y todavía no está en la web.'
+                : 'Below are the Parkineo sessions: people who play breaks and are not on the site yet.'}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a
-                href="#mandar"
-                className="inline-block border-[3px] border-[var(--ink)] bg-[var(--red)] px-5 py-3 text-white no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
-                style={{ ...DISPLAY, fontSize: '14px' }}
-              >
-                {es ? 'Mandar mi sesión ↓' : 'Send my session ↓'}
-              </a>
               <a
                 href="#tema"
                 className="inline-block border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-5 py-3 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
                 style={{ ...DISPLAY, fontSize: '14px' }}
               >
-                {es ? `Concurso ${PARKINEO_CONTEST.label} ↓` : `${PARKINEO_CONTEST.label} contest ↓`}
+                {es ? 'Concurso productores amateurs ↓' : 'Amateur producers contest ↓'}
               </a>
+              <Link
+                href={`/${lang}/parkineo/concurso`}
+                className="inline-block border-[3px] border-[var(--ink)] bg-[var(--red)] px-5 py-3 text-white no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
+                style={{ ...DISPLAY, fontSize: '14px' }}
+              >
+                {es ? 'Ver el concurso' : 'See the contest'}
+              </Link>
               <a
                 href="#sesiones"
                 className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-5 py-3 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)]"
                 style={{ ...DISPLAY, fontSize: '14px' }}
               >
-                {es ? 'Escuchar' : 'Listen'}
+                {es ? 'Sesiones' : 'Sessions'}
                 {sessions.length > 0 ? ` (${sessions.length})` : ''}
               </a>
             </div>
@@ -132,8 +125,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
           </figure>
         </div>
       </section>
+      <ParkineoTracks lang={lang} tracks={board.tracks} state={board.state} variant="submit" />
       <ParkineoBoard lang={lang} sessions={sessions} />
-      <ParkineoTracks lang={lang} tracks={tracks} />
     </div>
   )
 }

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import ParkineoPlayer, { type ParkineoPlayable } from '@/components/ParkineoPlayer'
 import { ParkineoTrackPlayButton } from '@/components/ParkineoTracks'
-import { formatTrackLength, parkineoTrackCycleLabel } from '@/lib/parkineo-tracks'
+import { formatTrackLength, parkineoContestPhaseLabel, parkineoContestPhaseMeta, parkineoTrackCycleLabel, type ParkineoContestState } from '@/lib/parkineo-tracks'
 import { parkineoWhatsAppHref } from '@/lib/parkineo'
 
 type Row = ParkineoPlayable & {
@@ -48,6 +48,7 @@ type TrackRow = {
   status: 'pending' | 'published' | 'rejected'
   reject_reason: string | null
   cycle: string | null
+  contest_phase: number | null
   votes: number
   account_name: string | null
   account_email: string | null
@@ -111,6 +112,7 @@ export default function ParkineoAdminPage() {
   const [rows, setRows] = useState<Row[] | null>(null)
   const [stats, setStats] = useState<ParkineoStats | null>(null)
   const [tracks, setTracks] = useState<TrackRow[] | null>(null)
+  const [contest, setContest] = useState<ParkineoContestState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -136,6 +138,7 @@ export default function ParkineoAdminPage() {
       return
     }
     setTracks(tracksJson.data || [])
+    setContest(tracksJson.contest || null)
   }, [])
 
   useEffect(() => {
@@ -165,6 +168,30 @@ export default function ParkineoAdminPage() {
               ? 'Publicada. Su cuenta no tiene el correo confirmado, así que el aviso no ha salido.'
               : 'Publicada. El correo no ha salido: míralo en Correos.',
         )
+      }
+      await load()
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const contestAction = async (body: Record<string, unknown>) => {
+    setBusy('contest')
+    setError(null)
+    setNotice(null)
+    try {
+      const res = await fetch('/api/admin/parkineo/tracks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const json = await res.json()
+      if (!res.ok) {
+        setError(json.error || 'No se ha guardado')
+        return
+      }
+      if (body.action === 'advance') {
+        setNotice(`Corte hecho. Pasan ${json.advanced ?? 0}. Fase ${json.phase}.`)
       }
       await load()
     } finally {
@@ -220,7 +247,7 @@ export default function ParkineoAdminPage() {
       </h1>
       <p style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
         {pending} sesiones en cola. {pendingTracks} temas en cola. Publicar los saca en <Link href={`/${lang}/parkineo`}>/{lang}/parkineo</Link>.
-        El tema no crea ficha de artista, no entra en Mixes y su marca no cuenta en el Top 100. El premio del semestre se mira aquí, no se otorga solo.
+        El tema no crea ficha de artista, no entra en Mixes y su marca no cuenta en el Top 100. El corte de cada fase se pasa aquí.
       </p>
       {stats ? (
         <section className="mb-8 border-4 border-[var(--ink)] bg-[var(--paper)] p-4">
@@ -378,10 +405,64 @@ export default function ParkineoAdminPage() {
       </div>
 
       <h2 className="mt-12" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px', textTransform: 'uppercase' }}>
+        Concurso
+      </h2>
+      {contest ? (
+        <section className="mb-8 border-4 border-[var(--ink)] bg-[var(--paper)] p-4">
+          <p className="mt-0 mb-3" style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
+            Fase {contest.phase} · {parkineoContestPhaseLabel(contest.phase, true)}.
+            {' '}
+            {parkineoContestPhaseMeta(contest.phase).nextEs}.
+            {' '}
+            Envíos {contest.submissions_open ? 'abiertos' : 'cerrados'}.
+            {' '}
+            Votación {contest.voting_open ? 'abierta' : 'cerrada'}.
+            {' '}
+            El orden y los votos se ven en /parkineo/concurso. Las fechas de cada fase se anuncian; no hay cierre fijo.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy === 'contest'}
+              onClick={() => void contestAction({ action: 'phase', submissions_open: !contest.submissions_open })}
+              className="border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 cursor-pointer"
+              style={{ ...MONO, fontWeight: 700 }}
+            >
+              {contest.submissions_open ? 'Cerrar envíos' : 'Abrir envíos'}
+            </button>
+            <button
+              type="button"
+              disabled={busy === 'contest'}
+              onClick={() => void contestAction({ action: 'phase', voting_open: !contest.voting_open })}
+              className="border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 cursor-pointer"
+              style={{ ...MONO, fontWeight: 700 }}
+            >
+              {contest.voting_open ? 'Cerrar votación' : 'Abrir votación'}
+            </button>
+            {contest.phase < 4 ? (
+              <button
+                type="button"
+                disabled={busy === 'contest'}
+                onClick={() => {
+                  if (window.confirm(`¿Pasar el corte de la fase ${contest.phase}? Pasan ${parkineoContestPhaseMeta(contest.phase).cut}.`)) {
+                    void contestAction({ action: 'advance' })
+                  }
+                }}
+                className="border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 cursor-pointer"
+                style={{ ...MONO, fontWeight: 700 }}
+              >
+                Pasar el corte
+              </button>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      <h2 className="mt-12" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px', textTransform: 'uppercase' }}>
         Temas
       </h2>
       <p style={{ ...MONO, fontSize: '13px', lineHeight: 1.6 }}>
-        MP3 de un minuto a 15. La marca es el voto del semestre. No se enseña el número en la web.
+        MP3 de un minuto a 15. Un tema por productor y fase. El recuento de votos se ve en el concurso público.
       </p>
       {tracks === null ? <p style={MONO}>Cargando temas…</p> : null}
       <div className="grid gap-4">
@@ -393,6 +474,7 @@ export default function ParkineoAdminPage() {
               {formatTrackLength(track.duration_seconds)}
               {' · '}
               {stats ? shortListen(stats.byTrack[track.id], 'marks', track.votes) : `${track.votes} ${track.votes === 1 ? 'marca' : 'marcas'}`}
+              {track.contest_phase ? ` · fase ${track.contest_phase}` : ''}
               {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}
             </p>
             <h3 className="mt-1 mb-1" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, fontSize: '18px', textTransform: 'uppercase' }}>

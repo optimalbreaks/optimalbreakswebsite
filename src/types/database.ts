@@ -321,8 +321,21 @@ export interface Database {
           decided_at?: string | null
           decided_by?: string | null
           cycle?: string | null
+          contest_phase?: number | null
         }
         Update: Partial<Omit<ParkineoTrack, 'id' | 'created_at'>>
+        Relationships: DbRelationship[]
+      }
+      parkineo_contest_state: {
+        Row: ParkineoContestStateRow
+        Insert: Partial<ParkineoContestStateRow>
+        Update: Partial<ParkineoContestStateRow>
+        Relationships: DbRelationship[]
+      }
+      parkineo_contest_advances: {
+        Row: ParkineoContestAdvanceRow
+        Insert: Pick<ParkineoContestAdvanceRow, 'user_id' | 'phase'>
+        Update: never
         Relationships: DbRelationship[]
       }
       parkineo_track_votes: {
@@ -1606,6 +1619,21 @@ export interface ParkineoTrack extends Record<string, unknown> {
   decided_at: string | null
   decided_by: string | null
   cycle: string | null
+  contest_phase: number | null
+}
+
+export interface ParkineoContestStateRow extends Record<string, unknown> {
+  id: number
+  phase: number
+  submissions_open: boolean
+  voting_open: boolean
+  updated_at: string
+}
+
+export interface ParkineoContestAdvanceRow extends Record<string, unknown> {
+  user_id: string
+  phase: number
+  created_at: string
 }
 
 export interface ParkineoTrackVoteRow extends Record<string, unknown> {

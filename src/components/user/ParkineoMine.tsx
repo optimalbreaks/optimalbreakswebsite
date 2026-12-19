@@ -122,8 +122,8 @@ export default function ParkineoMine({ lang }: { lang: string }) {
       </h3>
       <p style={{ ...MONO, fontSize: '14px', lineHeight: 1.7, maxWidth: '640px' }}>
         {es
-          ? 'Los MP3 que has mandado. Si entra, suena en Parkineo y se puede marcar. El premio del semestre no se otorga solo.'
-          : 'The MP3s you sent. If one goes in, it plays on Parkineo and people can mark it. The half-year prize is not awarded automatically.'}
+          ? 'Los MP3 que has mandado al concurso. Si entra, suena en la clasificación y se puede votar.'
+          : 'The MP3s you sent to the contest. If one goes in, it plays on the standings and people can vote.'}
       </p>
       {pendingTrack ? null : (
         <Link
@@ -144,7 +144,7 @@ export default function ParkineoMine({ lang }: { lang: string }) {
             <li key={track.id} className="border-4 border-[var(--ink)] p-4 bg-[var(--paper)]">
               <p className="m-0" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 800, textTransform: 'uppercase' }}>
                 {track.status === 'published' ? (
-                  <Link href={`/${lang}/parkineo#tema-${track.slug}`} className="text-inherit no-underline hover:text-[var(--red)]">
+                  <Link href={`/${lang}/parkineo/concurso#tema-${track.slug}`} className="text-inherit no-underline hover:text-[var(--red)]">
                     {track.title}
                   </Link>
                 ) : (

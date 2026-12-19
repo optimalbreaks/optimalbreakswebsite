@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin-auth'
-import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
+import { createServiceSupabase } from '@/lib/supabase-admin'
+import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { revalidateParkineo } from '@/lib/revalidate-public'
-import { parkineoTrackCycle } from '@/lib/parkineo-tracks'
+import { parkineoTrackCycle, parkineoContestPhaseMeta } from '@/lib/parkineo-tracks'
+import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
 import type { ParkineoTrack } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
 
 const ADMIN_COLUMNS =
-  'id, user_id, artist_name, title, duration_seconds, slug, status, reject_reason, published_at, cycle, created_at'
+  'id, user_id, artist_name, title, duration_seconds, slug, status, reject_reason, published_at, cycle, contest_phase, created_at'
 
 // GET /api/admin/parkineo/tracks — cola de temas y marcas por tema
 export async function GET(request: NextRequest) {
@@ -24,11 +26,13 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const rows = (data || []) as ParkineoTrack[]
-  const votes = await fetchAllRows<{ track_id: string }>((from, to) =>
-    svc.from('parkineo_track_votes').select('track_id').order('id', { ascending: true }).range(from, to),
-  )
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id').order('id', { ascending: true }).limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
   const counts: Record<string, number> = {}
-  for (const vote of votes.data) counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+  for (const vote of votes) counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
 
   const ids = Array.from(new Set(rows.map((r) => r.user_id)))
   const names: Record<string, { display_name: string | null; username: string | null; email: string | null }> = {}
@@ -59,7 +63,9 @@ export async function GET(request: NextRequest) {
     return rank(a.status) - rank(b.status) || b.created_at.localeCompare(a.created_at)
   })
 
+  const contest = await loadParkineoContestStateLive()
   return NextResponse.json({
+    contest,
     data: ordered.map((row) => ({
       ...row,
       votes: counts[row.id] || 0,
@@ -74,11 +80,15 @@ export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 
-  let body: { id?: string; action?: string; reason?: string }
+  let body: { id?: string; action?: string; reason?: string; submissions_open?: boolean; voting_open?: boolean }
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
+  }
+
+  if (body.action === 'advance' || body.action === 'phase') {
+    return updateContest(body)
   }
 
   const id = String(body.id || '').trim()
@@ -124,4 +134,79 @@ export async function POST(request: NextRequest) {
 
   if (action === 'publish' || existing.status === 'published') revalidateParkineo()
   return NextResponse.json({ ok: true })
+}
+
+async function updateContest(body: { action?: string; submissions_open?: boolean; voting_open?: boolean }) {
+  const svc = createServiceSupabase()
+  const state = await loadParkineoContestStateLive()
+
+  if (body.action === 'phase') {
+    const patch: { submissions_open?: boolean; voting_open?: boolean; updated_at: string } = {
+      updated_at: new Date().toISOString(),
+    }
+    if (typeof body.submissions_open === 'boolean') patch.submissions_open = body.submissions_open
+    if (typeof body.voting_open === 'boolean') patch.voting_open = body.voting_open
+    const { error } = await svc.from('parkineo_contest_state').update(patch).eq('id', 1)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateParkineo()
+    return NextResponse.json({ ok: true })
+  }
+
+  if (state.phase >= 4) {
+    return NextResponse.json({ error: 'La final ya está abierta: no hay fase siguiente.' }, { status: 400 })
+  }
+
+  const { data: pending } = await svc
+    .from('parkineo_tracks')
+    .select('id')
+    .eq('status', 'pending')
+    .eq('contest_phase', state.phase)
+    .limit(1)
+  if (pending && pending.length > 0) {
+    return NextResponse.json({ error: 'Hay temas en cola de esta fase. Publícalos o descártalos antes de pasar el corte.' }, { status: 400 })
+  }
+
+  const { data: published, error: readError } = await svc
+    .from('parkineo_tracks')
+    .select('id, user_id, published_at')
+    .eq('status', 'published')
+    .eq('contest_phase', state.phase)
+  if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
+
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id').order('id', { ascending: true }).limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
+  const counts: Record<string, number> = {}
+  for (const vote of votes) counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+
+  const cut = parkineoContestPhaseMeta(state.phase).cut
+  const ranked = [...(published || [])].sort((a, b) => {
+    const votesDiff = (counts[b.id] || 0) - (counts[a.id] || 0)
+    if (votesDiff) return votesDiff
+    return String(a.published_at || '').localeCompare(String(b.published_at || '')) || a.id.localeCompare(b.id)
+  })
+  const winners = ranked.slice(0, Math.min(cut, ranked.length))
+  const nextPhase = (state.phase + 1) as 2 | 3 | 4
+  if (winners.length) {
+    const { error: advError } = await svc.from('parkineo_contest_advances').upsert(
+      winners.map((row) => ({ user_id: row.user_id, phase: nextPhase })),
+      { onConflict: 'user_id,phase' },
+    )
+    if (advError) return NextResponse.json({ error: advError.message }, { status: 500 })
+  }
+
+  const { error } = await svc
+    .from('parkineo_contest_state')
+    .update({
+      phase: nextPhase,
+      submissions_open: true,
+      voting_open: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', 1)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  revalidateParkineo()
+  return NextResponse.json({ ok: true, phase: nextPhase, advanced: winners.length })
 }

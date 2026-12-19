@@ -97,6 +97,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/channels',
     '/voices',
     '/parkineo',
+    '/parkineo/concurso',
+    '/parkineo/detalles-concurso',
     '/breakbeat',
     '/festivals',
     '/agenda',

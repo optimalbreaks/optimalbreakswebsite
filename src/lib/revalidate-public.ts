@@ -14,6 +14,9 @@ const PUBLIC_LANGS = ['es', 'en'] as const
 
 export function revalidatePublicCharts(): void {
   revalidateTag(PUBLIC_CHARTS_CACHE_TAG, 'max')
+  for (const lang of PUBLIC_LANGS) {
+    revalidatePath(`/${lang}/charts`)
+  }
 }
 
 export function revalidatePublicCatalog(): void {

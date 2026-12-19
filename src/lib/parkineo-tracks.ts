@@ -12,7 +12,7 @@ export const PARKINEO_TRACK_MIN_SECONDS = 60
 export const PARKINEO_TRACK_MAX_SECONDS = 15 * 60
 
 export const PARKINEO_TRACK_PUBLIC_COLUMNS =
-  'id, slug, artist_name, title, duration_seconds, published_at, cycle'
+  'id, slug, artist_name, title, duration_seconds, published_at, cycle, contest_phase'
 
 export type ParkineoTrackPublic = {
   id: string
@@ -22,6 +22,12 @@ export type ParkineoTrackPublic = {
   duration_seconds: number
   published_at: string | null
   cycle: string | null
+  contest_phase: number | null
+}
+
+export type ParkineoContestTrack = ParkineoTrackPublic & {
+  votes: number
+  rank: number
 }
 
 export type ParkineoTrackLang = 'es' | 'en'
@@ -40,6 +46,8 @@ export type ParkineoTrackErrorCode =
   | 'unreachable'
   | 'entry_exists'
   | 'contest_closed'
+  | 'not_advanced'
+  | 'phase_closed'
 
 const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = {
   es: {
@@ -54,8 +62,10 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     not_mp3: 'Solo MP3. Un WAV o un enlace no entran en este cajón.',
     duration_unknown: 'No hemos podido leer la duración de ese MP3.',
     unreachable: 'No hemos podido leer el archivo. Vuelve a mandarlo.',
-    entry_exists: 'Ya tienes un tema en el concurso. Es uno por productor.',
+    entry_exists: 'Ya tienes un tema en esta fase. Es uno por productor y fase.',
     contest_closed: 'El concurso está cerrado: ya no se pueden mandar temas.',
+    not_advanced: 'En esta fase solo mandan tema quienes han pasado el corte.',
+    phase_closed: 'Esta fase ya no admite temas. Las fechas de la siguiente se anuncian en la web.',
   },
   en: {
     name: 'The name must be between 2 and 60 characters.',
@@ -69,27 +79,62 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     not_mp3: 'MP3 only. A WAV or a link does not belong in this box.',
     duration_unknown: 'We could not read the length of that MP3.',
     unreachable: 'We could not read the file. Send it again.',
-    entry_exists: 'You already have a track in the contest. It is one per producer.',
+    entry_exists: 'You already have a track in this phase. It is one per producer and phase.',
     contest_closed: 'The contest is closed: tracks can no longer be sent.',
+    not_advanced: 'In this phase only producers who made the cut can send a track.',
+    phase_closed: 'This phase is no longer accepting tracks. Dates for the next one are announced on the site.',
   },
 }
 
 // --------------------------------------------
-// Concurso de temas con Samay Records (Narciso, 17-dic-2026).
-// Temas inéditos de breakbeat, uno por productor, MP3 de 1 a 15 min.
-// Gana el tema con más marcas (votos) del público al cierre; el premio
-// es publicarlo en Samay Records. Cierre «por ahora»: 28-feb-2027, 23:59
-// de Madrid. Para alargarlo basta con cambiar `closesAt`.
+// Concurso de productores amateurs (Narciso, 19-dic-2026).
+// Dos sellos: Samay Records y Frequency Fusion. Fases 20 → 10 → 5 → 2.
+// Un tema inédito por productor y fase; quien pasa manda otro.
+// Las fechas de cada fase se anuncian: no hay cierre fijo.
 // Cuentan los temas mandados desde `startsAt` (los de antes no compiten).
 // --------------------------------------------
 export const PARKINEO_CONTEST = {
-  label: 'Samay Records',
+  labels: ['Samay Records', 'Frequency Fusion'] as const,
+  label: 'Samay Records y Frequency Fusion',
   startsAt: '2026-12-17T00:00:00+01:00',
-  closesAt: '2027-02-28T23:59:59+01:00',
 } as const
 
-export function parkineoContestOpen(now: Date = new Date()): boolean {
-  return now.getTime() <= Date.parse(PARKINEO_CONTEST.closesAt)
+export const PARKINEO_CONTEST_PHASES = [
+  { phase: 1, cut: 20, es: 'Entrada', en: 'Entry', nextEs: 'Pasan 20', nextEn: '20 go through' },
+  { phase: 2, cut: 10, es: 'Top 20', en: 'Top 20', nextEs: 'Pasan 10', nextEn: '10 go through' },
+  { phase: 3, cut: 5, es: 'Top 10', en: 'Top 10', nextEs: 'Pasan 5', nextEn: '5 go through' },
+  { phase: 4, cut: 2, es: 'Final', en: 'Final', nextEs: 'Quedan 2', nextEn: '2 remain' },
+] as const
+
+export type ParkineoContestPhase = (typeof PARKINEO_CONTEST_PHASES)[number]['phase']
+
+export type ParkineoContestState = {
+  phase: ParkineoContestPhase
+  submissions_open: boolean
+  voting_open: boolean
+}
+
+export const PARKINEO_CONTEST_STATE_FALLBACK: ParkineoContestState = {
+  phase: 1,
+  submissions_open: true,
+  voting_open: true,
+}
+
+export function parkineoContestPhaseMeta(phase: number) {
+  return PARKINEO_CONTEST_PHASES.find((row) => row.phase === phase) || PARKINEO_CONTEST_PHASES[0]
+}
+
+export function parkineoContestPhaseLabel(phase: number, es: boolean): string {
+  const meta = parkineoContestPhaseMeta(phase)
+  return es ? meta.es : meta.en
+}
+
+export function parkineoContestOpen(state: ParkineoContestState = PARKINEO_CONTEST_STATE_FALLBACK): boolean {
+  return state.submissions_open
+}
+
+export function parkineoContestVotingOpen(state: ParkineoContestState = PARKINEO_CONTEST_STATE_FALLBACK): boolean {
+  return state.voting_open
 }
 
 /** Un tema cuenta en esta edición si se mandó desde el arranque del concurso. */
@@ -98,13 +143,10 @@ export function parkineoInContest(createdAt: string | null | undefined): boolean
   return Number.isFinite(t) && t >= Date.parse(PARKINEO_CONTEST.startsAt)
 }
 
-export function parkineoContestCloseLabel(es: boolean): string {
-  return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', {
-    timeZone: 'Europe/Madrid',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(PARKINEO_CONTEST.closesAt))
+export function parkineoContestLabelsLine(es: boolean): string {
+  return es
+    ? `${PARKINEO_CONTEST.labels[0]} y ${PARKINEO_CONTEST.labels[1]}`
+    : `${PARKINEO_CONTEST.labels[0]} and ${PARKINEO_CONTEST.labels[1]}`
 }
 
 export function parkineoTrackMessage(code: ParkineoTrackErrorCode, lang: ParkineoTrackLang): string {

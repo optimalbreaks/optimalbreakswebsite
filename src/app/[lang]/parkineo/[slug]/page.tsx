@@ -29,6 +29,7 @@ export async function generateMetadata({
   params: Promise<{ lang: Locale; slug: string }>
 }): Promise<Metadata> {
   const { lang, slug } = await params
+  if (slug === 'concurso' || slug === 'detalles-concurso' || slug === 'bases' || slug === 'clasificacion') return { title: 'Parkineo' }
   const session = await loadSession(slug)
   if (!session) return { title: 'Parkineo' }
   const es = lang === 'es'
@@ -51,6 +52,7 @@ export default async function ParkineoSessionPage({
   params: Promise<{ lang: Locale; slug: string }>
 }) {
   const { lang, slug } = await params
+  if (slug === 'concurso' || slug === 'detalles-concurso' || slug === 'bases' || slug === 'clasificacion') notFound()
   const session = await loadSession(slug)
   if (!session) notFound()
   const es = lang === 'es'

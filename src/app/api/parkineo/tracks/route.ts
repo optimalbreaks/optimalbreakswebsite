@@ -3,41 +3,65 @@ import { getRouteUser } from '@/lib/admin-auth'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { parkineoLang } from '@/lib/parkineo'
 import {
-  PARKINEO_CONTEST,
+  PARKINEO_CONTEST_STATE_FALLBACK,
   PARKINEO_TRACK_BUCKET,
   PARKINEO_TRACK_MAX_BYTES,
   durationVerdict,
-  parkineoContestOpen,
   mp3DurationSeconds,
   parkineoTrackMessage,
   parkineoTrackPath,
   parkineoTrackPathOwned,
   parkineoTrackSlug,
+  type ParkineoContestState,
   type ParkineoTrackErrorCode,
   type ParkineoTrackLang,
 } from '@/lib/parkineo-tracks'
+import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
+import { revalidateParkineo } from '@/lib/revalidate-public'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
 
 const MINE_COLUMNS =
-  'id, slug, artist_name, title, duration_seconds, status, reject_reason, published_at, cycle, created_at'
+  'id, slug, artist_name, title, duration_seconds, status, reject_reason, published_at, cycle, contest_phase, created_at'
 
 function fail(lang: ParkineoTrackLang, code: ParkineoTrackErrorCode, status: number) {
   return NextResponse.json({ error: parkineoTrackMessage(code, lang), code }, { status })
 }
 
-// Concurso Samay Records: uno por productor. Cuenta el tema en cola o publicado
-// desde el arranque del concurso; si se lo rechazamos, puede mandar otro.
-async function contestEntryExists(svc: ReturnType<typeof createServiceSupabase>, userId: string) {
+async function readContestState(): Promise<ParkineoContestState> {
+  try {
+    return await loadParkineoContestStateLive()
+  } catch {
+    return PARKINEO_CONTEST_STATE_FALLBACK
+  }
+}
+
+async function contestGate(
+  svc: ReturnType<typeof createServiceSupabase>,
+  userId: string,
+  lang: ParkineoTrackLang,
+): Promise<NextResponse | null> {
+  const state = await readContestState()
+  if (!state.submissions_open) return fail(lang, 'phase_closed', 403)
+  if (state.phase > 1) {
+    const { data: advanced } = await svc
+      .from('parkineo_contest_advances')
+      .select('user_id')
+      .eq('user_id', userId)
+      .eq('phase', state.phase)
+      .maybeSingle()
+    if (!advanced) return fail(lang, 'not_advanced', 403)
+  }
   const { data } = await svc
     .from('parkineo_tracks')
     .select('id')
     .eq('user_id', userId)
+    .eq('contest_phase', state.phase)
     .in('status', ['pending', 'published'])
-    .gte('created_at', new Date(PARKINEO_CONTEST.startsAt).toISOString())
     .limit(1)
-  return Boolean(data && data.length > 0)
+  if (data && data.length > 0) return fail(lang, 'entry_exists', 409)
+  return null
 }
 
 function normalizeOwnedPath(userId: string, raw: string): string | null {
@@ -66,9 +90,21 @@ export async function GET() {
   ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (voteError) return NextResponse.json({ error: voteError.message }, { status: 500 })
+  const state = await readContestState()
+  let advanced = state.phase === 1
+  if (state.phase > 1) {
+    const { data: row } = await svc
+      .from('parkineo_contest_advances')
+      .select('user_id')
+      .eq('user_id', auth.userId)
+      .eq('phase', state.phase)
+      .maybeSingle()
+    advanced = Boolean(row)
+  }
   return NextResponse.json({
     data: data || [],
     votes: (votes || []).map((row) => row.track_id),
+    contest: { ...state, advanced },
   })
 }
 
@@ -100,9 +136,9 @@ async function prepareUpload(userId: string, body: Record<string, unknown>) {
   if (title.length < 2 || title.length > 120) return fail(lang, 'title', 400)
   if (!Number.isFinite(bytes) || bytes <= 0) return fail(lang, 'file', 400)
   if (bytes > PARKINEO_TRACK_MAX_BYTES) return fail(lang, 'too_big', 400)
-  if (!parkineoContestOpen()) return fail(lang, 'contest_closed', 403)
-
   const svc = createServiceSupabase()
+  const blocked = await contestGate(svc, userId, lang)
+  if (blocked) return blocked
   const { data: pending } = await svc
     .from('parkineo_tracks')
     .select('id')
@@ -110,7 +146,6 @@ async function prepareUpload(userId: string, body: Record<string, unknown>) {
     .eq('status', 'pending')
     .maybeSingle()
   if (pending) return fail(lang, 'pending_exists', 409)
-  if (await contestEntryExists(svc, userId)) return fail(lang, 'entry_exists', 409)
 
   const id = crypto.randomUUID()
   const path = parkineoTrackPath(userId, id)
@@ -133,9 +168,12 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
   if (artistName.length < 2 || artistName.length > 60) return fail(lang, 'name', 400)
   if (title.length < 2 || title.length > 120) return fail(lang, 'title', 400)
   if (!path) return fail(lang, 'file', 400)
-  if (!parkineoContestOpen()) return fail(lang, 'contest_closed', 403)
-
   const svc = createServiceSupabase()
+  const blocked = await contestGate(svc, userId, lang)
+  if (blocked) {
+    await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
+    return blocked
+  }
   const { data: pending } = await svc
     .from('parkineo_tracks')
     .select('id')
@@ -143,10 +181,6 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
     .eq('status', 'pending')
     .maybeSingle()
   if (pending) return fail(lang, 'pending_exists', 409)
-  if (await contestEntryExists(svc, userId)) {
-    await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
-    return fail(lang, 'entry_exists', 409)
-  }
 
   const { data: file, error: downError } = await svc.storage.from(PARKINEO_TRACK_BUCKET).download(path)
   if (downError || !file) {
@@ -177,6 +211,7 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
       duration_seconds: seconds as number,
       slug,
       status: 'pending',
+      contest_phase: (await readContestState()).phase,
     })
     .select(MINE_COLUMNS)
     .single()
@@ -184,8 +219,9 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
   if (error) {
     await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
     if (error.code === '23505') {
-      const pendingHit = /parkineo_tracks_one_pending/i.test(error.message)
-      return fail(lang, pendingHit ? 'pending_exists' : 'file', 409)
+      if (/parkineo_tracks_one_pending/i.test(error.message)) return fail(lang, 'pending_exists', 409)
+      if (/parkineo_tracks_one_live_per_user_phase/i.test(error.message)) return fail(lang, 'entry_exists', 409)
+      return fail(lang, 'file', 409)
     }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
@@ -195,17 +231,21 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
 async function toggleVote(userId: string, body: Record<string, unknown>) {
   const id = String(body.id || '').trim()
   if (!id) return NextResponse.json({ error: 'Falta el tema' }, { status: 400 })
-  if (!parkineoContestOpen()) {
-    return NextResponse.json({ error: 'La votación del concurso está cerrada', code: 'contest_closed' }, { status: 403 })
+  const state = await readContestState()
+  if (!state.voting_open) {
+    return NextResponse.json({ error: 'La votación de esta fase está cerrada', code: 'contest_closed' }, { status: 403 })
   }
   const svc = createServiceSupabase()
   const { data: track } = await svc
     .from('parkineo_tracks')
-    .select('id')
+    .select('id, contest_phase')
     .eq('id', id)
     .eq('status', 'published')
     .maybeSingle()
   if (!track) return NextResponse.json({ error: 'No está publicado' }, { status: 404 })
+  if (track.contest_phase !== state.phase) {
+    return NextResponse.json({ error: 'Ese tema no está en la fase actual', code: 'contest_closed' }, { status: 403 })
+  }
 
   const { data: existing } = await svc
     .from('parkineo_track_votes')
@@ -216,6 +256,7 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
   if (existing) {
     const { error } = await svc.from('parkineo_track_votes').delete().eq('id', existing.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateParkineo()
     return NextResponse.json({ marked: false })
   }
   const { error } = await svc.from('parkineo_track_votes').insert({ user_id: userId, track_id: id })
@@ -223,6 +264,7 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     if (error.code === '23505') return NextResponse.json({ marked: true })
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
+  revalidateParkineo()
   return NextResponse.json({ marked: true })
 }
 
