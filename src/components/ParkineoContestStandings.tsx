@@ -36,18 +36,14 @@ const ROW_GRID =
 const STAR_PATH =
   'M12 1.6 14.7 8.4 22.2 9.1 16.5 14.1 18.2 21.4 12 17.6 5.8 21.4 7.5 14.1 1.8 9.1 9.3 8.4 Z'
 
-// Naranja y amarillo de la web al 75 %, sobre el papel: se ven sin tapar las estrellas.
+// Naranja y amarillo de la web al 50 %, sobre el papel: se ven sin tapar las estrellas.
 // Tailwind 3 no admite opacidad sobre var(): van en hex.
-const ROW_LEADER = 'bg-[#e85d04]/75'
-const ROW_IN_CUT = 'bg-[#f7e733]/75'
+const ROW_LEADER = 'bg-[#e85d04]/50'
+const ROW_IN_CUT = 'bg-[#f7e733]/50'
 
-const TOTAL_SHADE = {
-  background: 'linear-gradient(180deg, rgba(214,40,40,0.42) 0%, rgba(214,40,40,0.16) 55%, rgba(214,40,40,0.06) 100%)',
-} as const
-
-const TOTAL_SHADE_HEAD = {
-  background: 'linear-gradient(180deg, rgba(214,40,40,0.72) 0%, rgba(214,40,40,0.28) 100%)',
-} as const
+// La columna Total va entre dos rayas, de la cabecera al final. El margen negativo
+// se come el relleno de la fila para que las rayas no se corten entre filas.
+const TOTAL_CELL = 'flex justify-center self-stretch border-x-[3px] text-center'
 
 function UsersMark() {
   return (
@@ -431,7 +427,7 @@ export default function ParkineoContestStandings({
                     round={item.round}
                   />
                 ))}
-                <span className="flex items-end justify-center self-stretch px-1 text-center" style={{ ...HEAD, ...TOTAL_SHADE_HEAD }}>{es ? 'Total' : 'Total'}</span>
+                <span className={`${TOTAL_CELL} items-end -my-3 pb-3 px-1 border-[var(--paper)]`} style={HEAD}>{es ? 'Total' : 'Total'}</span>
                 <span className="text-center" style={HEAD}>{es ? 'Puntuación' : 'Rating'}</span>
               </div>
               <ol className="m-0 p-0 list-none">
@@ -479,7 +475,7 @@ export default function ParkineoContestStandings({
                             {scoreOrDash(live[`points_${item.seat}`])}
                           </span>
                         ))}
-                        <span className="flex items-center justify-center self-stretch text-center" style={{ ...DISPLAY, fontSize: '20px', ...TOTAL_SHADE }}>
+                        <span className={`${TOTAL_CELL} items-center -my-3.5 border-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '20px' }}>
                           {formatParkineoPoints(live.votes)}
                         </span>
                         <div className="flex items-center justify-center self-stretch">
