@@ -74,7 +74,7 @@ function HeaderLangMenu({ lang, pathname, variant }: { lang: Locale; pathname: s
   const desktop = variant === 'desktop'
 
   return (
-    <div ref={wrapRef} className="relative border-l-[3px] border-[var(--ink)]">
+    <div ref={wrapRef} className={`relative border-l-[3px] border-[var(--ink)] ${desktop ? 'shrink-0' : ''}`}>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -250,7 +250,7 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
 
   if (variant === 'desktop') {
     return (
-      <div ref={wrapRef} className="relative border-l-[3px] border-[var(--ink)]">
+      <div ref={wrapRef} className="relative shrink-0 border-l-[3px] border-[var(--ink)]">
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -445,18 +445,20 @@ export default function Header({ dict, lang }: HeaderProps) {
         />
       </Link>
 
-      {/* Desktop nav */}
-      <nav className="hidden lg:flex ml-auto">
+      {/* Desktop nav. Con Concurso el menú no cabe en un portátil: los enlaces se desplazan y idioma/cuenta se quedan a la vista (hace falta cuenta para votar). */}
+      <nav className="hidden lg:flex ml-auto min-w-0 max-w-full items-stretch">
+        <div className="flex min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {navItems.map((item) => (
           <Link
             key={item.key}
             href={item.href}
-            className="flex items-center px-2 xl:px-3 py-3 no-underline border-l-[3px] border-[var(--ink)] transition-all duration-100 hover:bg-[var(--red)] hover:text-white"
+            className="flex shrink-0 items-center px-2 xl:px-3 py-3 no-underline border-l-[3px] border-[var(--ink)] transition-all duration-100 hover:bg-[var(--red)] hover:text-white"
             style={navLinkStyle(item.key, item.href)}
           >
             {dict.nav[item.key]}
           </Link>
         ))}
+        </div>
 
         {/* ⌘K launcher — desktop */}
         <button
@@ -464,7 +466,7 @@ export default function Header({ dict, lang }: HeaderProps) {
           data-open-command-palette
           aria-label={searchLabel}
           title={`${searchLabel} (${searchKbd})`}
-          className="flex items-center gap-2 px-2 xl:px-3 py-3 border-l-[3px] border-[var(--ink)] bg-transparent cursor-pointer hover:bg-[var(--yellow)] transition-colors"
+          className="flex shrink-0 items-center gap-2 px-2 xl:px-3 py-3 border-l-[3px] border-[var(--ink)] bg-transparent cursor-pointer hover:bg-[var(--yellow)] transition-colors"
           style={{
             fontFamily: "'Courier Prime', monospace",
             fontWeight: 700,
@@ -493,7 +495,7 @@ export default function Header({ dict, lang }: HeaderProps) {
           ) : (
             <Link
               href={`/${lang}/login`}
-              className="flex items-center px-3 py-3 no-underline border-l-[3px] border-[var(--ink)] bg-[var(--yellow)] text-[var(--ink)] hover:bg-[var(--red)] hover:text-white transition-all duration-100"
+              className="flex shrink-0 items-center px-3 py-3 no-underline border-l-[3px] border-[var(--ink)] bg-[var(--yellow)] text-[var(--ink)] hover:bg-[var(--red)] hover:text-white transition-all duration-100"
               style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase' }}
             >
               LOGIN
