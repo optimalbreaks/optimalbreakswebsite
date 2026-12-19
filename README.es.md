@@ -976,7 +976,7 @@ Inicio, historia, artistas, sellos, **organizaciones** (`/organizations/[slug]`)
 
 ### Parkineo: concurso de productores amateurs (19 dic 2026)
 
-Pedido por Narciso el 17-dic-2026 (entonces solo Samay Records) y redefinido el 19-dic con Godino: el concurso va primero en `/parkineo`, hay **dos sellos** (Samay Records y Frequency Fusion) y **dos ganadores**. Fases **20 → 10 → 5 → 2**; quien pasa manda un tema nuevo. No hay fecha de cierre fija: las fechas de cada fase se anuncian.
+Pedido por Narciso el 17-dic-2026 (entonces solo Samay Records) y redefinido el 19-dic con Godino: el concurso va primero en `/parkineo`, hay **dos sellos** (Samay Records y Frequency Fusion) y **dos ganadores**. Fases: pasan **20**, luego **10**, **5** y **2** (esos dos ya tienen sello) y una **final** con primero y segundo. Un tema por productor y fase; quien pasa manda un tema nuevo. No hay fecha de cierre fija: las fechas de cada fase se anuncian.
 
 - **Páginas:** `/parkineo` (resumen + formulario), `/parkineo/detalles-concurso` (bases), `/parkineo/concurso` (clasificación: orden y votos). Arriba, un banner negro con «Concurso productores amateurs» y «Sesiones de breakbeat ↓», sin número de sesiones. El bloque del concurso lleva Mandar mi tema, Ver la clasificación y Bases.
 - **Open Graph:** `/parkineo/concurso` y `/parkineo/detalles-concurso` usan `public/images/opengraph/sections/parkineo-concurso.png` (y `-en`). Se rehace con `npm run og:concurso`.

@@ -232,20 +232,20 @@ export default function ParkineoTracks({
               {(es
                 ? [
                     'Un tema inédito de breakbeat, producido por ti.',
-                    'Uno por productor y fase. MP3 de 1 a 15 minutos, 25 MB como mucho.',
+                    'Un tema por productor y fase. MP3 de 1 a 15 minutos, 25 MB como mucho.',
                     'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
                     'Vota el público con su cuenta: un voto por tema y cuenta. Nadie vota su propio tema.',
-                    'Fases: 20 → 10 → 5 → 2. Quien pasa manda un tema nuevo.',
-                    `Quedan dos. Cada uno se publica en un sello: ${labelsLine}.`,
+                    'Pasan 20, luego 10, 5 y 2. Esos dos ya tienen sello. En la final hay primero y segundo.',
+                    `Los dos finalistas se publican en sello: ${labelsLine}.`,
                     'Las fechas de cada fase se anuncian aquí. No hay un día de cierre fijo.',
                   ]
                 : [
                     'One unreleased breakbeat track, produced by you.',
-                    'One per producer and phase. MP3 from 1 to 15 minutes, 25 MB at most.',
+                    'One track per producer and phase. MP3 from 1 to 15 minutes, 25 MB at most.',
                     'We listen before it goes public. We may choose not to publish it, or take it down.',
                     'The public votes with their account: one vote per track and account. Nobody votes for their own track.',
-                    'Phases: 20 → 10 → 5 → 2. Whoever goes through sends a new track.',
-                    `Two remain. Each is released on one label: ${labelsLine}.`,
+                    '20 go through, then 10, 5 and 2. Those two already have a label. The final has first and second.',
+                    `The two finalists are released on a label: ${labelsLine}.`,
                     'Dates for each phase are announced here. There is no fixed closing day.',
                   ]
               ).map((rule) => (

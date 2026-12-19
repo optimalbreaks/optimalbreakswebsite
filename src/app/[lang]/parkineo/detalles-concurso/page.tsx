@@ -7,7 +7,6 @@ import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import {
   PARKINEO_CONTEST,
   PARKINEO_CONTEST_PHASES,
-  parkineoContestLabelsLine,
   parkineoContestPhaseLabel,
 } from '@/lib/parkineo-tracks'
 import { loadParkineoContestState } from '@/lib/parkineo-contest-board'
@@ -20,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
   const es = lang === 'es'
   const title = es ? 'Bases del concurso de productores amateurs' : 'Rules of the amateur producers contest'
   const description = es
-    ? 'Bases del concurso de productores amateurs de Optimal Breaks: un tema inédito, fases 20-10-5-2 y dos ganadores en Samay Records y Frequency Fusion.'
-    : 'Rules of the Optimal Breaks amateur producers contest: one unreleased track, phases 20-10-5-2 and two winners on Samay Records and Frequency Fusion.'
+    ? 'Bases del concurso de productores amateurs de Optimal Breaks: un tema por fase, de 20 a 10, 5 y 2, y una final con primero y segundo en Samay Records y Frequency Fusion.'
+    : 'Rules of the Optimal Breaks amateur producers contest: one track per phase, from 20 to 10, 5 and 2, then a final with first and second on Samay Records and Frequency Fusion.'
   const image = parkineoContestOgImage(lang)
   return {
     ...base,
@@ -43,7 +42,6 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
   const { lang } = await params
   const es = lang === 'es'
   const state = await loadParkineoContestState()
-  const labels = parkineoContestLabelsLine(es)
   const phaseLabel = parkineoContestPhaseLabel(state.phase, es)
   const total = PARKINEO_CONTEST_PHASES.length
 
@@ -51,13 +49,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
     ? [
         { k: 'Premio', v: `Dos ganadores: uno sale en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}.` },
         { k: 'Quién', v: 'Productores de breakbeat que todavía no publican en un sello.' },
-        { k: 'Qué', v: 'Un tema inédito en MP3, de 1 a 15 minutos y 25 MB como mucho.' },
+        { k: 'Qué', v: 'Un tema inédito por productor y fase. MP3 de 1 a 15 minutos y 25 MB como mucho.' },
         { k: 'Precio', v: 'Gratis. Solo hace falta una cuenta en Optimal Breaks.' },
       ]
     : [
         { k: 'Prize', v: `Two winners: one is released on ${PARKINEO_CONTEST.labels[0]} and the other on ${PARKINEO_CONTEST.labels[1]}.` },
         { k: 'Who', v: 'Breakbeat producers who are not on a label yet.' },
-        { k: 'What', v: 'One unreleased track as MP3, 1 to 15 minutes and 25 MB at most.' },
+        { k: 'What', v: 'One unreleased track per producer and phase. MP3, 1 to 15 minutes and 25 MB at most.' },
         { k: 'Cost', v: 'Free. You only need an Optimal Breaks account.' },
       ]
 
@@ -66,13 +64,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
         { n: '01', t: 'Mandas el tema', d: 'Subes el MP3 desde Parkineo con tu cuenta.' },
         { n: '02', t: 'Lo escuchamos', d: 'Antes de publicarlo. Si no entra, puedes mandar otro en la misma fase.' },
         { n: '03', t: 'Vota el público', d: 'El tema sale en la clasificación y la gente lo vota.' },
-        { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Quien pasa manda un tema nuevo.' },
+        { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Cada uno manda un tema nuevo: uno por fase.' },
       ]
     : [
         { n: '01', t: 'You send the track', d: 'Upload the MP3 from Parkineo with your account.' },
         { n: '02', t: 'We listen', d: 'Before it goes public. If it does not go in, you can send another in the same phase.' },
         { n: '03', t: 'The public votes', d: 'The track shows up in the standings and people vote for it.' },
-        { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Those who pass send a new track.' },
+        { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Each sends a new track: one per phase.' },
       ]
 
   const groups: RuleGroup[] = es
@@ -91,7 +89,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'Producido por ti, de breakbeat e inédito: no puede haber salido en ningún sello ni como lanzamiento.',
             'MP3 de 1 a 15 minutos, 25 MB como mucho. El archivo se sube en Parkineo.',
-            'Uno por productor y fase. Si no entra, se puede mandar otro en esa misma fase.',
+            'Un tema por productor y fase. Si no entra, se puede mandar otro en esa misma fase. Quien pasa manda un tema nuevo.',
             'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
           ],
         },
@@ -101,14 +99,14 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'Vota el público con su cuenta: un voto por tema y cuenta. Nadie vota su propio tema. La clasificación muestra el orden y los votos.',
             'En el corte opinan el público, los sellos y Optimal Breaks. Si hay empate, decide el voto del público.',
-            'Fases 20 → 10 → 5 → 2. Quien pasa el corte manda un tema nuevo para la fase siguiente.',
+            'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 2. Esos 2 ya tienen sello. Luego hay una final: primero y segundo.',
           ],
         },
         {
           id: 'premio',
           title: 'Premio',
           rules: [
-            `Quedan dos. Cada uno se publica en un sello: ${labels}.`,
+            `Los dos de la fase 4 ya se publican en sello: uno en ${PARKINEO_CONTEST.labels[0]} y otro en ${PARKINEO_CONTEST.labels[1]}. En la final se decide el primero y el segundo.`,
             'Qué ganador va a cada sello y las condiciones de la publicación se cierran con los sellos y con cada autor.',
           ],
         },
@@ -136,7 +134,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'Produced by you, breakbeat and unreleased: it cannot have come out on any label or as a release.',
             'MP3 from 1 to 15 minutes, 25 MB at most. The file is uploaded on Parkineo.',
-            'One per producer and phase. If it does not go in, another can be sent in that same phase.',
+            'One track per producer and phase. If it does not go in, another can be sent in that same phase. Whoever goes through sends a new track.',
             'We listen before it goes public. We may choose not to publish it, or take it down.',
           ],
         },
@@ -146,14 +144,14 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'The public votes with their account: one vote per track and account. Nobody votes for their own track. The standings show order and votes.',
             'The public, the labels and Optimal Breaks all have a say in the cut. If there is a tie, the public vote decides.',
-            'Phases 20 → 10 → 5 → 2. Whoever makes the cut sends a new track for the next phase.',
+            'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 2. Those 2 already have a label. Then there is a final: first and second.',
           ],
         },
         {
           id: 'premio',
           title: 'Prize',
           rules: [
-            `Two remain. Each is released on one label: ${labels}.`,
+            `The two from phase 4 are already released on a label: one on ${PARKINEO_CONTEST.labels[0]} and one on ${PARKINEO_CONTEST.labels[1]}. The final decides first and second.`,
             'Which winner goes to which label, and the release terms, are agreed with the labels and each author.',
           ],
         },
@@ -249,10 +247,15 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(22px, 3vw, 32px)', lineHeight: 1 }}>
             {es ? 'Las fases' : 'The phases'}
           </h2>
-          <p className="mt-3 mb-8 max-w-[640px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+          <p className="mt-3 mb-5 max-w-[640px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
             {es
-              ? 'Cada fase tiene su clasificación. Quien pasa el corte manda un tema nuevo y empieza de cero en la siguiente.'
-              : 'Each phase has its own standings. Whoever makes the cut sends a new track and starts from zero in the next one.'}
+              ? 'Cada fase tiene su clasificación. Quien pasa el corte empieza de cero en la siguiente.'
+              : 'Each phase has its own standings. Whoever makes the cut starts from zero in the next one.'}
+          </p>
+          <p className="mb-8 max-w-[720px] border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-3" style={{ ...MONO, fontSize: '16px', lineHeight: 1.5, fontWeight: 700 }}>
+            {es
+              ? 'Un tema por productor y fase. Quien pasa el corte manda un tema nuevo.'
+              : 'One track per producer and phase. Whoever makes the cut sends a new track.'}
           </p>
           <ParkineoContestPhases lang={lang} current={state.phase} />
         </div>

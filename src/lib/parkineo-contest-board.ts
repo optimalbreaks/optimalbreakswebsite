@@ -27,7 +27,7 @@ export type ParkineoContestBoard = {
 }
 
 function asPhase(value: number | null | undefined): ParkineoContestPhase {
-  if (value === 2 || value === 3 || value === 4) return value
+  if (value === 2 || value === 3 || value === 4 || value === 5) return value
   return 1
 }
 

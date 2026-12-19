@@ -88,7 +88,8 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
 
 // --------------------------------------------
 // Concurso de productores amateurs (Narciso, 19-dic-2026).
-// Dos sellos: Samay Records y Frequency Fusion. Fases 20 → 10 → 5 → 2.
+// Dos sellos: Samay Records y Frequency Fusion.
+// Fases: entran y pasan 20 → 10 → 5 → 2 (esos 2 ya tienen sello) → final, primero y segundo.
 // Un tema inédito por productor y fase; quien pasa manda otro.
 // Las fechas de cada fase se anuncian: no hay cierre fijo.
 // Cuentan los temas mandados desde `startsAt` (los de antes no compiten).
@@ -103,8 +104,11 @@ export const PARKINEO_CONTEST_PHASES = [
   { phase: 1, cut: 20, es: 'Entrada', en: 'Entry', nextEs: 'Pasan 20', nextEn: '20 go through' },
   { phase: 2, cut: 10, es: 'Top 20', en: 'Top 20', nextEs: 'Pasan 10', nextEn: '10 go through' },
   { phase: 3, cut: 5, es: 'Top 10', en: 'Top 10', nextEs: 'Pasan 5', nextEn: '5 go through' },
-  { phase: 4, cut: 2, es: 'Final', en: 'Final', nextEs: 'Quedan 2', nextEn: '2 remain' },
+  { phase: 4, cut: 2, es: 'Top 5', en: 'Top 5', nextEs: 'Quedan 2 y ya tienen sello', nextEn: '2 remain and already have a label' },
+  { phase: 5, cut: 1, es: 'Final', en: 'Final', nextEs: 'Hay primero y segundo', nextEn: 'There is a first and a second' },
 ] as const
+
+export const PARKINEO_CONTEST_LAST_PHASE = 5 as const
 
 export type ParkineoContestPhase = (typeof PARKINEO_CONTEST_PHASES)[number]['phase']
 

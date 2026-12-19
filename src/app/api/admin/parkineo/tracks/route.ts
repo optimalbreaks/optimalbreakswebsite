@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { revalidateParkineo } from '@/lib/revalidate-public'
-import { parkineoTrackCycle, parkineoContestPhaseMeta, parkineoInContest } from '@/lib/parkineo-tracks'
+import { parkineoTrackCycle, parkineoContestPhaseMeta, parkineoInContest, PARKINEO_CONTEST_LAST_PHASE } from '@/lib/parkineo-tracks'
 import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
 import type { ParkineoTrack } from '@/types/database'
 
@@ -203,7 +203,7 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     return NextResponse.json({ ok: true })
   }
 
-  if (state.phase >= 4) {
+  if (state.phase >= PARKINEO_CONTEST_LAST_PHASE) {
     return NextResponse.json({ error: 'La final ya está abierta: no hay fase siguiente.' }, { status: 400 })
   }
 
@@ -243,7 +243,7 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     return String(a.published_at || '').localeCompare(String(b.published_at || '')) || a.id.localeCompare(b.id)
   })
   const winners = ranked.slice(0, Math.min(cut, ranked.length))
-  const nextPhase = (state.phase + 1) as 2 | 3 | 4
+  const nextPhase = (state.phase + 1) as 2 | 3 | 4 | 5
   if (winners.length) {
     const { error: advError } = await svc.from('parkineo_contest_advances').upsert(
       winners.map((row) => ({ user_id: row.user_id, phase: nextPhase })),

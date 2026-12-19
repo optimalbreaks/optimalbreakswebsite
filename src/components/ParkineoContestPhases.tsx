@@ -1,7 +1,7 @@
 // ============================================
 // OPTIMAL BREAKS — escalera de fases del concurso de Parkineo
-// 20 → 10 → 5 → 2. Sin hooks: vale en servidor y en cliente.
-// Cuando lleguen las eliminatorias, el cuadro se monta debajo de esto.
+// 20 → 10 → 5 → 2 (con sello) → final, primero y segundo.
+// Sin hooks: vale en servidor y en cliente.
 // ============================================
 
 import {
@@ -29,7 +29,7 @@ export default function ParkineoContestPhases({
   const es = lang === 'es'
   return (
     <ol
-      className="m-0 p-0 list-none grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4"
+      className="m-0 p-0 list-none grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4"
       aria-label={es ? 'Fases del concurso' : 'Contest phases'}
     >
       {PARKINEO_CONTEST_PHASES.map((row) => {
@@ -70,15 +70,18 @@ export default function ParkineoContestPhases({
             <span className="flex items-baseline gap-2" style={{ ...DISPLAY, lineHeight: 1 }}>
               <span style={{ fontSize: 'clamp(22px, 3vw, 30px)' }}>{entrants ?? (es ? 'Libre' : 'Open')}</span>
               <span aria-hidden="true" style={{ fontSize: '16px' }}>→</span>
-              <span style={{ fontSize: 'clamp(22px, 3vw, 30px)' }} className={live ? 'text-[var(--red)]' : undefined}>
-                {row.cut}
+              <span style={{ fontSize: 'clamp(18px, 2.4vw, 26px)' }} className={live ? 'text-[var(--red)]' : undefined}>
+                {row.phase === 5 ? (es ? '1º·2º' : '1st·2nd') : row.cut}
               </span>
             </span>
-            <span style={{ ...MONO, fontSize: '12px', lineHeight: 1.4 }}>
+            <span style={{ ...MONO, fontSize: '12px', lineHeight: 1.4, fontWeight: 700 }}>
               {row.phase === 1
-                ? es ? 'Entra quien quiera con un tema.' : 'Anyone can enter with one track.'
-                : es ? 'Quien pasó manda un tema nuevo.' : 'Those who went through send a new track.'}
-              {' '}
+                ? es ? 'Un tema por productor.' : 'One track per producer.'
+                : row.phase === 5
+                  ? es ? 'Los dos mandan un tema nuevo.' : 'Both send a new track.'
+                  : es ? 'Un tema nuevo cada uno.' : 'A new track each.'}
+            </span>
+            <span style={{ ...MONO, fontSize: '12px', lineHeight: 1.4 }}>
               {es ? row.nextEs : row.nextEn}.
             </span>
           </li>

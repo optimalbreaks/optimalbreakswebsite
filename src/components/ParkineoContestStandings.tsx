@@ -152,7 +152,7 @@ export default function ParkineoContestStandings({
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
     { label: es ? 'Votos' : 'Votes', value: totalVotes },
-    { label: es ? 'Pasan' : 'Go through', value: cut },
+    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º y 2º' : '1st and 2nd') : cut },
   ]
 
   return (

@@ -39,8 +39,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
   const board = await loadParkineoContestBoard()
 
   const facts = es
-    ? ['Gratis', 'Dos sellos', 'Fases 20-10-5-2']
-    : ['Free', 'Two labels', 'Phases 20-10-5-2']
+    ? ['Gratis', 'Un tema por fase', 'Dos sellos']
+    : ['Free', 'One track per phase', 'Two labels']
 
   return (
     <div className="lined min-h-screen">

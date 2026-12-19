@@ -8,6 +8,7 @@ import {
   formatTrackLength,
   parkineoInContest,
   parkineoContestPhaseLabel,
+  PARKINEO_CONTEST_LAST_PHASE,
   parkineoContestPhaseMeta,
   parkineoTrackCycleLabel,
   type ParkineoContestState,
@@ -170,7 +171,7 @@ export default function ContestAdminPage() {
           <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: 'Fase', value: String(contest.phase), hint: parkineoContestPhaseLabel(contest.phase, true) },
-              { label: 'Pasan', value: String(parkineoContestPhaseMeta(contest.phase).cut), hint: parkineoContestPhaseMeta(contest.phase).nextEs },
+              { label: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? 'Final' : 'Pasan', value: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? '1º y 2º' : String(parkineoContestPhaseMeta(contest.phase).cut), hint: parkineoContestPhaseMeta(contest.phase).nextEs },
               { label: 'Envíos', value: contest.submissions_open ? 'Abiertos' : 'Cerrados', hint: 'Los productores mandan tema' },
               { label: 'Votación', value: contest.voting_open ? 'Abierta' : 'Cerrada', hint: `${inPhase.length} en la fase` },
             ].map((card) => (
@@ -198,7 +199,7 @@ export default function ContestAdminPage() {
             >
               {contest.voting_open ? 'Cerrar votación' : 'Abrir votación'}
             </button>
-            {contest.phase < 4 ? (
+            {contest.phase < PARKINEO_CONTEST_LAST_PHASE ? (
               <button
                 type="button"
                 disabled={busy === 'contest'}
