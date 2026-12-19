@@ -14,6 +14,7 @@ import { createBrowserSupabase } from '@/lib/supabase'
 import CommandPalette from '@/components/CommandPalette'
 import type { Locale } from '@/lib/i18n-config'
 import type { User } from '@supabase/supabase-js'
+import { PARKINEO_CONTEST_PROMO, parkineoContestHref } from '@/lib/parkineo-tracks'
 
 interface HeaderProps {
   dict: any
@@ -313,6 +314,7 @@ export default function Header({ dict, lang }: HeaderProps) {
     { key: 'charts', href: `/${lang}/charts` },
     { key: 'topreleases', href: `/${lang}/topreleases` },
     { key: 'top100', href: `/${lang}/topalltimes` },
+    ...(PARKINEO_CONTEST_PROMO ? [{ key: 'concurso', href: parkineoContestHref(lang) }] : []),
     { key: 'history', href: `/${lang}/history` },
     { key: 'artists', href: `/${lang}/artists` },
     { key: 'events', href: `/${lang}/events` },
@@ -328,11 +330,18 @@ export default function Header({ dict, lang }: HeaderProps) {
 
   const paletteDict = (dict?.search || {}) as Parameters<typeof CommandPalette>[0]['dict']
 
-  const navActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+  const navActive = (href: string) => {
+    if (pathname === href) return true
+    if (!pathname.startsWith(`${href}/`)) return false
+    // /parkineo/concurso es el botón Concurso, no Parkineo.
+    if (href === `/${lang}/parkineo` && pathname.startsWith(`/${lang}/parkineo/concurso`)) return false
+    return true
+  }
   const navLinkStyle = (key: string, href: string) => {
     const on = navActive(href)
     // Tracks en amarillo y Top 100 en naranja para destacarlos. El rojo es
     // solo la página en la que estás: si el Top 100 nace en rojo, parece abierto.
+    // Concurso, mientras dure, nace en rojo para que se vea (Narciso, 19 dic 2026).
     let color = on ? 'white' : 'var(--ink)'
     let background = on ? 'var(--red)' : 'transparent'
     if (key === 'charts') {
@@ -344,6 +353,9 @@ export default function Header({ dict, lang }: HeaderProps) {
     } else if (key === 'top100') {
       color = 'white'
       background = on ? 'var(--red)' : 'var(--orange)'
+    } else if (key === 'concurso') {
+      color = on ? 'var(--ink)' : 'white'
+      background = on ? 'var(--yellow)' : 'var(--red)'
     }
     return {
       fontFamily: "'Courier Prime', monospace",
@@ -563,11 +575,17 @@ function MobileNavPanel({
   barH: number
   onClose: () => void
 }) {
-  const doors = dict?.doors as { kicker?: string; line?: string } | undefined
+  const doors = dict?.doors as { kicker?: string; line?: string; contest_kicker?: string; contest_line?: string; contest_cta?: string } | undefined
   const here = lang === 'es' ? 'Estás aquí' : "You're here"
-  const active = (href: string) => pathname === href || pathname.startsWith(`${href}/`)
+  const active = (href: string) => {
+    if (pathname === href) return true
+    if (!pathname.startsWith(`${href}/`)) return false
+    if (href === `/${lang}/parkineo` && pathname.startsWith(`/${lang}/parkineo/concurso`)) return false
+    return true
+  }
+  const contestItem = items.find((item) => item.key === 'concurso')
   const doorsItems = items.filter((item) => item.key === 'charts' || item.key === 'topreleases' || item.key === 'top100')
-  const rest = items.filter((item) => item.key !== 'charts' && item.key !== 'topreleases' && item.key !== 'top100')
+  const rest = items.filter((item) => item.key !== 'charts' && item.key !== 'topreleases' && item.key !== 'top100' && item.key !== 'concurso')
 
   return (
     <div
@@ -580,16 +598,40 @@ function MobileNavPanel({
         aria-hidden
       />
       <div className="bg-[var(--ink)] px-4 pb-5 pt-3 text-[var(--paper)]">
-        {doors?.kicker ? (
-          <p className="m-0 text-[var(--yellow)]" style={{ ...MENU_META, fontSize: '11px' }}>
-            {doors.kicker}
-          </p>
-        ) : null}
-        {doors?.line ? (
-          <p className="m-0 mt-1 max-w-[22rem]" style={{ ...MENU_FACE, fontSize: '15px', lineHeight: 1.15, letterSpacing: '-0.3px' }}>
-            {doors.line}
-          </p>
-        ) : null}
+        {PARKINEO_CONTEST_PROMO && contestItem ? (
+          <>
+            <p className="m-0 text-[var(--yellow)]" style={{ ...MENU_META, fontSize: '11px' }}>
+              {doors?.contest_kicker || (lang === 'es' ? 'Concurso' : 'Contest')}
+            </p>
+            <p className="m-0 mt-1 max-w-[22rem]" style={{ ...MENU_FACE, fontSize: '15px', lineHeight: 1.15, letterSpacing: '-0.3px' }}>
+              {doors?.contest_line || (lang === 'es' ? 'Escucha los temas del concurso y vota. Tu nota cuenta.' : 'Listen to the contest tracks and vote. Your rating counts.')}
+            </p>
+            <Link
+              href={contestItem.href}
+              onClick={onClose}
+              className={`mt-3 flex min-h-14 items-center justify-between border-[3px] border-[var(--ink)] px-3 no-underline shadow-[6px_6px_0_var(--red)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-[3px_3px_0_var(--red)] ${
+                active(contestItem.href) ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-[var(--red)] text-white'
+              }`}
+              style={MENU_FACE}
+            >
+              <span style={{ fontSize: '16px', letterSpacing: '0.3px' }}>{dict.nav.concurso}</span>
+              <span style={{ ...MENU_META, fontSize: '11px' }}>{doors?.contest_cta || (lang === 'es' ? 'Votar ahora' : 'Vote now')} →</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            {doors?.kicker ? (
+              <p className="m-0 text-[var(--yellow)]" style={{ ...MENU_META, fontSize: '11px' }}>
+                {doors.kicker}
+              </p>
+            ) : null}
+            {doors?.line ? (
+              <p className="m-0 mt-1 max-w-[22rem]" style={{ ...MENU_FACE, fontSize: '15px', lineHeight: 1.15, letterSpacing: '-0.3px' }}>
+                {doors.line}
+              </p>
+            ) : null}
+          </>
+        )}
         <div className="mt-3 grid grid-cols-3 gap-2">
           {doorsItems.map((item) => {
             const on = active(item.href)
@@ -651,20 +693,35 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
     pathname.startsWith(`/${lang}/topalltimes/`) ||
     pathname === `/${lang}/topreleases` ||
     pathname.startsWith(`/${lang}/topreleases/`)
+  const onContest = pathname === parkineoContestHref(lang) || pathname.startsWith(`${parkineoContestHref(lang)}/`)
   const onAdmin = pathname.includes('/administrator')
-  const doors = dict?.doors as { kicker?: string; line?: string } | undefined
-  if (onHome || onMusic || onAdmin || !doors?.line) return null
+  const doors = dict?.doors as { kicker?: string; line?: string; contest_kicker?: string; contest_line?: string; contest_cta?: string } | undefined
+  const contestOn = PARKINEO_CONTEST_PROMO && Boolean(doors?.contest_line)
+  if (onAdmin || onContest) return null
+  if (!contestOn && (onHome || onMusic || !doors?.line)) return null
   const tracks = dict?.nav?.charts || 'Tracks'
   const drops = dict?.nav?.topreleases || 'Novedades'
   const top = dict?.nav?.top100 || 'Top histórico'
+  const contest = dict?.nav?.concurso || (lang === 'es' ? 'Concurso' : 'Contest')
   return (
-    <div className="border-b-4 border-[var(--ink)] bg-[var(--yellow)]">
+    <div className={`border-b-4 border-[var(--ink)] ${contestOn ? 'bg-[var(--red)] text-white' : 'bg-[var(--yellow)]'}`}>
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="m-0 min-w-0" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(13px, 2.4vw, 16px)', lineHeight: 1.15, textTransform: 'uppercase', letterSpacing: '-0.3px' }}>
-          <span className="mr-2 text-[var(--red)]" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '11px', letterSpacing: '2px' }}>{doors.kicker}</span>
-          {doors.line}
+          <span className={`mr-2 ${contestOn ? 'text-[var(--yellow)]' : 'text-[var(--red)]'}`} style={{ fontFamily: "'Courier Prime', monospace", fontSize: '11px', letterSpacing: '2px' }}>
+            {contestOn ? doors?.contest_kicker : doors?.kicker}
+          </span>
+          {contestOn ? doors?.contest_line : doors?.line}
         </p>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {contestOn ? (
+            <Link
+              href={parkineoContestHref(lang)}
+              className="inline-flex min-h-11 items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-white"
+              style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '12px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
+            >
+              {doors?.contest_cta || contest} →
+            </Link>
+          ) : null}
           <Link
             href={`/${lang}/charts`}
             className="inline-flex min-h-11 items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--red)] hover:text-white"

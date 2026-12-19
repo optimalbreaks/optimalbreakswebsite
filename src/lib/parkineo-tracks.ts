@@ -304,6 +304,16 @@ export const PARKINEO_CONTEST_PHASES = [
 
 export const PARKINEO_CONTEST_LAST_PHASE = 5 as const
 
+/**
+ * Mientras dure el concurso (Narciso, 19 dic 2026): botón CONCURSO en el menú
+ * y franja que pide el voto. Al acabar, pasar a false y desaparecen los dos.
+ */
+export const PARKINEO_CONTEST_PROMO = true
+
+export function parkineoContestHref(lang: string): string {
+  return `/${lang}/parkineo/concurso`
+}
+
 export type ParkineoContestPhase = (typeof PARKINEO_CONTEST_PHASES)[number]['phase']
 
 export type ParkineoContestState = {

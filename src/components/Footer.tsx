@@ -6,6 +6,7 @@ import Link from 'next/link'
 import type { Locale } from '@/lib/i18n-config'
 import React from 'react'
 import ManageConsentButton from './ManageConsentButton'
+import { PARKINEO_CONTEST_PROMO, parkineoContestHref } from '@/lib/parkineo-tracks'
 
 type FooterDict = {
   nav: Record<string, string>
@@ -29,6 +30,7 @@ const SITE_KEYS = [
   'charts',
   'topreleases',
   'top100',
+  'concurso',
   'home',
   'history',
   'artists',
@@ -123,27 +125,38 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
   const headingClass =
     'mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]'
 
-  const doors = dict.doors
+  const doors = dict.doors as { kicker?: string; line?: string; contest_kicker?: string; contest_line?: string; contest_cta?: string } | undefined
   const tracksLabel = dict.nav.charts || 'Tracks'
   const dropsLabel = dict.nav.topreleases || 'Novedades'
   const topLabel = dict.nav.top100 || 'Top histórico'
+  const contestOn = PARKINEO_CONTEST_PROMO && Boolean(doors?.contest_line)
+  const siteKeys = SITE_KEYS.filter((key) => key !== 'concurso' || PARKINEO_CONTEST_PROMO)
 
   return (
     <footer className="relative z-[1] border-t-4 border-[var(--ink)] bg-[var(--paper)]">
-      {doors?.line ? (
+      {doors?.line || contestOn ? (
         <div className="border-b-4 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
           <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">
             <div className="min-w-0">
-              {doors.kicker ? (
+              {(contestOn ? doors?.contest_kicker : doors?.kicker) ? (
                 <p className="m-0 text-[var(--yellow)]" style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '3px', textTransform: 'uppercase' }}>
-                  {doors.kicker}
+                  {contestOn ? doors?.contest_kicker : doors?.kicker}
                 </p>
               ) : null}
               <p className="m-0 mt-1" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(18px, 3vw, 26px)', lineHeight: 1.1, textTransform: 'uppercase', letterSpacing: '-0.4px' }}>
-                {doors.line}
+                {contestOn ? doors?.contest_line : doors?.line}
               </p>
             </div>
-            <div className="flex shrink-0 gap-3">
+            <div className="flex shrink-0 flex-wrap gap-3">
+              {contestOn ? (
+                <Link
+                  href={parkineoContestHref(lang)}
+                  className="inline-flex min-h-12 flex-1 items-center justify-center border-[3px] border-[var(--red)] bg-[var(--red)] px-4 text-white no-underline shadow-[4px_4px_0_var(--yellow)] hover:bg-[var(--yellow)] hover:text-[var(--ink)] sm:flex-none sm:px-6"
+                  style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '14px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
+                >
+                  {doors?.contest_cta || dict.nav.concurso} →
+                </Link>
+              ) : null}
               <Link
                 href={`/${lang}/charts`}
                 className="inline-flex min-h-12 flex-1 items-center justify-center border-[3px] border-[var(--yellow)] bg-[var(--yellow)] px-4 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--red)] hover:bg-[var(--paper)] sm:flex-none sm:px-6"
@@ -195,10 +208,10 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
           <nav aria-label={f.site_title ?? 'Site'} className="col-span-1">
             <h2 className={headingClass}>{f.site_title ?? 'Site'}</h2>
             <ul className="flex flex-col gap-3" style={{ fontFamily: "'Courier Prime', monospace" }}>
-              {SITE_KEYS.map((key) => (
+              {siteKeys.map((key) => (
                 <li key={key}>
                   <Link
-                    href={key === 'home' ? `/${lang}` : `/${lang}/${key === 'top100' ? 'topalltimes' : key}`}
+                    href={key === 'home' ? `/${lang}` : key === 'concurso' ? parkineoContestHref(lang) : `/${lang}/${key === 'top100' ? 'topalltimes' : key}`}
                     className={linkClass}
                   >
                     {dict.nav[key]}

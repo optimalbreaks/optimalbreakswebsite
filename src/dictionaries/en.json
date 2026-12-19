@@ -16,11 +16,15 @@
     "about": "About",
     "charts": "Tracks",
     "topreleases": "Releases",
-    "top100": "All-time"
+    "top100": "All-time",
+    "concurso": "Contest"
   },
   "doors": {
     "kicker": "The good stuff",
-    "line": "New releases and the all-time top. That's the music."
+    "line": "New releases and the all-time top. That's the music.",
+    "contest_kicker": "Contest",
+    "contest_line": "Listen to the contest tracks and vote. Your rating counts.",
+    "contest_cta": "Vote now"
   },
   "search": {
     "button_short": "Search",
@@ -50,6 +54,7 @@
     "quick_channels": "Channels",
     "quick_voices": "Voices",
     "quick_parkineo": "Parkineo",
+    "quick_concurso": "Contest",
     "quick_scenes": "Scenes",
     "quick_charts": "Tracks",
     "quick_blog": "Blog"

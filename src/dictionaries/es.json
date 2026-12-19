@@ -16,11 +16,15 @@
     "about": "Sobre",
     "charts": "Tracks",
     "topreleases": "Novedades",
-    "top100": "Top histórico"
+    "top100": "Top histórico",
+    "concurso": "Concurso"
   },
   "doors": {
     "kicker": "La chicha",
-    "line": "Novedades y el top histórico. Ahí está la música."
+    "line": "Novedades y el top histórico. Ahí está la música.",
+    "contest_kicker": "Concurso",
+    "contest_line": "Escucha los temas del concurso y vota. Tu nota cuenta.",
+    "contest_cta": "Votar ahora"
   },
   "search": {
     "button_short": "Buscar",
@@ -50,6 +54,7 @@
     "quick_channels": "Canales",
     "quick_voices": "Voces",
     "quick_parkineo": "Parkineo",
+    "quick_concurso": "Concurso",
     "quick_scenes": "Escenas",
     "quick_charts": "Tracks",
     "quick_blog": "Blog"

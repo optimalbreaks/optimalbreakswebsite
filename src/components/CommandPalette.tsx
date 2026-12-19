@@ -14,6 +14,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { displayImageUrl } from '@/lib/image-url'
 import type { Locale } from '@/lib/i18n-config'
 import { publishSearchNavigation } from '@/lib/share-track'
+import { PARKINEO_CONTEST_PROMO, parkineoContestHref } from '@/lib/parkineo-tracks'
 
 type ResultType = 'artist' | 'label' | 'event' | 'mix' | 'scene' | 'post' | 'organization' | 'track'
 
@@ -57,6 +58,7 @@ interface PaletteDict {
   quick_channels: string
   quick_voices: string
   quick_parkineo: string
+  quick_concurso?: string
   quick_scenes: string
   quick_charts: string
   quick_blog: string
@@ -313,6 +315,7 @@ export default function CommandPalette({ lang, dict }: CommandPaletteProps) {
     { href: `/${lang}/channels`, label: dict.quick_channels },
     { href: `/${lang}/voices`, label: dict.quick_voices },
     { href: `/${lang}/parkineo`, label: dict.quick_parkineo },
+    ...(PARKINEO_CONTEST_PROMO && dict.quick_concurso ? [{ href: parkineoContestHref(lang), label: dict.quick_concurso }] : []),
     { href: `/${lang}/scenes`, label: dict.quick_scenes },
     { href: `/${lang}/charts`, label: dict.quick_charts },
     { href: `/${lang}/blog`, label: dict.quick_blog },
