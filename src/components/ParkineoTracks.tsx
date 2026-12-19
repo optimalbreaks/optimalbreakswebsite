@@ -219,7 +219,23 @@ export default function ParkineoTracks({
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
           <div>
             <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 0.95, letterSpacing: '-1px' }}>
-              {es ? 'Concurso productores amateurs' : 'Amateur producers contest'}
+              {es ? (
+                <>
+                  Concurso
+                  <br />
+                  productores
+                  <br />
+                  amateurs
+                </>
+              ) : (
+                <>
+                  Amateur
+                  <br />
+                  producers
+                  <br />
+                  contest
+                </>
+              )}
             </h2>
             <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '16px', lineHeight: 1.6 }}>
               {es
@@ -238,7 +254,7 @@ export default function ParkineoTracks({
                     'Un tema inédito de breakbeat, producido por ti.',
                     'Un tema por productor y fase. MP3 de 1 a 15 minutos, 25 MB como mucho.',
                     'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
-                    'Vota el público con su cuenta: un voto por tema y cuenta. Nadie vota su propio tema.',
+                    'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
                     'Pasan 20, luego 10, 5 y 3. En la final quedan tres ganadores, todos por igual.',
                     `Los tres finalistas se publican en sello: ${labelsLine}.`,
                     'Las fechas de cada fase se anuncian aquí. No hay un día de cierre fijo.',
@@ -247,7 +263,7 @@ export default function ParkineoTracks({
                     'One unreleased breakbeat track, produced by you.',
                     'One track per producer and phase. MP3 from 1 to 15 minutes, 25 MB at most.',
                     'We listen before it goes public. We may choose not to publish it, or take it down.',
-                    'The public votes with their account: one vote per track and account. Nobody votes for their own track.',
+                    'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
                     '20 go through, then 10, 5 and 3. The final leaves three winners, all equal.',
                     `The three finalists are released on a label: ${labelsLine}.`,
                     'Dates for each phase are announced here. There is no fixed closing day.',

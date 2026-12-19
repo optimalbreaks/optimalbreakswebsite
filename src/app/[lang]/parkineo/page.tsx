@@ -82,11 +82,13 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
           <div>
             <div className="sec-tag">{es ? 'Parkineo · concurso' : 'Parkineo · contest'}</div>
-            {/* Tamaño propio: con el .sec-title de 80px «PRODUCTORES» no cabe en la columna y se partía en dos líneas. */}
+            {/* Tres líneas: si «PRODUCTORES AMATEURS» se parte, el subrayado amarillo solo queda en la última. */}
             <h1 className="sec-title" style={{ fontSize: 'clamp(28px, 5vw, 68px)', hyphens: 'manual' }}>
               {es ? 'CONCURSO' : 'AMATEUR'}
               <br />
-              <span className="hl">{es ? 'PRODUCTORES AMATEURS' : 'PRODUCERS CONTEST'}</span>
+              <span className="hl">{es ? 'PRODUCTORES' : 'PRODUCERS'}</span>
+              <br />
+              <span className="hl">{es ? 'AMATEURS' : 'CONTEST'}</span>
             </h1>
             <p
               className="m-0 max-w-[620px]"

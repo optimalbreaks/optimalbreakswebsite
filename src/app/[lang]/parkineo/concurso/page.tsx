@@ -74,7 +74,9 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
               <h1 className="sec-title sec-title--compact">
                 {es ? 'Concurso' : 'Amateur'}
                 <br />
-                <span className="hl">{es ? 'productores amateurs' : 'producers contest'}</span>
+                <span className="hl">{es ? 'productores' : 'producers'}</span>
+                <br />
+                <span className="hl">{es ? 'amateurs' : 'contest'}</span>
               </h1>
               <p className="mt-5 mb-0 max-w-[620px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
@@ -90,16 +92,16 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
                   label={state.submissions_open ? (es ? 'Envíos abiertos' : 'Entries open') : es ? 'Envíos cerrados' : 'Entries closed'}
                 />
               </div>
-              <div className="flex flex-wrap gap-3 lg:justify-end">
-                <a href="#temas" className={`${BTN} bg-[var(--red)] text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>
+              <div className="flex w-full flex-col gap-3 lg:ml-auto lg:w-max">
+                <a href="#temas" className={`${BTN} w-full whitespace-nowrap bg-[var(--red)] text-center text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>
                   {es ? 'Ver la tabla ↓' : 'See the table ↓'}
                 </a>
                 {state.submissions_open ? (
-                  <Link href={`/${lang}/parkineo#tema`} className={`${BTN} bg-[var(--yellow)] text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+                  <Link href={`/${lang}/parkineo#tema`} className={`${BTN} w-full whitespace-nowrap bg-[var(--yellow)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
                     {es ? 'Mandar un tema' : 'Send a track'}
                   </Link>
                 ) : null}
-                <Link href={`/${lang}/parkineo/detalles-concurso`} className={`${BTN} bg-[var(--paper)] text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+                <Link href={`/${lang}/parkineo/detalles-concurso`} className={`${BTN} w-full whitespace-nowrap bg-[var(--paper)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
                   {es ? 'Bases' : 'Rules'}
                 </Link>
               </div>

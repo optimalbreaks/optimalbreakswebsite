@@ -26,7 +26,7 @@ function hostLabel(url: string, es: boolean): string {
 function labelLinks(label: ParkineoContestLabel, lang: string): LinkItem[] {
   const es = lang === 'es'
   const out: LinkItem[] = [
-    { href: `/${lang}/labels/${label.slug}`, label: es ? 'Ficha en Optimal Breaks' : 'Optimal Breaks profile', external: false },
+    { href: `/${lang}/labels/${label.slug}`, label: es ? 'Ficha' : 'Profile', external: false },
   ]
   const seen = new Set<string>()
   const norm = (u: string) => u.trim().replace(/\/+$/, '').toLowerCase()
@@ -79,7 +79,7 @@ export default function ParkineoContestLabels({
         {labels.map((label) => (
           <li
             key={label.slug}
-            className="grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[148px_minmax(0,1fr)] gap-4 sm:gap-5 items-center border-[3px] border-[var(--paper)] bg-[var(--paper)] text-[var(--ink)] p-3 sm:p-4"
+            className="grid grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[112px_minmax(0,1fr)] gap-3 sm:gap-4 items-center border-[3px] border-[var(--paper)] bg-[var(--paper)] text-[var(--ink)] p-3 sm:p-4"
           >
             <Link
               href={`/${lang}/labels/${label.slug}`}
@@ -96,8 +96,8 @@ export default function ParkineoContestLabels({
               />
             </Link>
             <div className="min-w-0">
-              <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(17px, 2vw, 22px)', lineHeight: 1.1 }}>
-                {label.name}
+              <p className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(15px, 1.6vw, 18px)', lineHeight: 1.15 }}>
+                {parkineoContestLabelShortName(label.slug, label.name)}
               </p>
               <p className="mt-1 mb-0" style={{ ...MONO, fontSize: '13px', lineHeight: 1.4 }}>
                 {es ? 'Publica a uno de los ganadores' : 'Releases one of the winners'}

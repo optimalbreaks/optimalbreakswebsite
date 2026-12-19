@@ -331,11 +331,14 @@ export default function Header({ dict, lang }: HeaderProps) {
   const paletteDict = (dict?.search || {}) as Parameters<typeof CommandPalette>[0]['dict']
 
   const navActive = (href: string) => {
+    const onContest =
+      pathname === parkineoContestHref(lang) ||
+      pathname.startsWith(`${parkineoContestHref(lang)}/`) ||
+      pathname.startsWith(`/${lang}/parkineo/detalles-concurso`)
+    if (href === parkineoContestHref(lang)) return onContest
+    if (href === `/${lang}/parkineo` && onContest) return false
     if (pathname === href) return true
-    if (!pathname.startsWith(`${href}/`)) return false
-    // /parkineo/concurso es el botón Concurso, no Parkineo.
-    if (href === `/${lang}/parkineo` && pathname.startsWith(`/${lang}/parkineo/concurso`)) return false
-    return true
+    return pathname.startsWith(`${href}/`)
   }
   const navLinkStyle = (key: string, href: string) => {
     const on = navActive(href)
@@ -362,7 +365,7 @@ export default function Header({ dict, lang }: HeaderProps) {
       fontWeight: 700,
       fontSize: '11px',
       textTransform: 'uppercase' as const,
-      letterSpacing: '2px',
+      letterSpacing: PARKINEO_CONTEST_PROMO ? '0' : '2px',
       color,
       background,
     }
@@ -452,7 +455,7 @@ export default function Header({ dict, lang }: HeaderProps) {
           <Link
             key={item.key}
             href={item.href}
-            className="flex shrink-0 items-center px-2 xl:px-3 py-3 no-underline border-l-[3px] border-[var(--ink)] transition-all duration-100 hover:bg-[var(--red)] hover:text-white"
+            className="flex shrink-0 items-center px-1.5 xl:px-2 py-3 no-underline border-l-[3px] border-[var(--ink)] transition-all duration-100 hover:bg-[var(--red)] hover:text-white"
             style={navLinkStyle(item.key, item.href)}
           >
             {dict.nav[item.key]}
@@ -580,10 +583,14 @@ function MobileNavPanel({
   const doors = dict?.doors as { kicker?: string; line?: string; contest_kicker?: string; contest_line?: string; contest_cta?: string } | undefined
   const here = lang === 'es' ? 'Estás aquí' : "You're here"
   const active = (href: string) => {
+    const onContest =
+      pathname === parkineoContestHref(lang) ||
+      pathname.startsWith(`${parkineoContestHref(lang)}/`) ||
+      pathname.startsWith(`/${lang}/parkineo/detalles-concurso`)
+    if (href === parkineoContestHref(lang)) return onContest
+    if (href === `/${lang}/parkineo` && onContest) return false
     if (pathname === href) return true
-    if (!pathname.startsWith(`${href}/`)) return false
-    if (href === `/${lang}/parkineo` && pathname.startsWith(`/${lang}/parkineo/concurso`)) return false
-    return true
+    return pathname.startsWith(`${href}/`)
   }
   const contestItem = items.find((item) => item.key === 'concurso')
   const doorsItems = items.filter((item) => item.key === 'charts' || item.key === 'topreleases' || item.key === 'top100')

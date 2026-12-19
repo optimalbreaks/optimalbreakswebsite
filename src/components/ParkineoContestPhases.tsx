@@ -29,7 +29,7 @@ export default function ParkineoContestPhases({
   const es = lang === 'es'
   return (
     <ol
-      className="m-0 p-0 list-none grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4"
+      className="m-0 p-0 list-none grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4"
       aria-label={es ? 'Fases del concurso' : 'Contest phases'}
     >
       {PARKINEO_CONTEST_PHASES.map((row) => {
@@ -41,7 +41,8 @@ export default function ParkineoContestPhases({
             key={row.phase}
             aria-current={live ? 'step' : undefined}
             className={[
-              'relative border-[3px] border-[var(--ink)] p-3 sm:p-4 flex flex-col gap-2',
+              'relative min-w-0 border-[3px] border-[var(--ink)] p-3 sm:p-4 flex flex-col gap-2',
+              row.phase === 5 ? 'col-span-2 md:col-span-1' : '',
               live
                 ? 'bg-[var(--yellow)] shadow-[6px_6px_0_var(--ink)]'
                 : done
@@ -67,11 +68,11 @@ export default function ParkineoContestPhases({
             <span style={{ ...DISPLAY, fontSize: 'clamp(15px, 1.8vw, 19px)', lineHeight: 1.1 }}>
               {es ? row.es : row.en}
             </span>
-            <span className="flex items-baseline gap-2" style={{ ...DISPLAY, lineHeight: 1 }}>
-              <span style={{ fontSize: 'clamp(22px, 3vw, 30px)' }}>{entrants ?? (es ? 'Libre' : 'Open')}</span>
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1" style={{ ...DISPLAY, lineHeight: 1 }}>
+              <span style={{ fontSize: 'clamp(20px, 2.6vw, 30px)' }}>{entrants ?? (es ? 'Libre' : 'Open')}</span>
               <span aria-hidden="true" style={{ fontSize: '16px' }}>→</span>
-              <span style={{ fontSize: 'clamp(18px, 2.4vw, 26px)' }} className={live ? 'text-[var(--red)]' : undefined}>
-                {row.phase === 5 ? (es ? '3 ganadores' : '3 winners') : row.cut}
+              <span style={{ fontSize: 'clamp(18px, 2.2vw, 26px)' }} className={live ? 'text-[var(--red)]' : undefined}>
+                {row.phase === 5 ? 3 : row.cut}
               </span>
             </span>
             <span style={{ ...MONO, fontSize: '12px', lineHeight: 1.4, fontWeight: 700 }}>
