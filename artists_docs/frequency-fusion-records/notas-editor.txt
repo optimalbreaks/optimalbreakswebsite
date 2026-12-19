@@ -1,0 +1,83 @@
+Alta / reescritura editorial — Frequency Fusion Records (diciembre 2026)
+=======================================================================
+
+Slug: frequency-fusion-records
+Name: Frequency Fusion Records
+(Canon Beatport 120974. Ya había ficha flaca: sin país, sin beatport_id,
+sin key_artists, bio genérica.)
+
+country: ES
+founded_year: 2024
+is_active: true
+is_featured: false
+
+website: https://www.instagram.com/frequency_fusion_records/
+socials.instagram: igual
+beatport_id: 120974
+beatport_url: https://www.beatport.com/label/frequency-fusion-records/120974
+Sin discogs_id.
+
+NO inventar:
+- Rebrand formal de King Of Breaks Records. Massive (FFR001, 8 feb 2024)
+  sigue en Beatport como King Of Breaks Records. No decir que el sello
+  «antes se llamaba» eso.
+- El email de demos (frequencyfusionrecrds@gmail.com) ni el de Sellrude.
+- El copy de Beatport de Sellrude («referencia del género», «más vendidos
+  del mundo a los 18»).
+
+Fuentes
+-------
+- Beatport sello 120974. Logo: geo-media …/ac9db756-cdc7-4408-a5e4-8765d5b32f7a.jpg
+  Género uniforme en el listado: Breaks / Breakbeat / UK Bass.
+  Catálogo FFR (Tropa = FFR172, 11 dic 2026; Thunderstate = FFR171, 4 dic).
+- Instagram @frequency_fusion_records: «BreakBeat Label Since 2024».
+  713 followers (dic 2026; no poner cifra en ficha).
+- Bandcamp de Sellrude: «Dj/Producer from Spain CEO in Frequency Fusion
+  Records», Jaén. Beatport artista 753458: «propietario de Frequency Fusion
+  Records», nacido en Jaén.
+- Ficha OB /artists/sellrude: country ES, labels_founded ya incluye este sello.
+- Songstats: distribución Symphonic.
+- breaksinfo: Frequency Fusion Records (Spain), serie FFR001–FFR172.
+- Fechas Beatport bajo ESTE nombre:
+  Hype (Da_Beat) FFR004 — 2024-04-25  (primera fecha de tienda localizada)
+  Totem (SellRude, Bass Master) FFR006 — 2024-06-28
+  Froot (Shade K, BURGOS) FFR008 — 2024-07-14 (ya en NR OB, semana 2024-07-08)
+  WTF (Shade K, JottaFrank, SellRude) FFR011 — 2024-08-12
+  Step By Step (SeekFlow, SellRude) FFR022 — 2024-11-15
+- Chart Beatport 2026 (BeatStats): Palo Cortao (Killerblitz) #55;
+  RudeBoy (Maxuka) #68; SubWoofer (SellRude) #74; Bocao (SellRude) #85.
+- En Optimal Breaks ya hay ~104 temas del sello.
+
+Geografía / operador
+--------------------
+España. Ancla: Sellrude (Jaén), Instagram en inglés/español de sello de
+breaks, breaksinfo Spain. No hay sede societaria publicada; no escribir
+«sede Jaén».
+
+key_artists
+-----------
+1. Sellrude
+2. Maxuka
+3. Killerblitz
+4. Godino
+5. Dagan
+6. K-Gune
+7. Xana
+8. MKBREAKS
+
+Timonk & Pumbass, Rutek, Shade K: bio y key_releases, no hinchar el hero.
+
+key_releases
+------------
+- Da_Beat - Hype (2024)
+- Sellrude & Bass Master - Totem (2024)
+- Shade K & BURGOS - Froot (2024)
+- Shade K, JottaFrank & Sellrude - WTF (2024)
+- Timonk & Pumbass - We Are Back (2025)
+- Sellrude & Godino - Lollypop (2025)
+- Killerblitz - Palo Cortao (2026)
+- Maxuka - RudeBoy (2026)
+- Sellrude - Bocao (2026)
+- Sellrude - SubWoofer (2026)
+- K-Gune - Drop That Sht (2026)
+- Sellrude - Tropa (2026)

@@ -28,6 +28,8 @@ export function revalidateParkineo(slug?: string | null): void {
   revalidateTag(PUBLIC_PARKINEO_CACHE_TAG, 'max')
   for (const lang of PUBLIC_LANGS) {
     revalidatePath(`/${lang}/parkineo`)
+    revalidatePath(`/${lang}/parkineo/concurso`)
+    revalidatePath(`/${lang}/parkineo/detalles-concurso`)
     const clean = slug?.trim().replace(/^\/+|\/+$/g, '')
     if (clean) revalidatePath(`/${lang}/parkineo/${clean}`)
   }
