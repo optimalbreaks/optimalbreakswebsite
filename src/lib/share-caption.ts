@@ -251,6 +251,8 @@ export function buildPageVideoCaption(
     tracks?: { artists: string; title: string }[]
     /** true = esas líneas son la selección de Optimal Breaks. */
     selection?: boolean
+    /** Tamaño de la selección, aunque el vídeo solo suene 8. */
+    pickCount?: number
   },
   opts: { lang: Locale | string; url: string; platform: SharePlatform },
 ): string {
@@ -351,19 +353,32 @@ export function buildPageVideoCaption(
     const spoken = d.dayIso ? dayReelTense(d.dayIso, es) : null
     const when = spoken && !spoken.today ? spoken.spoken : ''
     const tracks = (d.tracks ?? []).slice(0, 8).map((t) => `🎧 ${t.artists} — ${t.title}`) // DAY_MAX_TRACKS; no importar page-reel-design (ciclo)
+    const played = tracks.length
+    const pickCount = d.selection ? Math.max(d.pickCount ?? played, played) : 0
+    const cut = pickCount > played
     const head = when
       ? (es ? `🆕 ${d.count ?? ''} lanzamientos de breakbeat salieron el ${when}` : `🆕 ${d.count ?? ''} breakbeat releases came out on ${when}`)
       : (es ? `🆕 ${d.count ?? ''} lanzamientos de breakbeat salen hoy` : `🆕 ${d.count ?? ''} breakbeat releases are out today`)
-    const mid = es
-      ? `➕ ${d.selection ? 'La selección de Optimal Breaks. ' : ''}${d.count ?? ''} temas. El resto, en la web.`
-      : `➕ ${d.selection ? 'The Optimal Breaks selection. ' : ''}${d.count ?? ''} tracks. The rest, on the site.`
+    const pickLine = cut
+      ? (es
+        ? `Seleccionamos ${pickCount}. No caben todos en el vídeo: suenan los ${played} más votados y escuchados.`
+        : `We picked ${pickCount}. They do not all fit in the video: the ${played} most saved and played are the ones that play.`)
+      : ''
+    const mid = cut
+      ? (es
+        ? `➕ Los ${pickCount} seleccionados, y el resto del día, en la web.`
+        : `➕ The ${pickCount} we picked, and the rest of the day, on the site.`)
+      : (es
+        ? `➕ ${d.selection ? 'La selección de Optimal Breaks. ' : ''}${d.count ?? ''} temas. El resto, en la web.`
+        : `➕ ${d.selection ? 'The Optimal Breaks selection. ' : ''}${d.count ?? ''} tracks. The rest, on the site.`)
     return [
       head,
+      pickLine,
       '',
       ...tracks,
       tracks.length ? '' : null,
       mid,
-      es ? '👉 Mándaselo a quien pincha breakbeat.' : '👉 Send it to whoever plays breakbeat.',
+      es ? '👉 Si quieres oírlos todos, visita nuestra web. Mándaselo a quien pincha breakbeat.' : '👉 To hear them all, visit our site. Send it to whoever plays breakbeat.',
       '',
       link,
       '',

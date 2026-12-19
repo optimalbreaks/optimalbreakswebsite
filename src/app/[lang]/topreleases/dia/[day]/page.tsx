@@ -78,6 +78,7 @@ function dayReelOf(
     iso: day,
     selection: picks.length > 0,
     outCount: picks.length + rest.length,
+    pickCount: picks.length,
     picks: sounding.map((t) => ({
       title: reelTitle(t),
       artists: t.artists,

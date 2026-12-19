@@ -2722,6 +2722,8 @@ export type DayAnim = {
   iso: string
   selection: boolean
   outCount: number
+  /** Selección editorial entera. Puede ser mayor que `cards` (tope 8). */
+  pickCount: number
   cards: DayCardAnim[]
   rest: (Img | null)[]
   /** Fragmentos elegidos. El primero cubre la entrada y el último, el final. */
@@ -2770,7 +2772,8 @@ function dayOpeningList(
   ctx: C, x: number, y: number, w: number, h: number,
   es: boolean, outCount: number, cards: DayCardAnim[], wide: boolean,
   tense: { today: boolean; when: string },
-  promise: string,
+  selection: boolean,
+  pickCount: number,
 ) {
   box(ctx, x, y, w, h, YELLOW, INK, 12, 6)
   const pad = wide ? 28 : 32
@@ -2801,15 +2804,23 @@ function dayOpeningList(
     ctx.font = HEAD(hs)
     ctx.fillText(line, x + pad, cy)
   }
-  if (promise) {
-    cy += wide ? 22 : 28
+  const rows = cards.slice(0, DAY_MAX_TRACKS)
+  const cut = selection && pickCount > rows.length
+  const promises = cut
+    ? (es
+      ? [`SELECCIONAMOS ${pickCount}`, `SUENAN LOS ${rows.length} MÁS VOTADOS Y ESCUCHADOS`]
+      : [`WE PICKED ${pickCount}`, `THE ${rows.length} MOST SAVED AND PLAYED`])
+    : (selection && rows.length > 1
+      ? [es ? `COMPARTIMOS LOS ${rows.length} SELECCIONADOS` : `SHARING THE ${rows.length} SELECTED`]
+      : [])
+  for (const promise of promises) {
+    cy += wide ? 20 : 26
     ctx.fillStyle = RED
     ctx.font = MONO(wide ? 16 : 20)
     ctx.fillText(fit(ctx, promise, (z) => MONO(z), maxW, wide ? 16 : 20, 12), x + pad, cy)
   }
-  const rows = cards.slice(0, DAY_MAX_TRACKS)
   const extra = Math.max(0, outCount - rows.length)
-  const foot = extra > 0 ? (wide ? 28 : 36) : 8
+  const foot = (cut || extra > 0) ? (wide ? 28 : 36) : 8
   const top = cy + (wide ? 16 : 22)
   const bottom = y + h - pad - foot
   const gap = wide ? 8 : 12
@@ -2831,12 +2842,14 @@ function dayOpeningList(
     ctx.fillText(fit(ctx, card.title.toUpperCase(), HEAD, tw, wide ? 20 : 26, 12), tx, base + (wide ? 22 : 28))
     ctx.fillText(fit(ctx, card.artists, (z) => MONO(z), tw, wide ? 14 : 16, 11), tx, base + (wide ? 42 : 52))
   })
-  if (extra > 0) {
+  if (cut || extra > 0) {
     ctx.fillStyle = INK
     ctx.font = MONO(wide ? 16 : 20)
     ctx.textAlign = 'left'
-    const more = es ? `Y ${extra} MÁS EN LA WEB` : `AND ${extra} MORE ON THE SITE`
-    ctx.fillText(more, x + pad, y + h - pad)
+    const more = cut
+      ? (es ? `LOS ${pickCount} SELECCIONADOS, EN LA WEB` : `ALL ${pickCount} PICKS, ON THE SITE`)
+      : (es ? `Y ${extra} MÁS EN LA WEB` : `AND ${extra} MORE ON THE SITE`)
+    ctx.fillText(fit(ctx, more, (z) => MONO(z), maxW, wide ? 16 : 20, 12), x + pad, y + h - pad)
   }
 }
 
@@ -2848,6 +2861,8 @@ function dayEndPoster(
   ctx: C, x: number, y: number, w: number, h: number, es: boolean,
   tense: { today: boolean; when: string },
   dry = false,
+  pickCount = 0,
+  played = 0,
 ): number {
   const tall = h > 900
   const cardW = Math.min(w - 8, tall ? 820 : 1040)
@@ -2856,9 +2871,14 @@ function dayEndPoster(
   const kicker = tense.today
     ? (es ? 'BREAKBEAT · HOY' : 'BREAKBEAT · TODAY')
     : `BREAKBEAT · ${tense.when}`
-  const question = es
-    ? ['¿QUIERES ESCUCHAR', 'TODOS LOS LANZAMIENTOS', tense.today ? 'DE HOY?' : `DEL ${tense.when}?`]
-    : ['WANT TO HEAR', 'EVERY RELEASE', tense.today ? 'OUT TODAY?' : `FROM ${tense.when}?`]
+  const cut = pickCount > played && pickCount > 0
+  const question = cut
+    ? (es
+      ? ['¿QUIERES OÍR', `LOS ${pickCount} SELECCIONADOS`, 'EN LA WEB?']
+      : ['WANT TO HEAR', `THE ${pickCount} WE PICKED`, 'ON THE SITE?'])
+    : (es
+      ? ['¿QUIERES ESCUCHAR', 'TODOS LOS LANZAMIENTOS', tense.today ? 'DE HOY?' : `DEL ${tense.when}?`]
+      : ['WANT TO HEAR', 'EVERY RELEASE', tense.today ? 'OUT TODAY?' : `FROM ${tense.when}?`])
   let qs = tall ? 64 : 48
   for (const line of question) {
     ctx.font = HEAD(qs)
@@ -3400,9 +3420,8 @@ export function animDay(ctx: C, W: number, H: number, d: DayAnim, t: number) {
 
   paper(ctx, W, H, '#ece2cf')
   const tense = dayReelTense(d.iso, es)
-  const promise = d.selection && n > 1
-    ? (es ? `COMPARTIMOS LOS ${n} SELECCIONADOS` : `SHARING THE ${n} SELECTED`)
-    : ''
+  const pickCount = d.selection ? Math.max(d.pickCount, n) : 0
+  const cut = d.selection && pickCount > n
   const dayLead = tense.today
     ? (es ? 'LANZAMIENTOS DE HOY' : "TODAY'S RELEASES")
     : (es ? `SALIERON EL ${tense.when}` : `OUT ON ${tense.when}`)
@@ -3436,12 +3455,12 @@ export function animDay(ctx: C, W: number, H: number, d: DayAnim, t: number) {
       const cx = (W - cs) / 2
       cover(ctx, hero?.img ?? null, cx, top, cs, 8)
       const y2 = top + cs + 20
-      dayOpeningList(ctx, 70, y2, 940, Math.max(220, bottom - y2), es, count, d.cards, false, tense, promise)
+      dayOpeningList(ctx, 70, y2, 940, Math.max(220, bottom - y2), es, count, d.cards, false, tense, d.selection, pickCount)
     } else {
       const cs = Math.min(520, bottom - top)
       const cy = top + Math.max(0, (bottom - top - cs) / 2)
       cover(ctx, hero?.img ?? null, 80, cy, cs, 8)
-      dayOpeningList(ctx, 80 + cs + 28, top, W - 188 - cs, bottom - top, es, count, d.cards, true, tense, promise)
+      dayOpeningList(ctx, 80 + cs + 28, top, W - 188 - cs, bottom - top, es, count, d.cards, true, tense, d.selection, pickCount)
     }
   } else if (sc.k === 'card') {
     const card = d.cards[sc.i]
@@ -3468,15 +3487,23 @@ export function animDay(ctx: C, W: number, H: number, d: DayAnim, t: number) {
         V ? L.hW : W - 160,
         capH - 8,
         es
-          ? (d.selection && n > 1
-            ? `ESTE ES EL ${dayOrdinal(sc.i + 1, true)} DE LOS ${n} SELECCIONADOS`
-            : `ESTE ES EL ${dayOrdinal(sc.i + 1, true)} DE LOS ${n}`)
-          : (d.selection && n > 1
-            ? `THIS IS THE ${dayOrdinal(sc.i + 1, false)} OF THE ${n} SELECTED`
-            : `THIS IS THE ${dayOrdinal(sc.i + 1, false)} OF THE ${n}`),
+          ? (cut
+            ? `ESTE ES EL ${dayOrdinal(sc.i + 1, true)} DE LOS ${n} MÁS VOTADOS`
+            : d.selection && n > 1
+              ? `ESTE ES EL ${dayOrdinal(sc.i + 1, true)} DE LOS ${n} SELECCIONADOS`
+              : `ESTE ES EL ${dayOrdinal(sc.i + 1, true)} DE LOS ${n}`)
+          : (cut
+            ? `THIS IS THE ${dayOrdinal(sc.i + 1, false)} OF THE ${n} MOST SAVED`
+            : d.selection && n > 1
+              ? `THIS IS THE ${dayOrdinal(sc.i + 1, false)} OF THE ${n} SELECTED`
+              : `THIS IS THE ${dayOrdinal(sc.i + 1, false)} OF THE ${n}`),
         es
-          ? (tense.today ? `DE LOS ${Math.max(d.outCount, n)} QUE SALEN HOY` : `DE LOS ${Math.max(d.outCount, n)} DEL ${tense.when}`)
-          : (tense.today ? `OF THE ${Math.max(d.outCount, n)} OUT TODAY` : `OF THE ${Math.max(d.outCount, n)} FROM ${tense.when}`),
+          ? (cut
+            ? `DE LOS ${pickCount} SELECCIONADOS · ${Math.max(d.outCount, n)} ${tense.today ? 'HOY' : `EL ${tense.when}`}`
+            : (tense.today ? `DE LOS ${Math.max(d.outCount, n)} QUE SALEN HOY` : `DE LOS ${Math.max(d.outCount, n)} DEL ${tense.when}`))
+          : (cut
+            ? `OF THE ${pickCount} WE PICKED · ${Math.max(d.outCount, n)} ${tense.today ? 'TODAY' : tense.when}`
+            : (tense.today ? `OF THE ${Math.max(d.outCount, n)} OUT TODAY` : `OF THE ${Math.max(d.outCount, n)} FROM ${tense.when}`)),
       )
       const cs = Math.min(V ? L.hW : Math.min(760, S.w - 16), bottom - top)
       const cx = V ? (W - cs) / 2 : S.x + (S.w - cs) / 2
@@ -3511,15 +3538,15 @@ export function animDay(ctx: C, W: number, H: number, d: DayAnim, t: number) {
     const covers = d.rest.slice(0, 8)
     const pw = V ? 840 : 1680
     if (!covers.length) {
-      dayEndPoster(ctx, 120, top, pw, bottom - top, es, tense)
+      dayEndPoster(ctx, 120, top, pw, bottom - top, es, tense, false, pickCount, n)
     } else {
       // Cartel y fila juntos, centrados en el hueco: sin franja vacía entre los dos.
       const stripH = V ? 150 : 108
       const gap = V ? 40 : 24
       const room = Math.max(160, bottom - top - stripH - gap)
-      const ph0 = dayEndPoster(ctx, 120, top, pw, room, es, tense, true)
+      const ph0 = dayEndPoster(ctx, 120, top, pw, room, es, tense, true, pickCount, n)
       const gy = top + Math.max(0, (bottom - top - ph0 - gap - stripH) / 2)
-      dayEndPoster(ctx, 120, gy - 4, pw, ph0 + 8, es, tense)
+      dayEndPoster(ctx, 120, gy - 4, pw, ph0 + 8, es, tense, false, pickCount, n)
       const sy = gy + ph0 + gap
       ctx.fillStyle = RED
       ctx.font = MONO(V ? 18 : 16)

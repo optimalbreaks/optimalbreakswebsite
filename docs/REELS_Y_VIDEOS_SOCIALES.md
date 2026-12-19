@@ -160,8 +160,10 @@ No entran votos, sellos, BPM ni estrellas del Top 100: eso se queda en la págin
 
 R y F del artículo del día usan el mismo vídeo. Suenan **hasta 8** (`DAY_MAX_TRACKS`; hasta el 11 nov 2026, 5), en este orden (6 nov 2026):
 
-1. **Guardado por la cuenta editorial** (`EDITOR_USER_ID` en `loadDayReleases`). Sin ese «+» el tema no entra, aunque sea del mismo día. El noveno guardado se queda en el artículo y en el texto.
+1. **Guardado por la cuenta editorial** (`EDITOR_USER_ID` en `loadDayReleases`). Sin ese «+» el tema no entra, aunque sea del mismo día. El noveno guardado se queda en el artículo.
 2. **De esos, los de más votos y más escuchas del resto de la web.** Primero los «+» de otra gente; a igualdad, las escuchas de otra gente. El «+» de la casa no desempata, porque todos los candidatos lo tienen. Tampoco cuentan el auto-voto de un fichado, un familiar o un reclamado, ni una lista privada. Si nadie más ha guardado ni escuchado, el orden es por nombre. La lista del artículo no se reordena.
+
+**Si la selección pasa de 8 (19 dic 2026).** El 18 dic había 72 lanzamientos y 23 en la selección. El vídeo y el pie ya no tratan esos 8 como si fueran toda la selección. Dicen el total del día, cuántos seleccionamos, que suenan los 8 más votados y escuchados, y que los 23 están en la web. El pie nombra solo esos 8 (artista — título): listar 23 en español y en inglés no cabe en Instagram. `pickCount` viaja en `DayReelInput`; `picks` sigue siendo los que suenan.
 
 La despedida puede enseñar hasta 8 carátulas de temas de ese día que la cuenta **no** ha guardado (`rest` en `dayReelOf`). Esas no suenan. El 6 nov 2026 había 19 temas en el catálogo y 13 guardados. Las cinco fueron AndrewFx — *Infinity (Breaks)* (6 votos de otros, 58 escuchas), Orebeat y Xwile — *Deja Vu* (4 y 31), FM-3 y Rhades — *Like It Hot* (3 y 35), Nosk — *Rider* (3 y 27) y Belforg — *We Are One* (3 y 15). PERCYBASS — *Egypt Mess* (Dirty Kitchen Rave) salió ese día y no estaba guardado: puede verse en el cierre y no entra en las cinco. Percibes no tenía tema ese día. Contar también el «+» de la casa no cambia esas cinco. Funciones: `loadDayReleases`, `rankDayReelTracks`.
 

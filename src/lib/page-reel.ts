@@ -126,7 +126,13 @@ export type DayReelInput = {
   iso: string
   /** true = `picks` es la selección editorial. false = son los temas del día. */
   selection: boolean
+  /** Lanzamientos de ese día (selección + resto). */
   outCount: number
+  /**
+   * Tamaño de la selección editorial, aunque el vídeo solo suene 8.
+   * 0 si no hay selección. El 18 dic 2026 eran 23.
+   */
+  pickCount: number
   picks: DayReelTrack[]
   rest: { artwork: string | null }[]
 }
@@ -288,6 +294,7 @@ async function renderDayReel(
     iso: day.iso,
     selection: day.selection,
     outCount: day.outCount,
+    pickCount: day.pickCount,
     cards,
     rest: restImgs,
     sound: audio && cues.length ? { env: audioEnvelope(audio, total, 30), cues } : null,
