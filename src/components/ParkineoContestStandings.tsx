@@ -7,7 +7,7 @@
 // sin reordenar la tabla.
 // ============================================
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
@@ -32,7 +32,10 @@ const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px
 
 // Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · estrellas
 const ROW_GRID =
-  'grid gap-x-1 sm:gap-x-2 xl:gap-x-3 grid-cols-[32px_32px_minmax(108px,1fr)_40px_40px_40px_40px_40px_48px_108px] sm:grid-cols-[40px_40px_minmax(140px,1fr)_56px_56px_56px_56px_56px_56px_120px] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_140px]'
+  'grid gap-x-1 sm:gap-x-2 xl:gap-x-3 grid-cols-[32px_32px_minmax(108px,1fr)_40px_40px_40px_40px_40px_48px_128px] sm:grid-cols-[40px_40px_minmax(140px,1fr)_56px_56px_56px_56px_56px_56px_156px] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_176px]'
+
+const STAR_PATH =
+  'M12 1.6 14.7 8.4 22.2 9.1 16.5 14.1 18.2 21.4 12 17.6 5.8 21.4 7.5 14.1 1.8 9.1 9.3 8.4 Z'
 
 const TOTAL_SHADE = {
   background: 'linear-gradient(180deg, rgba(214,40,40,0.42) 0%, rgba(214,40,40,0.16) 55%, rgba(214,40,40,0.06) 100%)',
@@ -81,11 +84,25 @@ function ScoreHead({
 }
 
 function StarGlyph({ fill }: { fill: number }) {
+  const clipId = `star-${useId().replace(/:/g, '')}`
   return (
-    <span className="relative inline-block h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true">
-      <span className="absolute inset-0 text-[var(--paper-dark)]" style={{ fontSize: '16px', lineHeight: 1 }}>★</span>
-      <span className="absolute inset-y-0 left-0 overflow-hidden text-[var(--red)]" style={{ width: `${Math.round(fill * 100)}%`, fontSize: '16px', lineHeight: 1 }}>★</span>
-    </span>
+    <svg
+      viewBox="0 0 24 24"
+      className="h-[22px] w-[22px] sm:h-7 sm:w-7 xl:h-8 xl:w-8"
+      aria-hidden="true"
+      style={{ filter: 'drop-shadow(2px 2px 0 var(--ink))' }}
+    >
+      <path d={STAR_PATH} fill="var(--paper)" stroke="var(--ink)" strokeWidth="2.2" strokeLinejoin="miter" />
+      {fill > 0 ? (
+        <>
+          <clipPath id={clipId}>
+            <rect x="0" y="0" width={fill >= 1 ? 24 : 12} height="24" />
+          </clipPath>
+          <path d={STAR_PATH} fill="var(--yellow)" clipPath={`url(#${clipId})`} />
+          <path d={STAR_PATH} fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinejoin="miter" />
+        </>
+      ) : null}
+    </svg>
   )
 }
 
@@ -100,12 +117,19 @@ function StarRating({
   label: string
   onPick: (rating: number) => void
 }) {
+  const [hover, setHover] = useState(0)
+  const shown = hover || value
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center justify-end">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex items-center justify-center"
+      onMouseLeave={() => setHover(0)}
+    >
       {[1, 2, 3, 4, 5].map((star) => {
-        const fill = value >= star ? 1 : value >= star - 0.5 ? 0.5 : 0
+        const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0
         return (
-          <span key={star} className="relative inline-flex h-7 w-4 sm:w-[18px] items-center justify-center">
+          <span key={star} className="relative inline-flex h-9 w-[22px] sm:h-10 sm:w-7 xl:w-8 items-center justify-center">
             <StarGlyph fill={fill} />
             <button
               type="button"
@@ -113,6 +137,7 @@ function StarRating({
               aria-checked={value === star - 0.5}
               aria-label={`${star - 0.5}`}
               disabled={disabled}
+              onMouseEnter={() => setHover(star - 0.5)}
               onClick={() => onPick(value === star - 0.5 ? 0 : star - 0.5)}
               className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
             />
@@ -122,6 +147,7 @@ function StarRating({
               aria-checked={value === star}
               aria-label={`${star}`}
               disabled={disabled}
+              onMouseEnter={() => setHover(star)}
               onClick={() => onPick(value === star ? 0 : star)}
               className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
             />
@@ -344,7 +370,7 @@ export default function ParkineoContestStandings({
           </div>
         ) : (
           <div className="mt-8 overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
-            <div className="min-w-[620px] sm:min-w-[760px] xl:min-w-0">
+            <div className="min-w-[660px] sm:min-w-[820px] xl:min-w-0">
               <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] px-2 sm:px-4 py-3`}>
                 <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
                 <span />
@@ -359,7 +385,7 @@ export default function ParkineoContestStandings({
                   />
                 ))}
                 <span className="flex items-end justify-center self-stretch px-1 text-center" style={{ ...HEAD, ...TOTAL_SHADE_HEAD }}>{es ? 'Total' : 'Total'}</span>
-                <span className="text-right" style={HEAD}>{es ? 'Estrellas' : 'Stars'}</span>
+                <span className="text-center" style={HEAD}>{es ? 'Estrellas' : 'Stars'}</span>
               </div>
               <ol className="m-0 p-0 list-none">
                 {tracks.map((track, index) => {
@@ -400,16 +426,16 @@ export default function ParkineoContestStandings({
                             {track.artist_name}
                           </p>
                         </div>
-                        <span className="text-center" style={{ ...DISPLAY, fontSize: '15px' }}>{formatParkineoPoints(live.points_users)}</span>
+                        <span className="flex items-center justify-center text-center" style={{ ...DISPLAY, fontSize: '18px' }}>{formatParkineoPoints(live.points_users)}</span>
                         {PARKINEO_JURY_SEATS.map((item) => (
-                          <span key={item.seat} className="text-center" style={{ ...DISPLAY, fontSize: '15px' }}>
+                          <span key={item.seat} className="flex items-center justify-center text-center" style={{ ...DISPLAY, fontSize: '18px' }}>
                             {formatParkineoPoints(live[`points_${item.seat}`])}
                           </span>
                         ))}
-                        <span className="flex items-center justify-center self-stretch text-center" style={{ ...DISPLAY, fontSize: '18px', ...TOTAL_SHADE }}>
+                        <span className="flex items-center justify-center self-stretch text-center" style={{ ...DISPLAY, fontSize: '20px', ...TOTAL_SHADE }}>
                           {formatParkineoPoints(live.votes)}
                         </span>
-                        <div className="justify-self-end">
+                        <div className="flex items-center justify-center">
                           {user && own ? (
                             <span
                               className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
