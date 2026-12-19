@@ -12,6 +12,7 @@ import {
   parkineoContestPhaseMeta,
   parkineoTrackCycleLabel,
   parkineoJurySeatLabel,
+  formatParkineoPoints,
   PARKINEO_JURY_SEATS,
   type ParkineoContestState,
   type ParkineoJurySeat,
@@ -129,7 +130,7 @@ export default function ContestAdminPage() {
         setNotice(`Corte hecho. Pasan ${json.advanced ?? 0}. Fase ${json.phase}.`)
       }
       if (body.action === 'jury') {
-        setNotice(body.email ? 'Cuenta cualificada guardada. Su voto vale 5 puntos.' : 'Asiento del jurado vacío.')
+        setNotice(body.email ? 'Cuenta cualificada guardada. Su nota de estrellas suma entera.' : 'Asiento del jurado vacío.')
       }
       await load()
     } finally {
@@ -241,10 +242,10 @@ export default function ContestAdminPage() {
 
       <section className="mb-5 border-4 border-[var(--ink)] bg-[var(--paper)] p-4" style={{ boxShadow: '4px 4px 0 var(--ink)' }}>
         <h2 className="mt-0 mb-2 text-[18px] leading-none" style={{ ...DISPLAY, fontWeight: 800, textTransform: 'uppercase' }}>
-          Votos cualificados · 5 puntos
+          Votos cualificados · estrellas
         </h2>
         <p className="mt-0 mb-4 text-[13px] leading-relaxed" style={MONO}>
-          Un voto normal vale 1. Estas cuatro cuentas valen 5. Optimal Breaks y Godino ya están fichados.
+          El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas cuatro cuentas suman su nota entera. Optimal Breaks y Godino ya están fichados.
           Samay Records y Frequency Fusion se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
         </p>
         <div className="grid gap-3">
@@ -338,8 +339,8 @@ export default function ContestAdminPage() {
                     <span className="text-[11px] uppercase tracking-wider opacity-70" style={MONO}>
                       {formatTrackLength(track.duration_seconds)}
                       {' · '}
-                      {track.votes} {track.votes === 1 ? 'punto' : 'puntos'}
-                      {` · usu. ${track.points_users || 0} · OB ${track.points_optimal || 0} · Godino ${track.points_godino || 0} · Samay ${track.points_samay || 0} · Freq. ${track.points_frequency || 0}`}
+                      {formatParkineoPoints(track.votes || 0)} {track.votes === 1 ? 'punto' : 'puntos'}
+                      {` · usu. ${formatParkineoPoints(track.points_users || 0)} · OB ${formatParkineoPoints(track.points_optimal || 0)} · Godino ${formatParkineoPoints(track.points_godino || 0)} · Samay ${formatParkineoPoints(track.points_samay || 0)} · Freq. ${formatParkineoPoints(track.points_frequency || 0)}`}
                       {track.contest_phase ? ` · fase ${track.contest_phase}` : ' · fuera'}
                       {eligible ? '' : ' · anterior al concurso'}
                       {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}

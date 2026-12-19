@@ -63,13 +63,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
     ? [
         { n: '01', t: 'Mandas el tema', d: 'Subes el MP3 desde Parkineo con tu cuenta.' },
         { n: '02', t: 'Lo escuchamos', d: 'Antes de publicarlo. Si no entra, puedes mandar otro en la misma fase.' },
-        { n: '03', t: 'Vota el público', d: 'Un voto normal vale 1 punto. El jurado vale 5.' },
+        { n: '03', t: 'Vota el público', d: 'De media a cinco estrellas. El jurado suma su nota entera.' },
         { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Cada uno manda un tema nuevo: uno por fase.' },
       ]
     : [
         { n: '01', t: 'You send the track', d: 'Upload the MP3 from Parkineo with your account.' },
         { n: '02', t: 'We listen', d: 'Before it goes public. If it does not go in, you can send another in the same phase.' },
-        { n: '03', t: 'The public votes', d: 'A normal vote is 1 point. The jury is worth 5.' },
+        { n: '03', t: 'The public votes', d: 'Half a star up to five. The jury adds its full rating.' },
         { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Each sends a new track: one per phase.' },
       ]
 
@@ -97,9 +97,9 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Votación y corte',
           rules: [
-            'Vota el público con su cuenta: un voto por tema y cuenta. Cada voto normal vale 1 punto. Nadie vota su propio tema.',
-            'Hay cuatro votos cualificados, de 5 puntos: Optimal Breaks, Godino, Samay Records y Frequency Fusion. La clasificación de cada fase enseña los puntos de usuarios, los de cada cualificado y el total.',
-            'Si hay empate a puntos totales, pasa quien tenga más puntos del público.',
+            'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
+            'La columna de usuarios es la media de las notas del público. Optimal Breaks, Godino, Samay Records y Frequency Fusion suman su nota entera. El total es esa media más las cuatro notas del jurado.',
+            'Si hay empate a total, pasa quien tenga más media del público.',
             'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 2. Esos 2 ya tienen sello. Luego hay una final: primero y segundo.',
           ],
         },
@@ -143,9 +143,9 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Voting and the cut',
           rules: [
-            'The public votes with their account: one vote per track and account. A normal vote is worth 1 point. Nobody votes for their own track.',
-            'There are four qualified votes, worth 5 points: Optimal Breaks, Godino, Samay Records and Frequency Fusion. Each phase table shows user points, each qualified vote and the total.',
-            'If the total points are tied, the track with more public points goes through.',
+            'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
+            'The users column is the average of the public ratings. Optimal Breaks, Godino, Samay Records and Frequency Fusion add their full rating. The total is that average plus the four jury ratings.',
+            'If the total is tied, the track with the higher public average goes through.',
             'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 2. Those 2 already have a label. Then there is a final: first and second.',
           ],
         },

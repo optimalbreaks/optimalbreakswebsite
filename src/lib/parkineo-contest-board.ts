@@ -11,12 +11,14 @@ import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
 import {
   PARKINEO_CONTEST_STATE_FALLBACK,
-  PARKINEO_JURY_WEIGHT,
   PARKINEO_TRACK_PUBLIC_COLUMNS,
   compareParkineoContestPoints,
   emptyParkineoContestPoints,
   isParkineoJurySeat,
   parkineoContestPhaseMeta,
+  parkineoContestTotal,
+  parseParkineoRating,
+  roundParkineoPoints,
   type ParkineoContestPhase,
   type ParkineoContestPoints,
   type ParkineoContestState,
@@ -77,17 +79,14 @@ export async function loadParkineoJuryMap(): Promise<ParkineoJuryMap> {
   }
 }
 
-export function parkineoVoteWeight(userId: string, jury: ParkineoJuryMap): number {
-  return jury[userId] ? PARKINEO_JURY_WEIGHT : 1
-}
-
 export function scoreParkineoContestVotes(
-  votes: { track_id: string; user_id: string }[],
+  votes: { track_id: string; user_id: string; rating?: number | string | null }[],
   ownerByTrack: Record<string, string>,
   jury: ParkineoJuryMap,
   trackIds?: Set<string>,
 ): Record<string, ParkineoContestPoints> {
   const scores: Record<string, ParkineoContestPoints> = {}
+  const publicSum: Record<string, number> = {}
   const bump = (trackId: string) => {
     if (!scores[trackId]) scores[trackId] = emptyParkineoContestPoints()
     return scores[trackId]
@@ -95,14 +94,22 @@ export function scoreParkineoContestVotes(
   for (const vote of votes) {
     if (trackIds && !trackIds.has(vote.track_id)) continue
     if (ownerByTrack[vote.track_id] === vote.user_id) continue
+    const rating = parseParkineoRating(vote.rating ?? 5)
+    if (!rating) continue
     const row = bump(vote.track_id)
     const seat = jury[vote.user_id]
-    if (seat === 'optimal') row.points_optimal += PARKINEO_JURY_WEIGHT
-    else if (seat === 'godino') row.points_godino += PARKINEO_JURY_WEIGHT
-    else if (seat === 'samay') row.points_samay += PARKINEO_JURY_WEIGHT
-    else if (seat === 'frequency') row.points_frequency += PARKINEO_JURY_WEIGHT
-    else row.points_users += 1
-    row.votes = row.points_users + row.points_optimal + row.points_godino + row.points_samay + row.points_frequency
+    if (seat === 'optimal') row.points_optimal = rating
+    else if (seat === 'godino') row.points_godino = rating
+    else if (seat === 'samay') row.points_samay = rating
+    else if (seat === 'frequency') row.points_frequency = rating
+    else {
+      publicSum[vote.track_id] = (publicSum[vote.track_id] || 0) + rating
+      row.votes_users += 1
+    }
+  }
+  for (const [trackId, row] of Object.entries(scores)) {
+    row.points_users = row.votes_users ? roundParkineoPoints(publicSum[trackId] / row.votes_users) : 0
+    row.votes = parkineoContestTotal(row)
   }
   return scores
 }
@@ -139,10 +146,10 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
   let scores: Record<string, ParkineoContestPoints> = {}
   try {
     const svc = createServiceSupabase()
-    const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
+    const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string; rating: number }>((after, limit) => {
       let q = svc
         .from('parkineo_track_votes')
-        .select('id, track_id, user_id')
+        .select('id, track_id, user_id, rating')
         .order('id', { ascending: true })
         .limit(limit)
       if (after) q = q.gt('id', after)
@@ -175,7 +182,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v2'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v3'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

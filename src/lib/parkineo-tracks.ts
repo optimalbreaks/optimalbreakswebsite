@@ -25,8 +25,6 @@ export type ParkineoTrackPublic = {
   contest_phase: number | null
 }
 
-export const PARKINEO_JURY_WEIGHT = 5
-
 export const PARKINEO_JURY_SEATS = [
   {
     seat: 'optimal',
@@ -70,6 +68,7 @@ export type ParkineoJurySeat = (typeof PARKINEO_JURY_SEATS)[number]['seat']
 
 export type ParkineoContestPoints = {
   points_users: number
+  votes_users: number
   points_optimal: number
   points_godino: number
   points_samay: number
@@ -84,12 +83,39 @@ export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPoints &
 export function emptyParkineoContestPoints(): ParkineoContestPoints {
   return {
     points_users: 0,
+    votes_users: 0,
     points_optimal: 0,
     points_godino: 0,
     points_samay: 0,
     points_frequency: 0,
     votes: 0,
   }
+}
+
+export function roundParkineoPoints(value: number): number {
+  return Math.round(value * 10) / 10
+}
+
+export function formatParkineoPoints(value: number): string {
+  const rounded = roundParkineoPoints(value)
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
+}
+
+/** 0 borra la nota. Si no, 0,5 a 5 de media en media. */
+export function parseParkineoRating(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return null
+  if (n === 0) return 0
+  const stepped = Math.round(n * 2) / 2
+  if (Math.abs(stepped - n) > 0.001) return null
+  if (stepped < 0.5 || stepped > 5) return null
+  return stepped
+}
+
+export function parkineoContestTotal(points: Omit<ParkineoContestPoints, 'votes' | 'votes_users'>): number {
+  return roundParkineoPoints(
+    points.points_users + points.points_optimal + points.points_godino + points.points_samay + points.points_frequency,
+  )
 }
 
 export function parkineoJurySeatLabel(seat: ParkineoJurySeat, es: boolean, short = false): string {

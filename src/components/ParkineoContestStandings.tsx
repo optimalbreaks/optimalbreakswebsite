@@ -2,9 +2,9 @@
 
 // ============================================
 // OPTIMAL BREAKS — clasificación del concurso de Parkineo
-// Liga de la fase: puntos de usuarios, jurado (5) y total.
-// El orden llega del servidor (caché 5 min); el voto propio se suma o
-// se resta al momento, sin reordenar la tabla.
+// Liga de la fase: media de estrellas del público, nota entera del jurado y total.
+// El orden llega del servidor (caché 5 min); la nota propia se suma al momento,
+// sin reordenar la tabla.
 // ============================================
 
 import { useEffect, useMemo, useState } from 'react'
@@ -14,10 +14,12 @@ import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
   PARKINEO_JURY_SEATS,
-  PARKINEO_JURY_WEIGHT,
+  formatParkineoPoints,
   parkineoContestLabelsLine,
   parkineoContestPhaseMeta,
+  parkineoContestTotal,
   parkineoJurySeatLabel,
+  roundParkineoPoints,
   type ParkineoContestPoints,
   type ParkineoContestState,
   type ParkineoContestTrack,
@@ -28,13 +30,21 @@ const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
 const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase' } as const
 
-// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · votar
+// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · estrellas
 const ROW_GRID =
-  'grid gap-x-2 sm:gap-x-3 grid-cols-[40px_40px_minmax(0,1fr)_auto] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_96px]'
+  'grid gap-x-1 sm:gap-x-2 xl:gap-x-3 grid-cols-[32px_32px_minmax(108px,1fr)_40px_40px_40px_40px_40px_48px_108px] sm:grid-cols-[40px_40px_minmax(140px,1fr)_56px_56px_56px_56px_56px_56px_120px] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_140px]'
+
+const TOTAL_SHADE = {
+  background: 'linear-gradient(180deg, rgba(214,40,40,0.42) 0%, rgba(214,40,40,0.16) 55%, rgba(214,40,40,0.06) 100%)',
+} as const
+
+const TOTAL_SHADE_HEAD = {
+  background: 'linear-gradient(180deg, rgba(214,40,40,0.72) 0%, rgba(214,40,40,0.28) 100%)',
+} as const
 
 function UsersMark() {
   return (
-    <svg viewBox="0 0 40 40" className="h-10 w-10 border-2 border-[var(--paper)] bg-[var(--ink)]" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className="h-7 w-7 sm:h-8 sm:w-8 xl:h-10 xl:w-10 border-2 border-[var(--paper)] bg-[var(--ink)]" aria-hidden="true">
       <circle cx="15" cy="14" r="5" fill="var(--paper)" />
       <circle cx="26" cy="15" r="4" fill="var(--yellow)" />
       <path d="M6 31c1.2-6 5.2-9 9-9s7.8 3 9 9" fill="var(--paper)" />
@@ -53,14 +63,14 @@ function ScoreHead({
   round?: boolean
 }) {
   return (
-    <span className="hidden xl:flex flex-col items-center justify-end gap-1.5 py-1">
+    <span className="flex flex-col items-center justify-end gap-1 py-1">
       {src ? (
         <Image
           src={src}
           alt=""
           width={40}
           height={40}
-          className={`h-10 w-10 border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
+          className={`h-7 w-7 sm:h-8 sm:w-8 xl:h-10 xl:w-10 border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
         />
       ) : (
         <UsersMark />
@@ -70,34 +80,97 @@ function ScoreHead({
   )
 }
 
-const EMPTY: Set<string> = new Set()
-
-function pointsWord(n: number, es: boolean) {
-  return n === 1 ? (es ? 'punto' : 'point') : es ? 'puntos' : 'points'
+function StarGlyph({ fill }: { fill: number }) {
+  return (
+    <span className="relative inline-block h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true">
+      <span className="absolute inset-0 text-[var(--paper-dark)]" style={{ fontSize: '16px', lineHeight: 1 }}>★</span>
+      <span className="absolute inset-y-0 left-0 overflow-hidden text-[var(--red)]" style={{ width: `${Math.round(fill * 100)}%`, fontSize: '16px', lineHeight: 1 }}>★</span>
+    </span>
+  )
 }
+
+function StarRating({
+  value,
+  disabled,
+  label,
+  onPick,
+}: {
+  value: number
+  disabled?: boolean
+  label: string
+  onPick: (rating: number) => void
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex items-center justify-end">
+      {[1, 2, 3, 4, 5].map((star) => {
+        const fill = value >= star ? 1 : value >= star - 0.5 ? 0.5 : 0
+        return (
+          <span key={star} className="relative inline-flex h-7 w-4 sm:w-[18px] items-center justify-center">
+            <StarGlyph fill={fill} />
+            <button
+              type="button"
+              role="radio"
+              aria-checked={value === star - 0.5}
+              aria-label={`${star - 0.5}`}
+              disabled={disabled}
+              onClick={() => onPick(value === star - 0.5 ? 0 : star - 0.5)}
+              className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+            />
+            <button
+              type="button"
+              role="radio"
+              aria-checked={value === star}
+              aria-label={`${star}`}
+              disabled={disabled}
+              onClick={() => onPick(value === star ? 0 : star)}
+              className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+            />
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+const EMPTY_RATINGS: Record<string, number> = {}
+const EMPTY_IDS: Set<string> = new Set()
 
 function livePoints(
   track: ParkineoContestTrack,
-  marked: boolean,
-  initial: boolean,
+  current: number,
+  initial: number,
   seat: ParkineoJurySeat | null,
-  weight: number,
 ): ParkineoContestPoints {
-  const delta = (marked ? weight : 0) - (initial ? weight : 0)
   const next = {
-    points_users: track.points_users + (seat ? 0 : delta),
-    points_optimal: track.points_optimal + (seat === 'optimal' ? delta : 0),
-    points_godino: track.points_godino + (seat === 'godino' ? delta : 0),
-    points_samay: track.points_samay + (seat === 'samay' ? delta : 0),
-    points_frequency: track.points_frequency + (seat === 'frequency' ? delta : 0),
-    votes: 0,
+    points_users: track.points_users,
+    votes_users: track.votes_users,
+    points_optimal: track.points_optimal,
+    points_godino: track.points_godino,
+    points_samay: track.points_samay,
+    points_frequency: track.points_frequency,
+    votes: track.votes,
   }
-  next.votes = Math.max(0, next.points_users + next.points_optimal + next.points_godino + next.points_samay + next.points_frequency)
-  next.points_users = Math.max(0, next.points_users)
+  if (seat) {
+    next[`points_${seat}`] = current
+  } else if (current !== initial) {
+    let sum = track.points_users * track.votes_users
+    let count = track.votes_users
+    if (initial > 0) {
+      sum -= initial
+      count -= 1
+    }
+    if (current > 0) {
+      sum += current
+      count += 1
+    }
+    next.votes_users = Math.max(0, count)
+    next.points_users = next.votes_users ? roundParkineoPoints(Math.max(0, sum) / next.votes_users) : 0
+  }
   next.points_optimal = Math.max(0, next.points_optimal)
   next.points_godino = Math.max(0, next.points_godino)
   next.points_samay = Math.max(0, next.points_samay)
   next.points_frequency = Math.max(0, next.points_frequency)
+  next.votes = parkineoContestTotal(next)
   return next
 }
 
@@ -117,18 +190,16 @@ export default function ParkineoContestStandings({
   const labelsLine = parkineoContestLabelsLine(es)
 
   const [owner, setOwner] = useState<string | null>(null)
-  const [initialRaw, setInitial] = useState<Set<string>>(EMPTY)
-  const [markedRaw, setMarked] = useState<Set<string>>(EMPTY)
+  const [initialRaw, setInitial] = useState<Record<string, number>>(EMPTY_RATINGS)
+  const [markedRaw, setMarked] = useState<Record<string, number>>(EMPTY_RATINGS)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [voteError, setVoteError] = useState<string | null>(null)
-  const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY)
-  const [voteWeight, setVoteWeight] = useState(1)
+  const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY_IDS)
   const [voteSeat, setVoteSeat] = useState<ParkineoJurySeat | null>(null)
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
-  const initial = mine ? initialRaw : EMPTY
-  const marked = mine ? markedRaw : EMPTY
-  const weight = mine ? voteWeight : 1
+  const initial = mine ? initialRaw : EMPTY_RATINGS
+  const marked = mine ? markedRaw : EMPTY_RATINGS
   const seat = mine ? voteSeat : null
 
   useEffect(() => {
@@ -136,23 +207,21 @@ export default function ParkineoContestStandings({
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { votes?: string[]; data?: { id: string }[]; voteWeight?: number; voteSeat?: ParkineoJurySeat | null }) => {
+      .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null }) => {
         if (cancelled) return
-        const set = new Set(json.votes || [])
+        const ratings = json.ratings || {}
         setOwner(userId)
-        setInitial(set)
-        setMarked(new Set(set))
+        setInitial(ratings)
+        setMarked({ ...ratings })
         setOwnIds(new Set((json.data || []).map((row) => row.id)))
-        setVoteWeight(json.voteWeight === PARKINEO_JURY_WEIGHT ? PARKINEO_JURY_WEIGHT : 1)
         setVoteSeat(json.voteSeat || null)
       })
       .catch(() => {
         if (cancelled) return
         setOwner(userId)
-        setInitial(EMPTY)
-        setMarked(EMPTY)
-        setOwnIds(EMPTY)
-        setVoteWeight(1)
+        setInitial(EMPTY_RATINGS)
+        setMarked(EMPTY_RATINGS)
+        setOwnIds(EMPTY_IDS)
         setVoteSeat(null)
       })
     return () => {
@@ -170,7 +239,7 @@ export default function ParkineoContestStandings({
   )
 
   const liveOf = (track: ParkineoContestTrack) =>
-    livePoints(track, marked.has(track.id), initial.has(track.id), seat, weight)
+    livePoints(track, marked[track.id] || 0, initial[track.id] || 0, seat)
 
   const positions = useMemo(() => {
     const out: Record<string, number> = {}
@@ -183,36 +252,36 @@ export default function ParkineoContestStandings({
   const totalPoints = tracks.reduce((sum, track) => sum + liveOf(track).votes, 0)
   const allIn = tracks.length > 0 && tracks.length <= cut
 
-  const toggleVote = async (id: string) => {
-    if (!user || !mine || busyId || ownIds.has(id)) return
-    const was = marked.has(id)
+  const rateTrack = async (id: string, rating: number) => {
+    if (!user || !mine || busyId || ownIds.has(id) || !votingOpen) return
+    const previous = marked[id] || 0
     setBusyId(id)
     setVoteError(null)
     setMarked((prev) => {
-      const next = new Set(prev)
-      if (was) next.delete(id)
-      else next.add(id)
+      const next = { ...prev }
+      if (rating > 0) next[id] = rating
+      else delete next[id]
       return next
     })
     try {
       const res = await fetch('/api/parkineo/tracks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'vote', id }),
+        body: JSON.stringify({ action: 'vote', id, rating }),
       })
       const json = await res.json().catch(() => ({} as { code?: string }))
       if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
     } catch (err) {
       setMarked((prev) => {
-        const next = new Set(prev)
-        if (was) next.add(id)
-        else next.delete(id)
+        const next = { ...prev }
+        if (previous > 0) next[id] = previous
+        else delete next[id]
         return next
       })
       setVoteError(
         err instanceof Error && err.message === 'self_vote'
           ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
-          : (es ? 'No se ha podido guardar el voto. Prueba otra vez.' : 'The vote could not be saved. Try again.'),
+          : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
       )
     } finally {
       setBusyId(null)
@@ -223,7 +292,7 @@ export default function ParkineoContestStandings({
 
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
-    { label: es ? 'Puntos' : 'Points', value: totalPoints },
+    { label: es ? 'Puntos' : 'Points', value: formatParkineoPoints(totalPoints) },
     { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º y 2º' : '1st and 2nd') : cut },
   ]
 
@@ -238,8 +307,8 @@ export default function ParkineoContestStandings({
             <p className="mt-3 mb-0 max-w-[680px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
               {votingOpen
                 ? es
-                  ? `Escucha y vota con tu cuenta. Un voto normal vale 1 punto. Optimal Breaks, Godino, Samay Records y Frequency Fusion valen 5. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
-                  : `Listen and vote with your account. A normal vote is 1 point. Optimal Breaks, Godino, Samay Records and Frequency Fusion are worth 5. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
+                  ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. Optimal Breaks, Godino, Samay Records y Frequency Fusion suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
+                  : `Listen and give half a star up to five. The users column is the public average. Optimal Breaks, Godino, Samay Records and Frequency Fusion add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
                 : es
                   ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                   : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -275,130 +344,122 @@ export default function ParkineoContestStandings({
           </div>
         ) : (
           <div className="mt-8 overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
-            <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] px-3 sm:px-4 py-3`}>
-              <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
-              <span />
-              <span style={HEAD}>{es ? 'Tema · productor' : 'Track · producer'}</span>
-              <ScoreHead label={es ? 'Usuarios' : 'Users'} />
-              {PARKINEO_JURY_SEATS.map((item) => (
-                <ScoreHead
-                  key={item.seat}
-                  label={parkineoJurySeatLabel(item.seat, es, true)}
-                  src={item.logo}
-                  round={item.round}
-                />
-              ))}
-              <span className="hidden xl:block text-center" style={HEAD}>{es ? 'Total' : 'Total'}</span>
-              <span className="text-right" style={HEAD}>
-                <span className="xl:hidden">{es ? 'Pts' : 'Pts'}</span>
-                <span className="hidden xl:inline">{es ? 'Voto' : 'Vote'}</span>
-              </span>
-            </div>
-            <ol className="m-0 p-0 list-none">
-              {tracks.map((track, index) => {
-                const pos = positions[track.id] || track.rank
-                const inZone = index < cut
-                const live = liveOf(track)
-                const leader = pos === 1 && live.votes > 0
-                const on = marked.has(track.id)
-                const own = ownIds.has(track.id)
-                const showCutLine = index === cut - 1 && tracks.length > cut
-                return (
-                  <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
-                    <div
-                      className={`${ROW_GRID} items-center px-3 sm:px-4 py-2.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
-                    >
-                      <span
-                        className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center border-[3px] border-[var(--ink)] ${
-                          inZone ? 'bg-[var(--acid)]' : 'bg-[var(--paper-dark)]'
-                        }`}
-                        style={{ ...DISPLAY, fontSize: pos >= 100 ? '14px' : '18px' }}
-                        aria-label={es ? `Posición ${pos}${tied(track) ? ', empatado' : ''}` : `Position ${pos}${tied(track) ? ', tied' : ''}`}
-                      >
-                        {pos}
-                        {tied(track) ? <span style={{ fontSize: '11px' }}>=</span> : null}
-                      </span>
-                      <ParkineoTrackPlayButton
-                        trackId={track.id}
-                        title={track.title}
-                        artist={track.artist_name}
-                        queue={queue}
-                        groupKey={PARKINEO_QUEUE}
-                      />
-                      <div className="min-w-0">
-                        <p className="m-0 line-clamp-2 break-words sm:truncate" style={{ ...DISPLAY, fontSize: 'clamp(13px, 1.6vw, 17px)', lineHeight: 1.2 }}>
-                          {track.title}
-                        </p>
-                        <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '13px' }}>
-                          {track.artist_name}
-                        </p>
-                        <p className="mt-1 mb-0 xl:hidden" style={{ ...MONO, fontSize: '11px', lineHeight: 1.4 }}>
-                          {es ? 'Usu.' : 'Users'} {live.points_users}
-                          {' · '}
-                          {PARKINEO_JURY_SEATS.map((item) => `${parkineoJurySeatLabel(item.seat, es, true)} ${live[`points_${item.seat}`]}`).join(' · ')}
-                        </p>
-                      </div>
-                      <span className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '18px' }}>{live.points_users}</span>
-                      {PARKINEO_JURY_SEATS.map((item) => (
-                        <span key={item.seat} className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '18px' }}>
-                          {live[`points_${item.seat}`]}
-                        </span>
-                      ))}
-                      <span className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '20px' }}>{live.votes}</span>
-                      <div className="justify-self-end">
-                        {user && own ? (
-                          <span
-                            className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-3 py-2 whitespace-nowrap"
-                            style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
-                          >
-                            {es ? 'Tu tema' : 'Your track'}
-                          </span>
-                        ) : user ? (
-                          <button
-                            type="button"
-                            onClick={() => void toggleVote(track.id)}
-                            disabled={!votingOpen || busyId === track.id || !mine}
-                            aria-pressed={on}
-                            aria-label={`${on ? (es ? `Quitar voto a ${track.title}` : `Remove vote for ${track.title}`) : es ? `Votar ${track.title}` : `Vote for ${track.title}`} (${live.votes} ${pointsWord(live.votes, es)})`}
-                            className={`border-[3px] border-[var(--ink)] px-3 py-2 cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${
-                              on ? 'bg-[var(--red)] text-white' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'
-                            }`}
-                            style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
-                          >
-                            {on ? '♥' : '♡'}
-                            <span className="xl:hidden"> {live.votes}</span>
-                            <span className="hidden xl:inline">{on ? (es ? ' Votado' : ' Voted') : es ? ' Votar' : ' Vote'}</span>
-                          </button>
-                        ) : votingOpen ? (
-                          <Link
-                            href={loginHref}
-                            className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-[var(--ink)] no-underline whitespace-nowrap hover:bg-[var(--yellow)]"
-                            style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
-                            aria-label={`${es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`} (${live.votes} ${pointsWord(live.votes, es)})`}
-                          >
-                            ♡<span className="xl:hidden"> {live.votes}</span>
-                            <span className="hidden xl:inline">{es ? ' Votar' : ' Vote'}</span>
-                          </Link>
-                        ) : (
-                          <span className="xl:hidden" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
-                        )}
-                      </div>
-                    </div>
-                    {showCutLine ? (
+            <div className="min-w-[620px] sm:min-w-[760px] xl:min-w-0">
+              <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] px-2 sm:px-4 py-3`}>
+                <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
+                <span />
+                <span style={HEAD}>{es ? 'Tema · productor' : 'Track · producer'}</span>
+                <ScoreHead label={es ? 'Usuarios' : 'Users'} />
+                {PARKINEO_JURY_SEATS.map((item) => (
+                  <ScoreHead
+                    key={item.seat}
+                    label={parkineoJurySeatLabel(item.seat, es, true)}
+                    src={item.logo}
+                    round={item.round}
+                  />
+                ))}
+                <span className="flex items-end justify-center self-stretch px-1 text-center" style={{ ...HEAD, ...TOTAL_SHADE_HEAD }}>{es ? 'Total' : 'Total'}</span>
+                <span className="text-right" style={HEAD}>{es ? 'Estrellas' : 'Stars'}</span>
+              </div>
+              <ol className="m-0 p-0 list-none">
+                {tracks.map((track, index) => {
+                  const pos = positions[track.id] || track.rank
+                  const inZone = index < cut
+                  const live = liveOf(track)
+                  const leader = pos === 1 && live.votes > 0
+                  const rating = marked[track.id] || 0
+                  const own = ownIds.has(track.id)
+                  const showCutLine = index === cut - 1 && tracks.length > cut
+                  return (
+                    <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                       <div
-                        className="flex items-center gap-3 px-3 sm:px-4 py-1 bg-[var(--red)] text-white"
-                        role="separator"
-                        aria-label={es ? `Línea de corte: pasan ${cut}` : `Cut line: ${cut} go through`}
+                        className={`${ROW_GRID} items-center px-2 sm:px-4 py-2.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
                       >
-                        <span style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
-                          {es ? `▲ Línea de corte · pasan ${cut}` : `▲ Cut line · ${cut} go through`}
+                        <span
+                          className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center border-[3px] border-[var(--ink)] ${
+                            inZone ? 'bg-[var(--acid)]' : 'bg-[var(--paper-dark)]'
+                          }`}
+                          style={{ ...DISPLAY, fontSize: pos >= 100 ? '12px' : '16px' }}
+                          aria-label={es ? `Posición ${pos}${tied(track) ? ', empatado' : ''}` : `Position ${pos}${tied(track) ? ', tied' : ''}`}
+                        >
+                          {pos}
+                          {tied(track) ? <span style={{ fontSize: '11px' }}>=</span> : null}
                         </span>
+                        <ParkineoTrackPlayButton
+                          trackId={track.id}
+                          title={track.title}
+                          artist={track.artist_name}
+                          queue={queue}
+                          groupKey={PARKINEO_QUEUE}
+                        />
+                        <div className="min-w-0">
+                          <p className="m-0 line-clamp-2 break-words sm:truncate" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.6vw, 17px)', lineHeight: 1.2 }}>
+                            {track.title}
+                          </p>
+                          <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '12px' }}>
+                            {track.artist_name}
+                          </p>
+                        </div>
+                        <span className="text-center" style={{ ...DISPLAY, fontSize: '15px' }}>{formatParkineoPoints(live.points_users)}</span>
+                        {PARKINEO_JURY_SEATS.map((item) => (
+                          <span key={item.seat} className="text-center" style={{ ...DISPLAY, fontSize: '15px' }}>
+                            {formatParkineoPoints(live[`points_${item.seat}`])}
+                          </span>
+                        ))}
+                        <span className="flex items-center justify-center self-stretch text-center" style={{ ...DISPLAY, fontSize: '18px', ...TOTAL_SHADE }}>
+                          {formatParkineoPoints(live.votes)}
+                        </span>
+                        <div className="justify-self-end">
+                          {user && own ? (
+                            <span
+                              className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
+                              style={{ ...MONO, fontWeight: 700, fontSize: '11px' }}
+                            >
+                              {es ? 'Tu tema' : 'Your track'}
+                            </span>
+                          ) : user ? (
+                            <StarRating
+                              value={rating}
+                              disabled={!votingOpen || busyId === track.id || !mine}
+                              label={es ? `Estrellas para ${track.title}` : `Stars for ${track.title}`}
+                              onPick={(next) => void rateTrack(track.id, next)}
+                            />
+                          ) : votingOpen ? (
+                            <Link
+                              href={loginHref}
+                              className="inline-flex no-underline pointer-events-auto"
+                              aria-label={es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`}
+                            >
+                              <span className="pointer-events-none">
+                                <StarRating
+                                  value={0}
+                                  disabled
+                                  label={es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`}
+                                  onPick={() => undefined}
+                                />
+                              </span>
+                            </Link>
+                          ) : (
+                            <span style={{ ...DISPLAY, fontSize: '16px' }}>{formatParkineoPoints(live.votes)}</span>
+                          )}
+                        </div>
                       </div>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ol>
+                      {showCutLine ? (
+                        <div
+                          className="flex items-center gap-3 px-3 sm:px-4 py-1 bg-[var(--red)] text-white"
+                          role="separator"
+                          aria-label={es ? `Línea de corte: pasan ${cut}` : `Cut line: ${cut} go through`}
+                        >
+                          <span style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
+                            {es ? `▲ Línea de corte · pasan ${cut}` : `▲ Cut line · ${cut} go through`}
+                          </span>
+                        </div>
+                      ) : null}
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
           </div>
         )}
 
@@ -425,8 +486,8 @@ export default function ParkineoContestStandings({
                   : `There ${tracks.length === 1 ? 'is' : 'are'} ${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} right now and ${cut} fit: all are inside the cut. `
                 : ''}
               {es
-                ? `La tabla suma los puntos de cada fase y se actualiza cada pocos minutos. Si hay empate a total, pasa quien tenga más puntos del público. Quedan dos: ${labelsLine}.`
-                : `The table adds the points of each phase and refreshes every few minutes. If the total is tied, the track with more public points goes through. Two remain: ${labelsLine}.`}
+                ? `La tabla suma la media del público y las notas del jurado, y se actualiza cada pocos minutos. Si hay empate a total, pasa quien tenga más media del público. Quedan dos: ${labelsLine}.`
+                : `The table adds the public average and the jury ratings, and refreshes every few minutes. If the total is tied, the track with the higher public average goes through. Two remain: ${labelsLine}.`}
             </p>
           </div>
         ) : null}

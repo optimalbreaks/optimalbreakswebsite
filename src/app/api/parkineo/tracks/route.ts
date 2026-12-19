@@ -12,11 +12,12 @@ import {
   parkineoTrackPath,
   parkineoTrackPathOwned,
   parkineoTrackSlug,
+  parseParkineoRating,
   type ParkineoContestState,
   type ParkineoTrackErrorCode,
   type ParkineoTrackLang,
 } from '@/lib/parkineo-tracks'
-import { loadParkineoContestStateLive, loadParkineoJuryMap, parkineoVoteWeight } from '@/lib/parkineo-contest-board'
+import { loadParkineoContestStateLive, loadParkineoJuryMap } from '@/lib/parkineo-contest-board'
 import { revalidateParkineo } from '@/lib/revalidate-public'
 
 export const dynamic = 'force-dynamic'
@@ -86,7 +87,7 @@ export async function GET() {
       .eq('user_id', auth.userId)
       .order('created_at', { ascending: false })
       .limit(50),
-    svc.from('parkineo_track_votes').select('track_id').eq('user_id', auth.userId),
+    svc.from('parkineo_track_votes').select('track_id, rating').eq('user_id', auth.userId),
   ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (voteError) return NextResponse.json({ error: voteError.message }, { status: 500 })
@@ -102,11 +103,16 @@ export async function GET() {
     advanced = Boolean(row)
   }
   const jury = await loadParkineoJuryMap()
+  const ratings: Record<string, number> = {}
+  for (const row of votes || []) {
+    const rating = parseParkineoRating(row.rating)
+    if (rating) ratings[row.track_id] = rating
+  }
   return NextResponse.json({
     data: data || [],
-    votes: (votes || []).map((row) => row.track_id),
+    votes: Object.keys(ratings),
+    ratings,
     contest: { ...state, advanced },
-    voteWeight: parkineoVoteWeight(auth.userId, jury),
     voteSeat: jury[auth.userId] || null,
   })
 }
@@ -233,7 +239,9 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
 
 async function toggleVote(userId: string, body: Record<string, unknown>) {
   const id = String(body.id || '').trim()
+  const rating = parseParkineoRating(body.rating)
   if (!id) return NextResponse.json({ error: 'Falta el tema' }, { status: 400 })
+  if (rating === null) return NextResponse.json({ error: 'La nota va de media en media, de 0,5 a 5', code: 'bad_rating' }, { status: 400 })
   const state = await readContestState()
   if (!state.voting_open) {
     return NextResponse.json({ error: 'La votación de esta fase está cerrada', code: 'contest_closed' }, { status: 403 })
@@ -250,28 +258,46 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     return NextResponse.json({ error: 'Ese tema no está en la fase actual', code: 'contest_closed' }, { status: 403 })
   }
 
+  if (track.user_id === userId) {
+    return NextResponse.json({ error: 'No puedes votar tu propio tema', code: 'self_vote' }, { status: 403 })
+  }
+
   const { data: existing } = await svc
     .from('parkineo_track_votes')
     .select('id')
     .eq('user_id', userId)
     .eq('track_id', id)
     .maybeSingle()
-  if (!existing && track.user_id === userId) {
-    return NextResponse.json({ error: 'No puedes votar tu propio tema', code: 'self_vote' }, { status: 403 })
+  if (rating === 0) {
+    if (existing) {
+      const { error } = await svc.from('parkineo_track_votes').delete().eq('id', existing.id)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+    revalidateParkineo()
+    return NextResponse.json({ marked: false, rating: 0 })
   }
   if (existing) {
-    const { error } = await svc.from('parkineo_track_votes').delete().eq('id', existing.id)
+    const { error } = await svc.from('parkineo_track_votes').update({ rating }).eq('id', existing.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     revalidateParkineo()
-    return NextResponse.json({ marked: false })
+    return NextResponse.json({ marked: true, rating })
   }
-  const { error } = await svc.from('parkineo_track_votes').insert({ user_id: userId, track_id: id })
+  const { error } = await svc.from('parkineo_track_votes').insert({ user_id: userId, track_id: id, rating })
   if (error) {
-    if (error.code === '23505') return NextResponse.json({ marked: true })
+    if (error.code === '23505') {
+      const { error: upError } = await svc
+        .from('parkineo_track_votes')
+        .update({ rating })
+        .eq('user_id', userId)
+        .eq('track_id', id)
+      if (upError) return NextResponse.json({ error: upError.message }, { status: 500 })
+      revalidateParkineo()
+      return NextResponse.json({ marked: true, rating })
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
   revalidateParkineo()
-  return NextResponse.json({ marked: true })
+  return NextResponse.json({ marked: true, rating })
 }
 
 async function uniqueSlug(

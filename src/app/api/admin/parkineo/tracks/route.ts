@@ -39,8 +39,8 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const rows = (data || []) as ParkineoTrack[]
-  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
-    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id').order('id', { ascending: true }).limit(limit)
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string; rating: number }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id, rating').order('id', { ascending: true }).limit(limit)
     if (after) q = q.gt('id', after)
     return q
   })
@@ -272,8 +272,8 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     .eq('contest_phase', state.phase)
   if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
 
-  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
-    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id').order('id', { ascending: true }).limit(limit)
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string; rating: number }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id, rating').order('id', { ascending: true }).limit(limit)
     if (after) q = q.gt('id', after)
     return q
   })

@@ -346,8 +346,8 @@ export interface Database {
       }
       parkineo_track_votes: {
         Row: ParkineoTrackVoteRow
-        Insert: Pick<ParkineoTrackVoteRow, 'user_id' | 'track_id'>
-        Update: Partial<Pick<ParkineoTrackVoteRow, 'user_id' | 'track_id'>>
+        Insert: Pick<ParkineoTrackVoteRow, 'user_id' | 'track_id'> & Partial<Pick<ParkineoTrackVoteRow, 'rating'>>
+        Update: Partial<Pick<ParkineoTrackVoteRow, 'user_id' | 'track_id' | 'rating'>>
         Relationships: DbRelationship[]
       }
       history_entries: {
@@ -1652,6 +1652,7 @@ export interface ParkineoTrackVoteRow extends Record<string, unknown> {
   id: string
   user_id: string
   track_id: string
+  rating: number
   created_at: string
 }
 
