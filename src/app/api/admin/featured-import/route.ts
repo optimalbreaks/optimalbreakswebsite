@@ -18,6 +18,7 @@ import {
 } from '@/lib/beatport-next-data-tracks'
 import { trackDisplayIdentityKey } from '@/lib/track-canonical-key'
 import { createBeatportPageLoader, findFeaturedIdentityMatch } from '@/lib/beatport-genre-import'
+import { findDiscardedIdentityMatch } from '@/lib/admin-remove-track'
 
 export const maxDuration = 300
 
@@ -113,7 +114,7 @@ function beatportTrackId(url: string): string {
 async function knownBeatportTrack(
   sb: ReturnType<typeof createServiceSupabase>,
   id: string,
-): Promise<'catalog' | 'queue' | null> {
+): Promise<'catalog' | 'queue' | 'discarded' | null> {
   if (!id) return null
   const { data: feat } = await sb.from('chart_featured_tracks').select('id').like('link_url', `%/${id}`).limit(1)
   if (feat?.length) return 'catalog'
@@ -121,9 +122,10 @@ async function knownBeatportTrack(
     .from('chart_import_queue')
     .select('status')
     .eq('beatport_track_id', id)
-    .in('status', ['pending', 'approved'])
+    .in('status', ['pending', 'approved', 'discarded'])
     .limit(1)
-  return queued?.length ? 'queue' : null
+  if (!queued?.length) return null
+  return queued[0]?.status === 'discarded' ? 'discarded' : 'queue'
 }
 
 /** Si el mismo tema ya está archivado como SoundCloud, se actualiza esa fila. */
@@ -291,7 +293,7 @@ export async function POST(request: NextRequest) {
       const normalized = canonicalBeatportCatalogUrl(url)
       const wantedId = beatportTrackId(normalized)
       const known = await knownBeatportTrack(sb, wantedId)
-      if (known === 'catalog') {
+      if (known === 'catalog' || known === 'discarded') {
         skipped_dupe.push({ url })
         continue
       }
@@ -318,7 +320,7 @@ export async function POST(request: NextRequest) {
             skipped_dupe.push({ url: pick.link_url, title: pick.title })
             continue
           }
-          if (await findFeaturedIdentityMatch(sb, pick)) {
+          if (await findFeaturedIdentityMatch(sb, pick) || await findDiscardedIdentityMatch(sb, pick)) {
             skipped_dupe.push({ url: pick.link_url, title: pick.title })
             continue
           }

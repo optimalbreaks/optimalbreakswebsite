@@ -28,6 +28,7 @@ import { revalidatePublicCatalog, revalidatePublicCharts } from '@/lib/revalidat
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { fetchAllPagesParallel } from '@/lib/supabase-paginate'
 import { trackDisplayIdentityKey } from '@/lib/track-canonical-key'
+import { findDiscardedIdentityMatch } from '@/lib/admin-remove-track'
 import type { ChartFeaturedArtist, ChartImportLinkRow, ChartImportVia } from '@/types/database'
 
 /** Primer día que entra en la cola. Hasta el 7 oct 2026 el catálogo ya está al día. */
@@ -297,7 +298,7 @@ async function filedBeatportTrack(
       .from('chart_import_queue')
       .select('id')
       .eq('beatport_track_id', id)
-      .in('status', ['pending', 'approved'])
+      .in('status', ['pending', 'approved', 'discarded'])
       .limit(1),
   ])
   return Boolean(featured.data?.length || queue.data?.length)
@@ -812,6 +813,17 @@ export async function publishFeaturedPick(
   const key = dedupeKeyForFeaturedLink(pick.link_url)
   if (state.keys.has(key)) return { status: 'duplicate' }
   if (await findFeaturedIdentityMatch(sb, pick)) return { status: 'duplicate' }
+  const beatportId = beatportIdFromLink(pick.link_url)
+  if (beatportId) {
+    const { data: discarded } = await sb
+      .from('chart_import_queue')
+      .select('id')
+      .eq('beatport_track_id', beatportId)
+      .eq('status', 'discarded')
+      .limit(1)
+    if (discarded?.length) return { status: 'duplicate' }
+  }
+  if (await findDiscardedIdentityMatch(sb, pick)) return { status: 'duplicate' }
   const artists = pick.artists as ChartFeaturedArtist[]
   const { data: inserted, error } = await sb.from('chart_featured_tracks').insert({
     chart_edition_id: state.id,

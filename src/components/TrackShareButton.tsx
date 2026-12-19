@@ -15,7 +15,8 @@
 //
 // Admins y artistas con ficha reclamada ven además «IG» (Story), «R» (reel
 // vertical MP4 para Instagram) y «F» (vídeo horizontal 16:9 para Facebook,
-// solo descarga). Si el tema tiene preview, los tres llevan su audio: antes
+// solo descarga). Solo el admin ve detrás «X»: quita el tema de la web.
+// Si el tema tiene preview, los tres llevan su audio: antes
 // de generar se elige el fragmento de 30 s en `AudioSegmentPicker` (el mismo
 // para los tres). Sin preview: Story en imagen con aviso y vídeos mudos.
 // Los vídeos se renderizan en el navegador con `src/lib/reel-renderer.ts`.
@@ -26,6 +27,7 @@
 import { aiShareCaption, appendInstagramMentions, buildGiftVideoCaption } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from '@/components/AuthProvider'
 import AudioSegmentPicker from '@/components/AudioSegmentPicker'
 import { SHARE_SEGMENT_SEC, type ShareAudioSegment } from '@/lib/share-audio'
@@ -167,12 +169,16 @@ export default function TrackShareButton(props: Props) {
   const [fbPct, setFbPct] = useState(0)
   // Un solo render a la vez (el renderer usa un lienzo por formato).
   const videoBusy = reelState === 'busy' || fbState === 'busy'
-  const anyBusy = videoBusy || storyState === 'busy' || picker != null
   const { isAdmin, isClaimedArtist } = useAuth()
   const es = props.lang === 'es'
   const fullUrl = resolveFullUrl(props)
   // IG, R y F: admin o artista con ficha reclamada. El resto de la web no los ve.
   const storyPlay = isAdmin || isClaimedArtist ? resolveStoryPlayParam(props) : null
+  // X: solo el admin. Quita el tema de la web; el pase de Beatport no lo vuelve a meter.
+  const removePlay = isAdmin ? resolveStoryPlayParam(props) : null
+  const [confirmRemove, setConfirmRemove] = useState(false)
+  const [removeState, setRemoveState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const anyBusy = videoBusy || storyState === 'busy' || picker != null || removeState === 'busy'
 
   /** Query común de `/api/og/story` (Story PNG y datos del reel). */
   function storyParams(play: string): URLSearchParams {
@@ -677,6 +683,29 @@ export default function TrackShareButton(props: Props) {
           ? 'Vídeo horizontal para Facebook con audio del tema (si tiene preview): descarga el MP4 y copia el texto del post'
           : 'Horizontal video for Facebook with the track audio (if there is a preview): download MP4 and copy the post text')
 
+  async function confirmRemoveTrack() {
+    if (!removePlay || removeState === 'busy') return
+    setRemoveState('busy')
+    try {
+      const res = await fetch('/api/admin/remove-track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ play: removePlay }),
+      })
+      if (!res.ok) {
+        setRemoveState('error')
+        return
+      }
+      window.location.reload()
+    } catch {
+      setRemoveState('error')
+    }
+  }
+
+  const removeTitle = removeState === 'error'
+    ? (es ? 'No se pudo eliminar el tema' : 'Could not remove the track')
+    : (es ? 'Eliminar este tema de la web' : 'Remove this track from the site')
+
   return (
     <>
       <button
@@ -728,6 +757,80 @@ export default function TrackShareButton(props: Props) {
           {fbLabel}
         </button>
       ) : null}
+      {removePlay ? (
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setConfirmRemove(true); setRemoveState('idle') }}
+          className={`${base} ${
+            removeState === 'error'
+              ? 'border-[var(--ink)] bg-[var(--red)] text-white'
+              : 'border-[var(--ink)] bg-transparent text-[var(--ink)] hover:bg-[var(--red)] hover:text-white active:bg-[var(--red)] active:text-white'
+          }`}
+          style={{ fontFamily: "'Courier Prime', monospace" }}
+          title={removeTitle}
+          aria-label={removeTitle}
+          disabled={anyBusy}
+        >
+          {removeState === 'busy' ? '…' : 'X'}
+        </button>
+      ) : null}
+      {confirmRemove && removePlay && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[220] flex items-center justify-center bg-black/50 p-3"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ob-remove-track-title"
+              onClick={(e) => { e.stopPropagation(); if (removeState !== 'busy') setConfirmRemove(false) }}
+            >
+              <div
+                className="w-full max-w-md border-[3px] border-[var(--ink)] bg-[var(--paper)] p-4 shadow-[6px_6px_0_var(--ink)]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p
+                  id="ob-remove-track-title"
+                  className="text-sm font-black leading-snug"
+                  style={{ fontFamily: "'Unbounded', sans-serif" }}
+                >
+                  {es
+                    ? '¿Estás seguro que quieres eliminar este tema de la web?'
+                    : 'Are you sure you want to remove this track from the site?'}
+                </p>
+                <p className="mt-2 text-sm" style={{ fontFamily: "'Courier Prime', monospace" }}>
+                  {es ? 'Esta acción es irreversible.' : 'This action cannot be undone.'}
+                </p>
+                {removeState === 'error' ? (
+                  <p className="mt-2 text-sm font-bold text-[var(--red)]">
+                    {es ? 'No se pudo eliminar. Inténtalo otra vez.' : 'Could not remove it. Try again.'}
+                  </p>
+                ) : null}
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={removeState === 'busy'}
+                    onClick={() => setConfirmRemove(false)}
+                    className="inline-flex items-center justify-center border-2 border-[var(--ink)] bg-transparent px-3 py-2 text-[11px] font-black uppercase tracking-wider hover:bg-[var(--yellow)] disabled:opacity-40"
+                    style={{ fontFamily: "'Courier Prime', monospace" }}
+                  >
+                    {es ? 'Cancelar' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={removeState === 'busy'}
+                    onClick={() => { void confirmRemoveTrack() }}
+                    className="inline-flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--red)] px-3 py-2 text-[11px] font-black uppercase tracking-wider text-white hover:bg-[var(--ink)] disabled:opacity-40"
+                    style={{ fontFamily: "'Courier Prime', monospace" }}
+                  >
+                    {removeState === 'busy'
+                      ? (es ? 'Eliminando…' : 'Removing…')
+                      : (es ? 'Sí, eliminar' : 'Yes, remove')}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
       {picker && storyPlay ? (
         <AudioSegmentPicker
           lang={props.lang}
