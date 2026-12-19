@@ -197,7 +197,7 @@ export default function ContestAdminPage() {
           <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               { label: 'Fase', value: String(contest.phase), hint: parkineoContestPhaseLabel(contest.phase, true) },
-              { label: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? 'Final' : 'Pasan', value: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? '1º y 2º' : String(parkineoContestPhaseMeta(contest.phase).cut), hint: parkineoContestPhaseMeta(contest.phase).nextEs },
+              { label: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? 'Final' : 'Pasan', value: contest.phase === PARKINEO_CONTEST_LAST_PHASE ? '3 ganadores' : String(parkineoContestPhaseMeta(contest.phase).cut), hint: parkineoContestPhaseMeta(contest.phase).nextEs },
               { label: 'Envíos', value: contest.submissions_open ? 'Abiertos' : 'Cerrados', hint: 'Los productores mandan tema' },
               { label: 'Votación', value: contest.voting_open ? 'Abierta' : 'Cerrada', hint: `${inPhase.length} en la fase` },
             ].map((card) => (
@@ -249,7 +249,7 @@ export default function ContestAdminPage() {
         </h2>
         <p className="mt-0 mb-4 text-[13px] leading-relaxed" style={MONO}>
           El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas seis cuentas suman su nota entera. Optimal Breaks, Godino y Jan-B ya están fichados.
-          Samay Records, Frequency Fusion y Dirty Kitchen Rave se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
+          Dirty Kitchen Rave, Frequency Fusion y Samay Records se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
         </p>
         <div className="grid gap-3">
           {PARKINEO_JURY_SEATS.map((item) => {

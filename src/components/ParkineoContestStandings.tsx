@@ -384,7 +384,7 @@ export default function ParkineoContestStandings({
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
     { label: es ? 'Puntos' : 'Points', value: formatParkineoPoints(totalPoints) },
-    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º·2º·3º' : '1st·2nd·3rd') : cut },
+    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? '3' : cut },
   ]
 
   return (

@@ -163,7 +163,7 @@ export function parkineoContestOgImage(lang: Locale) {
     type: 'image/png',
     alt:
       lang === 'es'
-        ? 'Optimal Breaks — Concurso de productores amateurs: un tema por fase, de 20 a 10, 5 y 3, y final con primero, segundo y tercero en Samay Records, Frequency Fusion y Dirty Kitchen Rave'
-        : 'Optimal Breaks — Amateur producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with first, second and third on Samay Records, Frequency Fusion and Dirty Kitchen Rave',
+        ? 'Optimal Breaks — Concurso de productores amateurs: un tema por fase, de 20 a 10, 5 y 3, y final con tres ganadores, todos por igual, en Dirty Kitchen Rave, Frequency Fusion y Samay Records'
+        : 'Optimal Breaks — Amateur producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with three winners, all equal, on Dirty Kitchen Rave, Frequency Fusion and Samay Records',
   }
 }

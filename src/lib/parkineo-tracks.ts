@@ -25,15 +25,25 @@ export type ParkineoTrackPublic = {
   contest_phase: number | null
 }
 
+// Orden alfabético por nombre, en todas las páginas (Narciso, 19 dic 2026).
 export const PARKINEO_JURY_SEATS = [
   {
-    seat: 'optimal',
-    es: 'Optimal Breaks',
-    en: 'Optimal Breaks',
-    shortEs: 'Optimal',
-    shortEn: 'Optimal',
-    logo: '/images/favicon_punk_brutalism.png',
+    seat: 'dkr',
+    es: 'Dirty Kitchen Rave',
+    en: 'Dirty Kitchen Rave',
+    shortEs: 'DKR',
+    shortEn: 'DKR',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
     round: false,
+  },
+  {
+    seat: 'frequency',
+    es: 'Frequency Fusion',
+    en: 'Frequency Fusion',
+    shortEs: 'Frequency',
+    shortEn: 'Frequency',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-circle.jpg',
+    round: true,
   },
   {
     seat: 'godino',
@@ -54,30 +64,21 @@ export const PARKINEO_JURY_SEATS = [
     round: true,
   },
   {
+    seat: 'optimal',
+    es: 'Optimal Breaks',
+    en: 'Optimal Breaks',
+    shortEs: 'Optimal',
+    shortEn: 'Optimal',
+    logo: '/images/favicon_punk_brutalism.png',
+    round: false,
+  },
+  {
     seat: 'samay',
     es: 'Samay Records',
     en: 'Samay Records',
     shortEs: 'Samay',
     shortEn: 'Samay',
     logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/samay-records/logo.jpg',
-    round: false,
-  },
-  {
-    seat: 'frequency',
-    es: 'Frequency Fusion',
-    en: 'Frequency Fusion',
-    shortEs: 'Frequency',
-    shortEn: 'Frequency',
-    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-circle.jpg',
-    round: true,
-  },
-  {
-    seat: 'dkr',
-    es: 'Dirty Kitchen Rave',
-    en: 'Dirty Kitchen Rave',
-    shortEs: 'DKR',
-    shortEn: 'DKR',
-    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
     round: false,
   },
 ] as const
@@ -238,15 +239,15 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
 
 // --------------------------------------------
 // Concurso de productores amateurs (Narciso, 19-dic-2026).
-// Tres sellos: Samay Records, Frequency Fusion y Dirty Kitchen Rave (este último, 19 dic 2026).
-// Fases: entran y pasan 20 → 10 → 5 → 3 (esos 3 ya tienen sello) → final, primero, segundo y tercero.
-// Un tema inédito por productor y fase; quien pasa manda otro.
+// Tres sellos, en orden alfabético: Dirty Kitchen Rave, Frequency Fusion y Samay Records.
+// Fases: entran y pasan 20 → 10 → 5 → 3 → final. Los tres finalistas son ganadores por igual:
+// no hay primer, segundo ni tercer premio; cada uno publica en un sello según el acuerdo entre ellos.
 // Las fechas de cada fase se anuncian: no hay cierre fijo.
 // Cuentan los temas mandados desde `startsAt` (los de antes no compiten).
 // --------------------------------------------
 export const PARKINEO_CONTEST = {
-  labels: ['Samay Records', 'Frequency Fusion', 'Dirty Kitchen Rave'] as const,
-  label: 'Samay Records, Frequency Fusion y Dirty Kitchen Rave',
+  labels: ['Dirty Kitchen Rave', 'Frequency Fusion', 'Samay Records'] as const,
+  label: 'Dirty Kitchen Rave, Frequency Fusion y Samay Records',
   startsAt: '2026-12-17T00:00:00+01:00',
 } as const
 
@@ -264,15 +265,16 @@ export type ParkineoContestLabel = {
  * Sellos que ponen el premio. Se leen de `labels` por slug (logo y enlaces
  * al día con su ficha); esto es el respaldo si la lectura falla.
  * Datos copiados de data/labels/*.json el 19 dic 2026.
+ * Orden alfabético, como en el resto de páginas.
  */
 export const PARKINEO_CONTEST_LABELS_FALLBACK: readonly ParkineoContestLabel[] = [
   {
-    slug: 'samay-records',
-    name: 'Samay Records',
-    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/samay-records/logo.jpg',
-    website: 'https://samayrecords.bandcamp.com/',
-    instagram: 'https://www.instagram.com/samay_records/',
-    beatport_url: 'https://www.beatport.com/label/samay-records/102251',
+    slug: 'dirty-kitchen-rave',
+    name: 'DIRTY KITCHEN RAVE',
+    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
+    website: 'https://dirtykitchenrave.bandcamp.com/',
+    instagram: 'https://www.instagram.com/dirtykitchenrave/',
+    beatport_url: 'https://www.beatport.com/label/dirty-kitchen-rave/112835',
   },
   {
     slug: 'frequency-fusion-records',
@@ -283,12 +285,12 @@ export const PARKINEO_CONTEST_LABELS_FALLBACK: readonly ParkineoContestLabel[] =
     beatport_url: 'https://www.beatport.com/label/frequency-fusion-records/120974',
   },
   {
-    slug: 'dirty-kitchen-rave',
-    name: 'DIRTY KITCHEN RAVE',
-    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/dirty-kitchen-rave/logo.jpg',
-    website: 'https://dirtykitchenrave.bandcamp.com/',
-    instagram: 'https://www.instagram.com/dirtykitchenrave/',
-    beatport_url: 'https://www.beatport.com/label/dirty-kitchen-rave/112835',
+    slug: 'samay-records',
+    name: 'Samay Records',
+    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/samay-records/logo.jpg',
+    website: 'https://samayrecords.bandcamp.com/',
+    instagram: 'https://www.instagram.com/samay_records/',
+    beatport_url: 'https://www.beatport.com/label/samay-records/102251',
   },
 ]
 
@@ -296,8 +298,8 @@ export const PARKINEO_CONTEST_PHASES = [
   { phase: 1, cut: 20, es: 'Entrada', en: 'Entry', nextEs: 'Pasan 20', nextEn: '20 go through' },
   { phase: 2, cut: 10, es: 'Top 20', en: 'Top 20', nextEs: 'Pasan 10', nextEn: '10 go through' },
   { phase: 3, cut: 5, es: 'Top 10', en: 'Top 10', nextEs: 'Pasan 5', nextEn: '5 go through' },
-  { phase: 4, cut: 3, es: 'Top 5', en: 'Top 5', nextEs: 'Quedan 3 y ya tienen sello', nextEn: '3 remain and already have a label' },
-  { phase: 5, cut: 1, es: 'Final', en: 'Final', nextEs: 'Hay primero, segundo y tercero', nextEn: 'There is a first, a second and a third' },
+  { phase: 4, cut: 3, es: 'Top 5', en: 'Top 5', nextEs: 'Quedan 3', nextEn: '3 remain' },
+  { phase: 5, cut: 1, es: 'Final', en: 'Final', nextEs: 'Tres ganadores, por igual', nextEn: 'Three winners, equally' },
 ] as const
 
 export const PARKINEO_CONTEST_LAST_PHASE = 5 as const
@@ -345,6 +347,12 @@ export function parkineoContestLabelsLine(es: boolean): string {
   const labels = [...PARKINEO_CONTEST.labels]
   const last = labels.pop() || ''
   return `${labels.join(', ')} ${es ? 'y' : 'and'} ${last}`
+}
+
+/** Nombre corto del sello en la fila «Premio de» del hero: el de la ficha no cabe con los tres. */
+export function parkineoContestLabelShortName(slug: string, fallback: string): string {
+  const index = PARKINEO_CONTEST_LABELS_FALLBACK.findIndex((row) => row.slug === slug)
+  return index >= 0 ? PARKINEO_CONTEST.labels[index] : fallback
 }
 
 /** Los jueces que suman su nota entera, en el orden de la tabla: «A, B y C». */

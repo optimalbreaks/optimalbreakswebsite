@@ -1,13 +1,13 @@
 // ============================================
 // OPTIMAL BREAKS — los sellos del concurso de Parkineo
-// Samay Records, Frequency Fusion y Dirty Kitchen Rave ponen el premio: cada uno publica a un
-// ganador. Sin ellos no hay concurso (Narciso, 19 dic 2026): logo, ficha y
+// Dirty Kitchen Rave, Frequency Fusion y Samay Records ponen el premio: cada uno publica a un
+// ganador, por igual. Sin ellos no hay concurso (Narciso, 19 dic 2026): logo, ficha y
 // enlaces a sus webs, en el hero de /parkineo. Sin hooks: componente de servidor.
 // ============================================
 
 import Link from 'next/link'
 import CardThumbnail from '@/components/CardThumbnail'
-import type { ParkineoContestLabel } from '@/lib/parkineo-tracks'
+import { parkineoContestLabelShortName, type ParkineoContestLabel } from '@/lib/parkineo-tracks'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
@@ -136,33 +136,33 @@ export default function ParkineoContestLabels({
   )
 }
 
-/** Fila corta para arriba del hero: los dos logos, que se vean sin bajar. Lleva a la banda #sellos. */
+/** Fila corta para arriba del hero: los logos, que se vean sin bajar. Lleva a la banda #sellos. */
 export function ParkineoContestLabelsStrip({ lang, labels }: { lang: string; labels: ParkineoContestLabel[] }) {
   const es = lang === 'es'
   if (labels.length === 0) return null
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-3">
-      <span style={{ ...MONO, fontSize: '12px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
+    <div className="mt-6">
+      <p className="m-0" style={{ ...MONO, fontSize: '12px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
         {es ? 'Premio de' : 'Prize by'}
-      </span>
-      <ul className="m-0 p-0 list-none flex flex-wrap gap-3">
+      </p>
+      <ul className="mt-2 mb-0 p-0 list-none flex flex-wrap gap-2">
         {labels.map((label) => (
           <li key={label.slug}>
             <a
               href="#sellos"
-              className="flex items-center gap-2 border-[3px] border-[var(--ink)] bg-[var(--paper)] pr-3 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--yellow)]"
+              className="flex items-center gap-2 border-[3px] border-[var(--ink)] bg-[var(--paper)] pr-2.5 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--yellow)]"
             >
-              <span className="block w-11 border-r-[3px] border-[var(--ink)]">
+              <span className="block w-9 border-r-[3px] border-[var(--ink)]">
                 <CardThumbnail
                   src={label.image_url}
                   alt=""
                   aspectClass="aspect-square w-full"
                   frameClass=""
                   fit="contain"
-                  sizes="44px"
+                  sizes="36px"
                 />
               </span>
-              <span style={{ ...DISPLAY, fontSize: '12px', lineHeight: 1.1 }}>{label.name}</span>
+              <span style={{ ...DISPLAY, fontSize: '11px', lineHeight: 1.1 }}>{parkineoContestLabelShortName(label.slug, label.name)}</span>
             </a>
           </li>
         ))}

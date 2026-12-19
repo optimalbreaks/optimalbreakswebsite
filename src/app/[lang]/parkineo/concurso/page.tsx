@@ -7,8 +7,8 @@ import ParkineoContestStandings from '@/components/ParkineoContestStandings'
 import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import { loadParkineoContestBoard } from '@/lib/parkineo-contest-board'
 import {
-  PARKINEO_CONTEST,
   PARKINEO_CONTEST_PHASES,
+  parkineoContestLabelsLine,
   parkineoContestPhaseLabel,
 } from '@/lib/parkineo-tracks'
 
@@ -78,8 +78,8 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
               </h1>
               <p className="mt-5 mb-0 max-w-[620px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
-                  ? `Productores de breakbeat sin sello. Un tema por fase. Pasan 20, luego 10, 5 y 3: esos tres ya tienen sello. En la final hay primero, segundo y tercero, uno en ${PARKINEO_CONTEST.labels[0]}, otro en ${PARKINEO_CONTEST.labels[1]} y otro en ${PARKINEO_CONTEST.labels[2]}.`
-                  : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 3: those three already have a label. The final has first, second and third, one on ${PARKINEO_CONTEST.labels[0]}, one on ${PARKINEO_CONTEST.labels[1]} and one on ${PARKINEO_CONTEST.labels[2]}.`}
+                  ? `Productores de breakbeat sin sello. Un tema por fase. Pasan 20, luego 10, 5 y 3. En la final quedan tres ganadores, todos por igual: cada uno publica en ${parkineoContestLabelsLine(true)}, según el acuerdo entre los sellos.`
+                  : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 3. The final leaves three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
               </p>
             </div>
             <div className="flex flex-col gap-4 lg:items-end">
