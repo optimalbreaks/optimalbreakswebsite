@@ -8,6 +8,7 @@
 // ============================================
 
 import { useEffect, useMemo, useState } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
@@ -25,11 +26,49 @@ import {
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
-const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' } as const
+const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase' } as const
 
-// Pos · play · tema · usuarios · OB · Godino · Samay · Freq · total · votar
+// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · votar
 const ROW_GRID =
-  'grid items-center gap-x-2 sm:gap-x-3 grid-cols-[40px_40px_minmax(0,1fr)_auto] lg:grid-cols-[48px_44px_minmax(120px,1fr)_52px_44px_52px_52px_48px_56px_auto]'
+  'grid gap-x-2 sm:gap-x-3 grid-cols-[40px_40px_minmax(0,1fr)_auto] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_96px]'
+
+function UsersMark() {
+  return (
+    <svg viewBox="0 0 40 40" className="h-10 w-10 border-2 border-[var(--paper)] bg-[var(--ink)]" aria-hidden="true">
+      <circle cx="15" cy="14" r="5" fill="var(--paper)" />
+      <circle cx="26" cy="15" r="4" fill="var(--yellow)" />
+      <path d="M6 31c1.2-6 5.2-9 9-9s7.8 3 9 9" fill="var(--paper)" />
+      <path d="M20 31c.8-4.4 3.6-7 7-7s6.2 2.6 7 7" fill="var(--yellow)" />
+    </svg>
+  )
+}
+
+function ScoreHead({
+  label,
+  src,
+  round,
+}: {
+  label: string
+  src?: string
+  round?: boolean
+}) {
+  return (
+    <span className="hidden xl:flex flex-col items-center justify-end gap-1.5 py-1">
+      {src ? (
+        <Image
+          src={src}
+          alt=""
+          width={40}
+          height={40}
+          className={`h-10 w-10 border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
+        />
+      ) : (
+        <UsersMark />
+      )}
+      <span className="text-center leading-tight" style={HEAD}>{label}</span>
+    </span>
+  )
+}
 
 const EMPTY: Set<string> = new Set()
 
@@ -142,7 +181,6 @@ export default function ParkineoContestStandings({
     tracks.some((other) => other.id !== track.id && other.votes === track.votes)
 
   const totalPoints = tracks.reduce((sum, track) => sum + liveOf(track).votes, 0)
-  const maxPoints = Math.max(1, ...tracks.map((track) => liveOf(track).votes))
   const allIn = tracks.length > 0 && tracks.length <= cut
 
   const toggleVote = async (id: string) => {
@@ -237,20 +275,23 @@ export default function ParkineoContestStandings({
           </div>
         ) : (
           <div className="mt-8 overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
-            <div className={`${ROW_GRID} bg-[var(--ink)] text-[var(--paper)] px-3 sm:px-4 py-2`} aria-hidden="true">
+            <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] px-3 sm:px-4 py-3`}>
               <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
               <span />
               <span style={HEAD}>{es ? 'Tema · productor' : 'Track · producer'}</span>
-              <span className="hidden lg:block text-right" style={HEAD}>{es ? 'Usu.' : 'Users'}</span>
+              <ScoreHead label={es ? 'Usuarios' : 'Users'} />
               {PARKINEO_JURY_SEATS.map((item) => (
-                <span key={item.seat} className="hidden lg:block text-right" style={HEAD}>
-                  {parkineoJurySeatLabel(item.seat, es, true)}
-                </span>
+                <ScoreHead
+                  key={item.seat}
+                  label={parkineoJurySeatLabel(item.seat, es, true)}
+                  src={item.logo}
+                  round={item.round}
+                />
               ))}
-              <span className="hidden lg:block text-right" style={HEAD}>{es ? 'Total' : 'Total'}</span>
+              <span className="hidden xl:block text-center" style={HEAD}>{es ? 'Total' : 'Total'}</span>
               <span className="text-right" style={HEAD}>
-                <span className="lg:hidden">{es ? 'Pts' : 'Pts'}</span>
-                <span className="hidden lg:inline">{es ? 'Voto' : 'Vote'}</span>
+                <span className="xl:hidden">{es ? 'Pts' : 'Pts'}</span>
+                <span className="hidden xl:inline">{es ? 'Voto' : 'Vote'}</span>
               </span>
             </div>
             <ol className="m-0 p-0 list-none">
@@ -265,7 +306,7 @@ export default function ParkineoContestStandings({
                 return (
                   <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                     <div
-                      className={`${ROW_GRID} px-3 sm:px-4 py-2.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
+                      className={`${ROW_GRID} items-center px-3 sm:px-4 py-2.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
                     >
                       <span
                         className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center border-[3px] border-[var(--ink)] ${
@@ -291,27 +332,19 @@ export default function ParkineoContestStandings({
                         <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '13px' }}>
                           {track.artist_name}
                         </p>
-                        <p className="mt-1 mb-0 lg:hidden" style={{ ...MONO, fontSize: '11px', lineHeight: 1.4 }}>
+                        <p className="mt-1 mb-0 xl:hidden" style={{ ...MONO, fontSize: '11px', lineHeight: 1.4 }}>
                           {es ? 'Usu.' : 'Users'} {live.points_users}
                           {' · '}
                           {PARKINEO_JURY_SEATS.map((item) => `${parkineoJurySeatLabel(item.seat, es, true)} ${live[`points_${item.seat}`]}`).join(' · ')}
                         </p>
                       </div>
-                      <span className="hidden lg:block text-right" style={{ ...DISPLAY, fontSize: '15px' }}>{live.points_users}</span>
+                      <span className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '18px' }}>{live.points_users}</span>
                       {PARKINEO_JURY_SEATS.map((item) => (
-                        <span key={item.seat} className="hidden lg:block text-right" style={{ ...DISPLAY, fontSize: '15px' }}>
+                        <span key={item.seat} className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '18px' }}>
                           {live[`points_${item.seat}`]}
                         </span>
                       ))}
-                      <div className="hidden lg:flex items-center justify-end gap-2">
-                        <span className="w-8 text-right" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
-                        <span className="relative h-3 w-10 border-2 border-[var(--ink)] bg-[var(--paper)]" aria-hidden="true">
-                          <span
-                            className="absolute inset-y-0 left-0 bg-[var(--red)] transition-[width] duration-300"
-                            style={{ width: `${Math.round((live.votes / maxPoints) * 100)}%` }}
-                          />
-                        </span>
-                      </div>
+                      <span className="hidden xl:block text-center" style={{ ...DISPLAY, fontSize: '20px' }}>{live.votes}</span>
                       <div className="justify-self-end">
                         {user && own ? (
                           <span
@@ -333,7 +366,7 @@ export default function ParkineoContestStandings({
                             style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
                           >
                             {on ? '♥' : '♡'}
-                            <span className="lg:hidden"> {live.votes}</span>
+                            <span className="xl:hidden"> {live.votes}</span>
                             <span className="hidden xl:inline">{on ? (es ? ' Votado' : ' Voted') : es ? ' Votar' : ' Vote'}</span>
                           </button>
                         ) : votingOpen ? (
@@ -343,11 +376,11 @@ export default function ParkineoContestStandings({
                             style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
                             aria-label={`${es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`} (${live.votes} ${pointsWord(live.votes, es)})`}
                           >
-                            ♡<span className="lg:hidden"> {live.votes}</span>
+                            ♡<span className="xl:hidden"> {live.votes}</span>
                             <span className="hidden xl:inline">{es ? ' Votar' : ' Vote'}</span>
                           </Link>
                         ) : (
-                          <span className="lg:hidden" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
+                          <span className="xl:hidden" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
                         )}
                       </div>
                     </div>

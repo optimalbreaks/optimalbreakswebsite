@@ -28,10 +28,42 @@ export type ParkineoTrackPublic = {
 export const PARKINEO_JURY_WEIGHT = 5
 
 export const PARKINEO_JURY_SEATS = [
-  { seat: 'optimal', es: 'Optimal Breaks', en: 'Optimal Breaks', shortEs: 'OB', shortEn: 'OB' },
-  { seat: 'godino', es: 'Godino', en: 'Godino', shortEs: 'Godino', shortEn: 'Godino' },
-  { seat: 'samay', es: 'Samay Records', en: 'Samay Records', shortEs: 'Samay', shortEn: 'Samay' },
-  { seat: 'frequency', es: 'Frequency Fusion', en: 'Frequency Fusion', shortEs: 'Freq.', shortEn: 'Freq.' },
+  {
+    seat: 'optimal',
+    es: 'Optimal Breaks',
+    en: 'Optimal Breaks',
+    shortEs: 'Optimal',
+    shortEn: 'Optimal',
+    logo: '/images/favicon_punk_brutalism.png',
+    round: false,
+  },
+  {
+    seat: 'godino',
+    es: 'Godino',
+    en: 'Godino',
+    shortEs: 'Godino',
+    shortEn: 'Godino',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/artists/godino/portrait-square.webp',
+    round: true,
+  },
+  {
+    seat: 'samay',
+    es: 'Samay Records',
+    en: 'Samay Records',
+    shortEs: 'Samay',
+    shortEn: 'Samay',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/samay-records/logo.jpg',
+    round: false,
+  },
+  {
+    seat: 'frequency',
+    es: 'Frequency Fusion',
+    en: 'Frequency Fusion',
+    shortEs: 'Frequency',
+    shortEn: 'Frequency',
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-mark.jpg',
+    round: false,
+  },
 ] as const
 
 export type ParkineoJurySeat = (typeof PARKINEO_JURY_SEATS)[number]['seat']
