@@ -76,7 +76,7 @@ const TOTAL_CELL = 'flex justify-center self-stretch border-l-[3px] -mr-1.5 md:m
 
 function UsersMark() {
   return (
-    <svg viewBox="0 0 40 40" className={`${LOGO_SIZE} border-2 border-[var(--paper)] bg-[var(--ink)]`} aria-hidden="true">
+    <svg viewBox="0 0 40 40" className={`${LOGO_SIZE} rounded-full border-2 border-[var(--paper)] bg-[var(--ink)]`} aria-hidden="true">
       <circle cx="15" cy="14" r="5" fill="var(--paper)" />
       <circle cx="26" cy="15" r="4" fill="var(--yellow)" />
       <path d="M6 31c1.2-6 5.2-9 9-9s7.8 3 9 9" fill="var(--paper)" />
@@ -102,7 +102,7 @@ function ScoreHead({
           alt={label}
           width={40}
           height={40}
-          className={`${LOGO_SIZE} border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
+          className={`${LOGO_SIZE} rounded-full border-2 border-[var(--paper)] object-cover ${round ? 'object-top' : 'bg-[var(--paper)]'}`}
         />
       ) : (
         <UsersMark />
