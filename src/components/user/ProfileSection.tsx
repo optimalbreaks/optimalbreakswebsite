@@ -14,6 +14,7 @@ export default function ProfileSection({ lang }: { lang: string }) {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState({ display_name: '', bio: '', country: '', favorite_genre: '' })
   const [savingFlag, setSavingFlag] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
   const es = lang === 'es'
 
   const startEdit = () => {
@@ -58,8 +59,19 @@ export default function ProfileSection({ lang }: { lang: string }) {
         {!editing ? (
           <div>
             <div className="flex items-center gap-4 mb-4">
-              <div className="w-16 h-16 rounded-full bg-[var(--red)] text-white flex items-center justify-center" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px' }}>
-                {(profile?.display_name || user?.email || '?')[0].toUpperCase()}
+              <div className="w-16 h-16 rounded-full bg-[var(--red)] text-white flex items-center justify-center overflow-hidden shrink-0" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '24px' }}>
+                {profile?.avatar_url && !avatarError ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={profile.avatar_url}
+                    alt={profile.display_name || user?.email || 'Avatar'}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  (profile?.display_name || user?.email || '?')[0].toUpperCase()
+                )}
               </div>
               <div>
                 <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '20px', textTransform: 'uppercase' }}>

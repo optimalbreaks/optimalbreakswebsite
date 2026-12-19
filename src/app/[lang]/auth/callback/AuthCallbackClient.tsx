@@ -24,6 +24,14 @@ function AuthCallbackInner({ lang }: { lang: string }) {
     if (handled.current) return
     handled.current = true
 
+    // Cancelación o error devuelto por el proveedor OAuth (p. ej. usuario cancela Google).
+    const oauthError = searchParams.get('error')
+    if (oauthError) {
+      const code = oauthError === 'access_denied' ? 'cancelled' : 'oauth'
+      router.replace(`/${validLang}/login?auth_error=${code}`)
+      return
+    }
+
     const code = searchParams.get('code')
     const otpFromUrl = parseOtpFromAuthCallbackParams((k) => searchParams.get(k))
 
@@ -38,41 +46,73 @@ function AuthCallbackInner({ lang }: { lang: string }) {
 
     const rawNext = normalizeRelativeNext(searchParams.get('next'))
     const pathOnly = rawNext ? appPathOnly(rawNext) : null
+    const fallbackDest = code ? `/${validLang}/dashboard` : `/${validLang}/login`
     const nextParam =
-      pathOnly && isSafeAppPath(pathOnly) ? pathOnly : `/${validLang}/login`
+      pathOnly && isSafeAppPath(pathOnly) ? pathOnly : fallbackDest
+    const isRecoveryFlow = searchParams.get('type') === 'recovery'
 
     setNote(validLang === 'es' ? 'Confirmando sesión…' : 'Confirming session…')
 
     const supabase = createBrowserSupabase()
+    let finished = false
+    let subscriptionRef: { unsubscribe: () => void } | null = null
 
-    if (code) {
-      void supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
-        if (error) {
-          router.replace(`/${validLang}/login?auth_error=exchange`)
-        }
-      })
+    const finish = (target: string) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timeout)
+      subscriptionRef?.unsubscribe()
+      router.replace(target)
     }
+
+    const timeout = setTimeout(() => {
+      finish(`/${validLang}/login?auth_error=timeout`)
+    }, 10000)
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY' && session) {
-        subscription.unsubscribe()
-        router.replace(resetPasswordUrlWithRecoveryFlag(validLang))
+        finish(resetPasswordUrlWithRecoveryFlag(validLang))
         return
       }
 
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session) {
-        subscription.unsubscribe()
-        router.replace(nextParam)
-        return
+      if (
+        (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') &&
+        session
+      ) {
+        finish(isRecoveryFlow ? resetPasswordUrlWithRecoveryFlag(validLang) : nextParam)
       }
     })
+    subscriptionRef = subscription
 
-    const timeout = setTimeout(() => {
-      subscription.unsubscribe()
-      router.replace(`/${validLang}/login?auth_error=timeout`)
-    }, 10000)
+    // En @supabase/ssr el cliente singleton puede haber intercambiado ya ?code= automáticamente
+    // (detectSessionInUrl). Comprobamos sesión existente antes y después de exchangeCodeForSession
+    // para evitar redirigir a auth_error=exchange cuando el login en realidad ya tuvo éxito.
+    void (async () => {
+      const { data: initial } = await supabase.auth.getSession()
+      if (initial.session) {
+        finish(isRecoveryFlow ? resetPasswordUrlWithRecoveryFlag(validLang) : nextParam)
+        return
+      }
+
+      if (code) {
+        const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+        if (data?.session) {
+          finish(isRecoveryFlow ? resetPasswordUrlWithRecoveryFlag(validLang) : nextParam)
+          return
+        }
+        if (error) {
+          const { data: after } = await supabase.auth.getSession()
+          if (after.session) {
+            finish(isRecoveryFlow ? resetPasswordUrlWithRecoveryFlag(validLang) : nextParam)
+          } else {
+            finish(`/${validLang}/login?auth_error=exchange`)
+          }
+        }
+      }
+    })()
 
     return () => {
+      finished = true
       clearTimeout(timeout)
       subscription.unsubscribe()
     }

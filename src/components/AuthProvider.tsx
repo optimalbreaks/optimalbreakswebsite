@@ -9,7 +9,12 @@ import { usePathname } from 'next/navigation'
 import { createBrowserSupabase } from '@/lib/supabase'
 import type { User, Session } from '@supabase/supabase-js'
 import { i18n } from '@/lib/i18n-config'
-import { OB_PASSWORD_RECOVERY_PENDING_KEY } from '@/lib/auth-callback'
+import {
+  OB_PASSWORD_RECOVERY_PENDING_KEY,
+  appPathOnly,
+  isSafeAppPath,
+  normalizeRelativeNext,
+} from '@/lib/auth-callback'
 
 interface AuthContextType {
   user: User | null
@@ -21,7 +26,7 @@ interface AuthContextType {
   isCatalogEditor: boolean
   /** Tiene al menos una ficha con `artists.claimed_by` = su usuario. Solo el booleano. */
   isClaimedArtist: boolean
-  signInWithGoogle: () => Promise<void>
+  signInWithGoogle: (nextPath?: string | null) => Promise<{ error: string | null }>
   signInWithEmail: (email: string, password: string) => Promise<{ error: string | null }>
   signUpWithEmail: (email: string, password: string, name: string) => Promise<{ error: string | null }>
   resetPasswordForEmail: (email: string) => Promise<{ error: string | null }>
@@ -37,7 +42,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isCatalogEditor: false,
   isClaimedArtist: false,
-  signInWithGoogle: async () => {},
+  signInWithGoogle: async () => ({ error: null }),
   signInWithEmail: async () => ({ error: null }),
   signUpWithEmail: async () => ({ error: null }),
   resetPasswordForEmail: async () => ({ error: null }),
@@ -124,14 +129,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void supabase.auth.signOut()
   }, [pathname, supabase.auth])
 
-  const signInWithGoogle = useCallback(async () => {
-    await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/${lang}/auth/callback?next=${encodeURIComponent(`/${lang}/dashboard`)}`,
-      },
-    })
-  }, [supabase.auth, lang])
+  const signInWithGoogle = useCallback(
+    async (nextPath?: string | null) => {
+      const normalized = normalizeRelativeNext(nextPath ?? null)
+      const candidate = normalized ? appPathOnly(normalized) : null
+      const dest = candidate && isSafeAppPath(candidate) ? candidate : `/${lang}/dashboard`
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/${lang}/auth/callback?next=${encodeURIComponent(dest)}`,
+        },
+      })
+      return { error: error?.message || null }
+    },
+    [supabase.auth, lang]
+  )
 
   const signInWithEmail = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })

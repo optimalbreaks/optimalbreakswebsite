@@ -16,10 +16,11 @@ export default async function LoginPage({
   searchParams,
 }: {
   params: Promise<{ lang: Locale }>
-  searchParams: Promise<{ next?: string | string[] }>
+  searchParams: Promise<{ next?: string | string[]; auth_error?: string | string[] }>
 }) {
   const { lang } = await params
-  const { next } = await searchParams
+  const { next, auth_error } = await searchParams
   const raw = Array.isArray(next) ? next[0] : next
-  return <LoginForm lang={lang} nextPath={raw ?? null} />
+  const rawError = Array.isArray(auth_error) ? auth_error[0] : auth_error
+  return <LoginForm lang={lang} nextPath={raw ?? null} authError={rawError ?? null} />
 }

@@ -4,30 +4,85 @@
 
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { isSafeAppPath, normalizeRelativeNext, appPathOnly } from '@/lib/auth-callback'
 
-export default function LoginForm({ lang, nextPath = null }: { lang: string; nextPath?: string | null }) {
-  const { signInWithEmail, signUpWithEmail, resetPasswordForEmail, user, loading } = useAuth()
+function authErrorMessage(code: string | null | undefined, es: boolean): string {
+  if (!code) return ''
+  switch (code) {
+    case 'cancelled':
+      return es
+        ? 'Has cancelado el acceso con Google.'
+        : 'Google sign-in was cancelled.'
+    case 'exchange':
+      return es
+        ? 'No se pudo completar el inicio de sesión con Google. Inténtalo de nuevo.'
+        : 'Could not complete Google sign-in. Please try again.'
+    case 'timeout':
+      return es
+        ? 'La verificación tardó demasiado. Inténtalo de nuevo.'
+        : 'Sign-in verification timed out. Please try again.'
+    default:
+      return es
+        ? 'Error al iniciar sesión con Google. Inténtalo de nuevo.'
+        : 'Google sign-in failed. Please try again.'
+  }
+}
+
+export default function LoginForm({
+  lang,
+  nextPath = null,
+  authError = null,
+}: {
+  lang: string
+  nextPath?: string | null
+  authError?: string | null
+}) {
+  const { signInWithGoogle, signInWithEmail, signUpWithEmail, resetPasswordForEmail, user, loading } = useAuth()
   const router = useRouter()
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [name, setName] = useState('')
   const [isArtist, setIsArtist] = useState(false)
-  const [error, setError] = useState('')
+  const es = lang === 'es'
+  const [error, setError] = useState(() => authErrorMessage(authError, es))
   const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const es = lang === 'es'
+  const [googleLoading, setGoogleLoading] = useState(false)
   const afterLogin = safeNext(lang, nextPath)
 
   // Redirect if already logged in
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(afterLogin)
+    }
+  }, [loading, user, router, afterLogin])
+
   if (!loading && user) {
-    router.push(afterLogin)
     return null
+  }
+
+  const handleGoogleSignIn = async () => {
+    setError('')
+    setSuccess('')
+    setGoogleLoading(true)
+    if (mode === 'signup') {
+      try {
+        if (isArtist) localStorage.setItem('ob_artist_intent', '1')
+        else localStorage.removeItem('ob_artist_intent')
+      } catch {
+        /* localStorage no disponible */
+      }
+    }
+    const { error: err } = await signInWithGoogle(afterLogin)
+    if (err) {
+      setError(err)
+      setGoogleLoading(false)
+    }
   }
 
   const handleSubmit = async () => {
@@ -88,7 +143,41 @@ export default function LoginForm({ lang, nextPath = null }: { lang: string; nex
           </h1>
         </div>
 
-        {/* Google OAuth: oculto de momento; signInWithGoogle sigue en AuthProvider para reactivar */}
+        {/* Google OAuth */}
+        {mode !== 'forgot' && (
+          <div className="mb-5">
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={submitting || googleLoading}
+              className="w-full py-3 px-4 bg-[var(--paper)] text-[var(--ink)] border-[3px] border-[var(--ink)] hover:bg-[var(--yellow)] transition-colors flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50"
+              style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '13px', letterSpacing: '1.5px', textTransform: 'uppercase' }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+                <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.55-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z" />
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
+                <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z" />
+                <path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.96 6.72-4.96z" />
+              </svg>
+              <span>
+                {googleLoading
+                  ? (es ? 'CONECTANDO...' : 'CONNECTING...')
+                  : (es ? 'CONTINUAR CON GOOGLE' : 'CONTINUE WITH GOOGLE')}
+              </span>
+            </button>
+
+            <div className="flex items-center gap-3 my-5">
+              <div className="flex-1 border-t-2 border-[var(--ink)]/20" />
+              <span
+                className="uppercase tracking-widest"
+                style={{ fontFamily: "'Courier Prime', monospace", fontSize: '11px', color: 'var(--dim)' }}
+              >
+                {es ? 'O CON EMAIL' : 'OR WITH EMAIL'}
+              </span>
+              <div className="flex-1 border-t-2 border-[var(--ink)]/20" />
+            </div>
+          </div>
+        )}
 
         {/* Email form */}
         <div className="space-y-3">
@@ -157,7 +246,7 @@ export default function LoginForm({ lang, nextPath = null }: { lang: string; nex
 
           <button
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || googleLoading}
             className="w-full py-3 bg-[var(--red)] text-white border-[3px] border-[var(--red)] hover:bg-[var(--ink)] hover:border-[var(--ink)] transition-all disabled:opacity-50"
             style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '14px', letterSpacing: '2px', textTransform: 'uppercase' }}
           >
