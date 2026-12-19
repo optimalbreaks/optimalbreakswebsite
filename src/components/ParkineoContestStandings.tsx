@@ -7,7 +7,7 @@
 // sin reordenar la tabla.
 // ============================================
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
@@ -30,7 +30,7 @@ const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
 const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase' } as const
 
-// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · estrellas
+// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · puntuación
 const ROW_GRID =
   'grid gap-x-1 sm:gap-x-2 xl:gap-x-3 grid-cols-[32px_32px_minmax(108px,1fr)_40px_40px_40px_40px_40px_48px_128px] sm:grid-cols-[40px_40px_minmax(140px,1fr)_56px_56px_56px_56px_56px_56px_156px] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_176px]'
 
@@ -83,7 +83,8 @@ function ScoreHead({
   )
 }
 
-function StarGlyph({ fill }: { fill: number }) {
+/** `soft` = nota que señala el ratón y aún no está guardada: rojo aclarado. */
+function StarGlyph({ fill, soft }: { fill: number; soft?: boolean }) {
   const clipId = `star-${useId().replace(/:/g, '')}`
   return (
     <svg
@@ -98,7 +99,7 @@ function StarGlyph({ fill }: { fill: number }) {
           <clipPath id={clipId}>
             <rect x="0" y="0" width={fill >= 1 ? 24 : 12} height="24" />
           </clipPath>
-          <path d={STAR_PATH} fill="var(--yellow)" clipPath={`url(#${clipId})`} />
+          <path d={STAR_PATH} fill="var(--red)" fillOpacity={soft ? 0.45 : 1} clipPath={`url(#${clipId})`} />
           <path d={STAR_PATH} fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinejoin="miter" />
         </>
       ) : null}
@@ -106,54 +107,101 @@ function StarGlyph({ fill }: { fill: number }) {
   )
 }
 
+/**
+ * Cinco estrellas de media en media. Al pasar el ratón se colorean hasta donde está
+ * (y se apagan al volver hacia la izquierda); la nota solo se guarda con el clic.
+ * La nota guardada va en rojo lleno y la que señala el ratón, aclarada: así no se
+ * confunden. Debajo, el número de la guardada (o el de la que se daría al pulsar).
+ * `preview` pinta las estrellas sin botones: quien no tiene sesión las ve moverse
+ * y el clic lo recoge el enlace que las envuelve.
+ */
 function StarRating({
   value,
   disabled,
+  preview,
   label,
+  es,
   onPick,
 }: {
   value: number
   disabled?: boolean
+  preview?: boolean
   label: string
-  onPick: (rating: number) => void
+  es: boolean
+  onPick?: (rating: number) => void
 }) {
   const [hover, setHover] = useState(0)
+  const pending = hover > 0 && hover !== value
   const shown = hover || value
+  const pick = (rating: number) => {
+    setHover(0)
+    onPick?.(value === rating ? 0 : rating)
+  }
+  const caption = preview
+    ? (es ? 'Entra para votar' : 'Sign in to vote')
+    : pending
+      ? `${es ? 'Pulsa' : 'Click'}: ${formatParkineoPoints(hover)}`
+      : value > 0
+        ? `${es ? 'Tu nota' : 'Your rating'}: ${formatParkineoPoints(value)}`
+        : disabled
+          ? ''
+          : (es ? 'Sin nota' : 'Not rated')
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex items-center justify-center"
-      onMouseLeave={() => setHover(0)}
-    >
-      {[1, 2, 3, 4, 5].map((star) => {
-        const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0
-        return (
-          <span key={star} className="relative inline-flex h-9 w-[22px] sm:h-10 sm:w-7 xl:w-8 items-center justify-center">
-            <StarGlyph fill={fill} />
-            <button
-              type="button"
-              role="radio"
-              aria-checked={value === star - 0.5}
-              aria-label={`${star - 0.5}`}
-              disabled={disabled}
-              onMouseEnter={() => setHover(star - 0.5)}
-              onClick={() => onPick(value === star - 0.5 ? 0 : star - 0.5)}
-              className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
-            />
-            <button
-              type="button"
-              role="radio"
-              aria-checked={value === star}
-              aria-label={`${star}`}
-              disabled={disabled}
-              onMouseEnter={() => setHover(star)}
-              onClick={() => onPick(value === star ? 0 : star)}
-              className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
-            />
-          </span>
-        )
-      })}
+    <div className="relative inline-flex flex-col items-center">
+      <div
+        role={preview ? 'img' : 'radiogroup'}
+        aria-label={label}
+        className="inline-flex items-center justify-center"
+        onPointerMove={(event) => {
+          if (event.pointerType !== 'mouse' || (disabled && !preview)) return
+          const box = event.currentTarget.getBoundingClientRect()
+          if (box.width <= 0) return
+          const halves = Math.ceil(((event.clientX - box.left) / box.width) * 10)
+          const next = Math.min(5, Math.max(0.5, halves / 2))
+          setHover((prev) => (prev === next ? prev : next))
+        }}
+        onPointerLeave={() => setHover(0)}
+      >
+        {[1, 2, 3, 4, 5].map((star) => {
+          const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0
+          return (
+            <span key={star} className="relative inline-flex h-9 w-[22px] sm:h-10 sm:w-7 xl:w-8 items-center justify-center">
+              <StarGlyph fill={fill} soft={pending} />
+              {preview ? null : (
+                <>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={value === star - 0.5}
+                    aria-label={`${star - 0.5}`}
+                    disabled={disabled}
+                    onClick={() => pick(star - 0.5)}
+                    className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+                  />
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={value === star}
+                    aria-label={`${star}`}
+                    disabled={disabled}
+                    onClick={() => pick(star)}
+                    className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+                  />
+                </>
+              )}
+            </span>
+          )
+        })}
+      </div>
+      {caption ? (
+        <span
+          aria-hidden={preview ? undefined : true}
+          className={`pointer-events-none absolute left-1/2 top-full -mt-1 -translate-x-1/2 whitespace-nowrap ${pending ? 'text-[var(--red)]' : 'text-[var(--ink)]'}`}
+          style={{ ...MONO, fontSize: '10px', fontWeight: 700, lineHeight: 1, letterSpacing: '0.3px' }}
+        >
+          {caption}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -218,8 +266,11 @@ export default function ParkineoContestStandings({
   const [owner, setOwner] = useState<string | null>(null)
   const [initialRaw, setInitial] = useState<Record<string, number>>(EMPTY_RATINGS)
   const [markedRaw, setMarked] = useState<Record<string, number>>(EMPTY_RATINGS)
-  const [busyId, setBusyId] = useState<string | null>(null)
   const [voteError, setVoteError] = useState<string | null>(null)
+  // Nota confirmada por el servidor, nota que quiere el último clic y guardado en curso, por tema.
+  const savedRef = useRef<Record<string, number>>({})
+  const wantedRef = useRef<Record<string, number>>({})
+  const savingRef = useRef<Record<string, boolean>>({})
   const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY_IDS)
   const [voteSeat, setVoteSeat] = useState<ParkineoJurySeat | null>(null)
   const userId = user?.id ?? null
@@ -236,6 +287,8 @@ export default function ParkineoContestStandings({
       .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null }) => {
         if (cancelled) return
         const ratings = json.ratings || {}
+        savedRef.current = { ...ratings }
+        wantedRef.current = { ...ratings }
         setOwner(userId)
         setInitial(ratings)
         setMarked({ ...ratings })
@@ -244,6 +297,8 @@ export default function ParkineoContestStandings({
       })
       .catch(() => {
         if (cancelled) return
+        savedRef.current = {}
+        wantedRef.current = {}
         setOwner(userId)
         setInitial(EMPTY_RATINGS)
         setMarked(EMPTY_RATINGS)
@@ -278,39 +333,47 @@ export default function ParkineoContestStandings({
   const totalPoints = tracks.reduce((sum, track) => sum + liveOf(track).votes, 0)
   const allIn = tracks.length > 0 && tracks.length <= cut
 
-  const rateTrack = async (id: string, rating: number) => {
-    if (!user || !mine || busyId || ownIds.has(id) || !votingOpen) return
-    const previous = marked[id] || 0
-    setBusyId(id)
-    setVoteError(null)
+  const showRating = (id: string, rating: number) =>
     setMarked((prev) => {
       const next = { ...prev }
       if (rating > 0) next[id] = rating
       else delete next[id]
       return next
     })
+
+  // Un clic nunca se pierde: si llega mientras se guarda el anterior, queda como la
+  // nota deseada y se manda al terminar. Gana siempre el último clic.
+  const rateTrack = async (id: string, rating: number) => {
+    if (!user || !mine || ownIds.has(id) || !votingOpen) return
+    setVoteError(null)
+    wantedRef.current[id] = rating
+    showRating(id, rating)
+    if (savingRef.current[id]) return
+    savingRef.current[id] = true
     try {
-      const res = await fetch('/api/parkineo/tracks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'vote', id, rating }),
-      })
-      const json = await res.json().catch(() => ({} as { code?: string }))
-      if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
+      for (;;) {
+        const next = wantedRef.current[id] || 0
+        if (next === (savedRef.current[id] || 0)) break
+        const res = await fetch('/api/parkineo/tracks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'vote', id, rating: next }),
+        })
+        const json = await res.json().catch(() => ({} as { code?: string }))
+        if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
+        savedRef.current[id] = next
+      }
     } catch (err) {
-      setMarked((prev) => {
-        const next = { ...prev }
-        if (previous > 0) next[id] = previous
-        else delete next[id]
-        return next
-      })
+      const back = savedRef.current[id] || 0
+      wantedRef.current[id] = back
+      showRating(id, back)
       setVoteError(
         err instanceof Error && err.message === 'self_vote'
           ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
           : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
       )
     } finally {
-      setBusyId(null)
+      savingRef.current[id] = false
     }
   }
 
@@ -385,7 +448,7 @@ export default function ParkineoContestStandings({
                   />
                 ))}
                 <span className="flex items-end justify-center self-stretch px-1 text-center" style={{ ...HEAD, ...TOTAL_SHADE_HEAD }}>{es ? 'Total' : 'Total'}</span>
-                <span className="text-center" style={HEAD}>{es ? 'Estrellas' : 'Stars'}</span>
+                <span className="text-center" style={HEAD}>{es ? 'Puntuación' : 'Rating'}</span>
               </div>
               <ol className="m-0 p-0 list-none">
                 {tracks.map((track, index) => {
@@ -399,7 +462,7 @@ export default function ParkineoContestStandings({
                   return (
                     <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                       <div
-                        className={`${ROW_GRID} items-center px-2 sm:px-4 py-2.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
+                        className={`${ROW_GRID} items-center px-2 sm:px-4 py-3.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${leader ? 'bg-[var(--yellow)]' : ''}`}
                       >
                         <span
                           className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center border-[3px] border-[var(--ink)] ${
@@ -446,24 +509,23 @@ export default function ParkineoContestStandings({
                           ) : user ? (
                             <StarRating
                               value={rating}
-                              disabled={!votingOpen || busyId === track.id || !mine}
-                              label={es ? `Estrellas para ${track.title}` : `Stars for ${track.title}`}
+                              disabled={!votingOpen || !mine}
+                              es={es}
+                              label={es ? `Puntuación para ${track.title}` : `Rating for ${track.title}`}
                               onPick={(next) => void rateTrack(track.id, next)}
                             />
                           ) : votingOpen ? (
                             <Link
                               href={loginHref}
-                              className="inline-flex no-underline pointer-events-auto"
-                              aria-label={es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`}
+                              className="inline-flex no-underline"
+                              title={es ? 'Entra para puntuar' : 'Sign in to rate'}
                             >
-                              <span className="pointer-events-none">
-                                <StarRating
-                                  value={0}
-                                  disabled
-                                  label={es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`}
-                                  onPick={() => undefined}
-                                />
-                              </span>
+                              <StarRating
+                                value={0}
+                                preview
+                                es={es}
+                                label={es ? `Entra para puntuar ${track.title}` : `Sign in to rate ${track.title}`}
+                              />
                             </Link>
                           ) : (
                             <span style={{ ...DISPLAY, fontSize: '16px' }}>{formatParkineoPoints(live.votes)}</span>
