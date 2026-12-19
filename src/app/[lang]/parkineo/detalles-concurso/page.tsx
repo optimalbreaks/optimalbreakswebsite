@@ -99,7 +99,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Votación y corte',
           rules: [
-            'Vota el público con su cuenta: un voto por tema y cuenta. La clasificación muestra el orden y los votos.',
+            'Vota el público con su cuenta: un voto por tema y cuenta. Nadie vota su propio tema. La clasificación muestra el orden y los votos.',
             'En el corte opinan el público, los sellos y Optimal Breaks. Si hay empate, decide el voto del público.',
             'Fases 20 → 10 → 5 → 2. Quien pasa el corte manda un tema nuevo para la fase siguiente.',
           ],
@@ -144,7 +144,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Voting and the cut',
           rules: [
-            'The public votes with their account: one vote per track and account. The standings show order and votes.',
+            'The public votes with their account: one vote per track and account. Nobody votes for their own track. The standings show order and votes.',
             'The public, the labels and Optimal Breaks all have a say in the cut. If there is a tie, the public vote decides.',
             'Phases 20 → 10 → 5 → 2. Whoever makes the cut sends a new track for the next phase.',
           ],

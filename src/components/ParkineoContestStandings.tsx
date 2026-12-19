@@ -55,6 +55,7 @@ export default function ParkineoContestStandings({
   const [markedRaw, setMarked] = useState<Set<string>>(EMPTY)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [voteError, setVoteError] = useState<string | null>(null)
+  const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY)
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
   const initial = mine ? initialRaw : EMPTY
@@ -65,18 +66,20 @@ export default function ParkineoContestStandings({
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { votes?: string[] }) => {
+      .then((json: { votes?: string[]; data?: { id: string }[] }) => {
         if (cancelled) return
         const set = new Set(json.votes || [])
         setOwner(userId)
         setInitial(set)
         setMarked(new Set(set))
+        setOwnIds(new Set((json.data || []).map((row) => row.id)))
       })
       .catch(() => {
         if (cancelled) return
         setOwner(userId)
         setInitial(EMPTY)
         setMarked(EMPTY)
+        setOwnIds(EMPTY)
       })
     return () => {
       cancelled = true
@@ -109,7 +112,7 @@ export default function ParkineoContestStandings({
   const allIn = tracks.length > 0 && tracks.length <= cut
 
   const toggleVote = async (id: string) => {
-    if (!user || !mine || busyId) return
+    if (!user || !mine || busyId || ownIds.has(id)) return
     const was = marked.has(id)
     setBusyId(id)
     setVoteError(null)
@@ -125,15 +128,20 @@ export default function ParkineoContestStandings({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'vote', id }),
       })
-      if (!res.ok) throw new Error(String(res.status))
-    } catch {
+      const json = await res.json().catch(() => ({} as { code?: string }))
+      if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
+    } catch (err) {
       setMarked((prev) => {
         const next = new Set(prev)
         if (was) next.add(id)
         else next.delete(id)
         return next
       })
-      setVoteError(es ? 'No se ha podido guardar el voto. Prueba otra vez.' : 'The vote could not be saved. Try again.')
+      setVoteError(
+        err instanceof Error && err.message === 'self_vote'
+          ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
+          : (es ? 'No se ha podido guardar el voto. Prueba otra vez.' : 'The vote could not be saved. Try again.'),
+      )
     } finally {
       setBusyId(null)
     }
@@ -158,8 +166,8 @@ export default function ParkineoContestStandings({
             <p className="mt-3 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
               {votingOpen
                 ? es
-                  ? `Escucha, vota con tu cuenta y mira quién va delante. Al cerrar la fase pasan los ${cut} primeros.`
-                  : `Listen, vote with your account and see who is ahead. When the phase closes, the top ${cut} go through.`
+                  ? `Escucha, vota con tu cuenta y mira quién va delante. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
+                  : `Listen, vote with your account and see who is ahead. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
                 : es
                   ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                   : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -213,6 +221,7 @@ export default function ParkineoContestStandings({
                 const leader = pos === 1 && liveVotes(track) > 0
                 const votes = liveVotes(track)
                 const on = marked.has(track.id)
+                const own = ownIds.has(track.id)
                 const showCutLine = index === cut - 1 && tracks.length > cut
                 return (
                   <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
@@ -257,7 +266,14 @@ export default function ParkineoContestStandings({
                         </span>
                       </div>
                       <div className="justify-self-end">
-                        {user ? (
+                        {user && own ? (
+                          <span
+                            className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-3 py-2 whitespace-nowrap"
+                            style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
+                          >
+                            {es ? 'Tu tema' : 'Your track'}
+                          </span>
+                        ) : user ? (
                           <button
                             type="button"
                             onClick={() => void toggleVote(track.id)}

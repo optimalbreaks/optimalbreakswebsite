@@ -238,7 +238,7 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
   const svc = createServiceSupabase()
   const { data: track } = await svc
     .from('parkineo_tracks')
-    .select('id, contest_phase')
+    .select('id, contest_phase, user_id')
     .eq('id', id)
     .eq('status', 'published')
     .maybeSingle()
@@ -253,6 +253,9 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     .eq('user_id', userId)
     .eq('track_id', id)
     .maybeSingle()
+  if (!existing && track.user_id === userId) {
+    return NextResponse.json({ error: 'No puedes votar tu propio tema', code: 'self_vote' }, { status: 403 })
+  }
   if (existing) {
     const { error } = await svc.from('parkineo_track_votes').delete().eq('id', existing.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

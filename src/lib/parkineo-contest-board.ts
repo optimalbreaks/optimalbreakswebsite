@@ -87,18 +87,31 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
   const counts: Record<string, number> = {}
   try {
     const svc = createServiceSupabase()
-    const votes = await fetchAllPagesByCursor<{ id: string; track_id: string }>((after, limit) => {
+    const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
       let q = svc
         .from('parkineo_track_votes')
-        .select('id, track_id')
+        .select('id, track_id, user_id')
         .order('id', { ascending: true })
         .limit(limit)
       if (after) q = q.gt('id', after)
       return q
     })
+    const owners = await fetchAllPagesByCursor<{ id: string; user_id: string }>((after, limit) => {
+      let q = svc
+        .from('parkineo_tracks')
+        .select('id, user_id')
+        .eq('status', 'published')
+        .eq('contest_phase', state.phase)
+        .order('id', { ascending: true })
+        .limit(limit)
+      if (after) q = q.gt('id', after)
+      return q
+    })
+    const ownerByTrack = Object.fromEntries(owners.map((row) => [row.id, row.user_id]))
     const ids = new Set(tracks.map((track) => track.id))
     for (const vote of votes) {
       if (!ids.has(vote.track_id)) continue
+      if (ownerByTrack[vote.track_id] === vote.user_id) continue
       counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
     }
   } catch {

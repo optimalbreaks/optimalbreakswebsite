@@ -26,13 +26,17 @@ export async function GET(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   const rows = (data || []) as ParkineoTrack[]
-  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string }>((after, limit) => {
-    let q = svc.from('parkineo_track_votes').select('id, track_id').order('id', { ascending: true }).limit(limit)
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id').order('id', { ascending: true }).limit(limit)
     if (after) q = q.gt('id', after)
     return q
   })
+  const ownerByTrack = Object.fromEntries(rows.map((row) => [row.id, row.user_id]))
   const counts: Record<string, number> = {}
-  for (const vote of votes) counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+  for (const vote of votes) {
+    if (ownerByTrack[vote.track_id] === vote.user_id) continue
+    counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+  }
 
   const ids = Array.from(new Set(rows.map((r) => r.user_id)))
   const names: Record<string, { display_name: string | null; username: string | null; email: string | null }> = {}
@@ -220,13 +224,17 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     .eq('contest_phase', state.phase)
   if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
 
-  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string }>((after, limit) => {
-    let q = svc.from('parkineo_track_votes').select('id, track_id').order('id', { ascending: true }).limit(limit)
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
+    let q = svc.from('parkineo_track_votes').select('id, track_id, user_id').order('id', { ascending: true }).limit(limit)
     if (after) q = q.gt('id', after)
     return q
   })
+  const ownerByTrack = Object.fromEntries((published || []).map((row) => [row.id, row.user_id]))
   const counts: Record<string, number> = {}
-  for (const vote of votes) counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+  for (const vote of votes) {
+    if (ownerByTrack[vote.track_id] === vote.user_id) continue
+    counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
+  }
 
   const cut = parkineoContestPhaseMeta(state.phase).cut
   const ranked = [...(published || [])].sort((a, b) => {
