@@ -148,3 +148,22 @@ export function hasEnglishVariant(key: SectionOgKey): boolean {
 export function sectionOgImageAlt(key: SectionOgKey, lang: Locale): string {
   return lang === 'es' ? ALTS[key].es : ALTS[key].en
 }
+
+/**
+ * Concurso de productores amateurs (Parkineo): tarjeta 1200×630 por idioma.
+ * Generación: `npm run og:concurso` (scripts/generar-og-concurso.mjs).
+ * La usan /parkineo/concurso y /parkineo/detalles-concurso.
+ */
+export function parkineoContestOgImage(lang: Locale) {
+  const file = lang === 'en' ? 'parkineo-concurso-en.png' : 'parkineo-concurso.png'
+  return {
+    url: `https://www.optimalbreaks.com${SECTION_OG_BASE}/${file}`,
+    width: 1200,
+    height: 630,
+    type: 'image/png',
+    alt:
+      lang === 'es'
+        ? 'Optimal Breaks — Concurso de productores amateurs: clasificación, fases 20-10-5-2 y dos ganadores en Samay Records y Frequency Fusion'
+        : 'Optimal Breaks — Amateur producers contest: standings, phases 20-10-5-2 and two winners on Samay Records and Frequency Fusion',
+  }
+}

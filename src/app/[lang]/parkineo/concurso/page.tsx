@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import type { Locale } from '@/lib/i18n-config'
 import { staticPageMetadata } from '@/lib/seo'
+import { parkineoContestOgImage } from '@/lib/og-section-images'
 import ParkineoContestStandings from '@/components/ParkineoContestStandings'
 import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import { loadParkineoContestBoard } from '@/lib/parkineo-contest-board'
@@ -17,12 +18,17 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
   const { lang } = await params
   const base = await staticPageMetadata(lang, '/parkineo/concurso', 'parkineo')
   const es = lang === 'es'
+  const title = es ? 'Concurso de productores amateurs · Clasificación' : 'Amateur producers contest · Standings'
+  const description = es
+    ? 'Clasificación en directo del concurso de productores amateurs de Optimal Breaks. Escucha los temas, vota con tu cuenta y mira quién pasa el corte.'
+    : 'Live standings of the Optimal Breaks amateur producers contest. Listen to the tracks, vote with your account and see who makes the cut.'
+  const image = parkineoContestOgImage(lang)
   return {
     ...base,
-    title: es ? 'Concurso de productores amateurs · Clasificación' : 'Amateur producers contest · Standings',
-    description: es
-      ? 'Clasificación en directo del concurso de productores amateurs de Optimal Breaks. Escucha los temas, vota con tu cuenta y mira quién pasa el corte.'
-      : 'Live standings of the Optimal Breaks amateur producers contest. Listen to the tracks, vote with your account and see who makes the cut.',
+    title,
+    description,
+    openGraph: { ...(base.openGraph ?? {}), title, description, images: [image] },
+    twitter: { ...(base.twitter ?? {}), card: 'summary_large_image', title, description, images: [image.url] },
   }
 }
 

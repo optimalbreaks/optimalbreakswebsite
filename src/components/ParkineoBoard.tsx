@@ -145,7 +145,7 @@ export default function ParkineoBoard({
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-start">
           <div>
             <h2 className="m-0 text-[var(--yellow)]" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 1, letterSpacing: '-1px' }}>
-              {es ? 'Cómo se manda' : 'How to send it'}
+              {es ? 'Sesiones: cómo se manda' : 'Sessions: how to send one'}
             </h2>
             <ol className="mt-8 mb-0 p-0 list-none grid gap-4">
               {steps.map((s) => (
