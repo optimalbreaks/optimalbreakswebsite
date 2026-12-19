@@ -29,9 +29,34 @@ const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
 const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '0.6px', textTransform: 'uppercase' } as const
 
-// Pos · play · tema · usuarios · Optimal · Godino · Samay · Frequency · total · puntuación
+const HEAD_FACE = { ...MONO, fontWeight: 700, textTransform: 'uppercase' } as const
+
+// Desde 768 px, una fila: pos · play · tema · usuarios · Optimal · Godino · Samay ·
+// Frequency · total · puntuación. Por debajo la tabla cabe entera en un móvil de 360 px
+// sin desplazarse: la fila tiene dos líneas. Arriba, pos · tema · las cinco notas · total;
+// debajo, el play (bajo la posición) y las estrellas (bajo las notas). El tema y el total
+// ocupan las dos líneas. Las celdas se colocan a mano en móvil (`CELL`) y vuelven al
+// orden natural en `md`.
 const ROW_GRID =
-  'grid gap-x-1 sm:gap-x-2 xl:gap-x-3 grid-cols-[32px_32px_minmax(108px,1fr)_40px_40px_40px_40px_40px_48px_128px] sm:grid-cols-[40px_40px_minmax(140px,1fr)_56px_56px_56px_56px_56px_56px_156px] xl:grid-cols-[52px_48px_minmax(160px,1fr)_84px_84px_84px_84px_84px_72px_176px]'
+  'grid gap-x-1 gap-y-2 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_26px_26px_26px_26px_26px_42px] md:grid-cols-[36px_36px_minmax(0,1fr)_44px_44px_44px_44px_44px_56px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_56px_56px_56px_56px_56px_64px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_84px_84px_84px_84px_84px_72px_176px]'
+
+const CELL = {
+  pos: 'col-start-1 row-start-1 md:col-auto md:row-auto',
+  play: 'col-start-1 row-start-2 md:col-auto md:row-auto',
+  title: 'col-start-2 row-start-1 row-span-2 md:col-auto md:row-auto',
+  users: 'col-start-3 row-start-1 md:col-auto md:row-auto',
+  jury: [
+    'col-start-4 row-start-1 md:col-auto md:row-auto',
+    'col-start-5 row-start-1 md:col-auto md:row-auto',
+    'col-start-6 row-start-1 md:col-auto md:row-auto',
+    'col-start-7 row-start-1 md:col-auto md:row-auto',
+  ],
+  total: 'col-start-8 row-start-1 row-span-2 md:col-auto md:row-auto',
+  stars: 'col-start-3 col-span-5 row-start-2 md:col-auto md:row-auto',
+} as const
+
+const SCORE_CELL = 'flex items-center justify-center text-center text-[12px] md:text-[16px] lg:text-[18px]'
+const LOGO_SIZE = 'h-6 w-6 md:h-8 md:w-8 xl:h-10 xl:w-10'
 
 const STAR_PATH =
   'M12 1.6 14.7 8.4 22.2 9.1 16.5 14.1 18.2 21.4 12 17.6 5.8 21.4 7.5 14.1 1.8 9.1 9.3 8.4 Z'
@@ -47,7 +72,7 @@ const TOTAL_CELL = 'flex justify-center self-stretch border-x-[3px] text-center'
 
 function UsersMark() {
   return (
-    <svg viewBox="0 0 40 40" className="h-7 w-7 sm:h-8 sm:w-8 xl:h-10 xl:w-10 border-2 border-[var(--paper)] bg-[var(--ink)]" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className={`${LOGO_SIZE} border-2 border-[var(--paper)] bg-[var(--ink)]`} aria-hidden="true">
       <circle cx="15" cy="14" r="5" fill="var(--paper)" />
       <circle cx="26" cy="15" r="4" fill="var(--yellow)" />
       <path d="M6 31c1.2-6 5.2-9 9-9s7.8 3 9 9" fill="var(--paper)" />
@@ -66,19 +91,19 @@ function ScoreHead({
   round?: boolean
 }) {
   return (
-    <span className="flex flex-col items-center justify-end gap-1 py-1">
+    <span className="flex flex-col items-center justify-end gap-1 py-1" title={label}>
       {src ? (
         <Image
           src={src}
-          alt=""
+          alt={label}
           width={40}
           height={40}
-          className={`h-7 w-7 sm:h-8 sm:w-8 xl:h-10 xl:w-10 border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
+          className={`${LOGO_SIZE} border-2 border-[var(--paper)] object-cover ${round ? 'rounded-full object-top' : 'bg-[var(--paper)]'}`}
         />
       ) : (
         <UsersMark />
       )}
-      <span className="text-center leading-tight" style={HEAD}>{label}</span>
+      <span className="hidden lg:block text-center leading-tight text-[9px] xl:text-[10px] tracking-[0.3px] xl:tracking-[0.6px]" style={HEAD_FACE}>{label}</span>
     </span>
   )
 }
@@ -89,7 +114,7 @@ function StarGlyph({ fill, soft }: { fill: number; soft?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-[22px] w-[22px] sm:h-7 sm:w-7 xl:h-8 xl:w-8"
+      className="h-7 w-7 xl:h-8 xl:w-8"
       aria-hidden="true"
       style={{ filter: 'drop-shadow(2px 2px 0 var(--ink))' }}
     >
@@ -165,7 +190,7 @@ function StarRating({
         {[1, 2, 3, 4, 5].map((star) => {
           const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0
           return (
-            <span key={star} className="relative inline-flex h-[22px] w-[22px] sm:h-7 sm:w-7 xl:h-8 xl:w-8 items-center justify-center">
+            <span key={star} className="relative inline-flex h-7 w-7 xl:h-8 xl:w-8 items-center justify-center">
               <StarGlyph fill={fill} soft={pending} />
               {preview ? null : (
                 <>
@@ -196,7 +221,7 @@ function StarRating({
       {caption ? (
         <span
           aria-hidden={preview ? undefined : true}
-          className={`pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap text-[var(--ink)] ${pending ? 'underline' : ''}`}
+          className={`pointer-events-none absolute left-1/2 top-full mt-1 md:mt-1.5 -translate-x-1/2 whitespace-nowrap text-[var(--ink)] ${pending ? 'underline' : ''}`}
           style={{ ...MONO, fontSize: '10px', fontWeight: 700, lineHeight: 1, letterSpacing: '0.3px' }}
         >
           {caption}
@@ -413,11 +438,14 @@ export default function ParkineoContestStandings({
           </div>
         ) : (
           <div className="mt-8 overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
-            <div className="min-w-[660px] sm:min-w-[820px] xl:min-w-0">
-              <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] px-2 sm:px-4 py-3`}>
+            <div className="min-w-[320px] md:min-w-0">
+              <div className={`${ROW_GRID} items-end bg-[var(--ink)] text-[var(--paper)] py-3`}>
                 <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
-                <span />
-                <span style={HEAD}>{es ? 'Tema · productor' : 'Track · producer'}</span>
+                <span className="hidden md:block" />
+                <span style={HEAD}>
+                  {es ? 'Tema' : 'Track'}
+                  <span className="hidden md:inline">{es ? ' · productor' : ' · producer'}</span>
+                </span>
                 <ScoreHead label={es ? 'Usuarios' : 'Users'} />
                 {PARKINEO_JURY_SEATS.map((item) => (
                   <ScoreHead
@@ -427,8 +455,8 @@ export default function ParkineoContestStandings({
                     round={item.round}
                   />
                 ))}
-                <span className={`${TOTAL_CELL} items-end -my-3 pb-3 px-1 border-[var(--paper)]`} style={HEAD}>{es ? 'Total' : 'Total'}</span>
-                <span className="text-center" style={HEAD}>{es ? 'Puntuación' : 'Rating'}</span>
+                <span className={`${TOTAL_CELL} items-end -my-3 pb-3 md:px-1 border-[var(--paper)]`} style={HEAD}>{es ? 'Total' : 'Total'}</span>
+                <span className="hidden md:block text-center" style={HEAD}>{es ? 'Puntuación' : 'Rating'}</span>
               </div>
               <ol className="m-0 p-0 list-none">
                 {tracks.map((track, index) => {
@@ -443,42 +471,45 @@ export default function ParkineoContestStandings({
                   return (
                     <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                       <div
-                        className={`${ROW_GRID} items-center px-2 sm:px-4 py-3.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${rowTone}`}
+                        className={`${ROW_GRID} items-center pt-3 pb-4 md:py-3.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${rowTone}`}
                       >
                         <span
-                          className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center border-[3px] border-[var(--ink)] ${
+                          className={`${CELL.pos} flex h-7 w-7 md:h-9 md:w-9 lg:h-10 lg:w-10 items-center justify-center border-[3px] border-[var(--ink)] ${
                             inZone ? 'bg-white' : 'bg-[var(--paper-dark)]'
-                          }`}
-                          style={{ ...DISPLAY, fontSize: pos >= 100 ? '12px' : '16px' }}
+                          } ${pos >= 100 ? 'text-[10px] md:text-[12px]' : 'text-[13px] md:text-[16px]'}`}
+                          style={DISPLAY}
                           aria-label={es ? `Posición ${pos}` : `Position ${pos}`}
                         >
                           {pos}
                         </span>
-                        <ParkineoTrackPlayButton
-                          trackId={track.id}
-                          title={track.title}
-                          artist={track.artist_name}
-                          queue={queue}
-                          groupKey={PARKINEO_QUEUE}
-                        />
-                        <div className="min-w-0">
-                          <p className="m-0 line-clamp-2 break-words sm:truncate" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.6vw, 17px)', lineHeight: 1.2 }}>
+                        <span className={`${CELL.play} flex`}>
+                          <ParkineoTrackPlayButton
+                            trackId={track.id}
+                            title={track.title}
+                            artist={track.artist_name}
+                            queue={queue}
+                            groupKey={PARKINEO_QUEUE}
+                            className="flex h-7 w-7 md:h-9 md:w-9 lg:h-10 lg:w-10 items-center justify-center p-0"
+                          />
+                        </span>
+                        <div className={`${CELL.title} min-w-0`}>
+                          <p className="m-0 line-clamp-3 break-words lg:truncate" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.6vw, 17px)', lineHeight: 1.2 }}>
                             {track.title}
                           </p>
                           <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '12px' }}>
                             {track.artist_name}
                           </p>
                         </div>
-                        <span className="flex items-center justify-center text-center" style={{ ...DISPLAY, fontSize: '18px' }}>{scoreOrDash(live.points_users)}</span>
-                        {PARKINEO_JURY_SEATS.map((item) => (
-                          <span key={item.seat} className="flex items-center justify-center text-center" style={{ ...DISPLAY, fontSize: '18px' }}>
+                        <span className={`${CELL.users} ${SCORE_CELL}`} style={DISPLAY}>{scoreOrDash(live.points_users)}</span>
+                        {PARKINEO_JURY_SEATS.map((item, seatIndex) => (
+                          <span key={item.seat} className={`${CELL.jury[seatIndex] || ''} ${SCORE_CELL}`} style={DISPLAY}>
                             {scoreOrDash(live[`points_${item.seat}`])}
                           </span>
                         ))}
-                        <span className={`${TOTAL_CELL} items-center -my-3.5 border-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '20px' }}>
+                        <span className={`${CELL.total} ${TOTAL_CELL} items-center -mt-3 -mb-4 md:-my-3.5 border-[var(--ink)] text-[13px] md:text-[18px] lg:text-[20px]`} style={DISPLAY}>
                           {formatParkineoPoints(live.votes)}
                         </span>
-                        <div className="flex items-center justify-center self-stretch">
+                        <div className={`${CELL.stars} flex items-center justify-center self-stretch`}>
                           {user && own ? (
                             <span
                               className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
@@ -514,7 +545,7 @@ export default function ParkineoContestStandings({
                       </div>
                       {showCutLine ? (
                         <div
-                          className="flex items-center gap-3 px-3 sm:px-4 py-1 bg-[var(--red)] text-white"
+                          className="flex items-center gap-3 px-1.5 md:px-3 lg:px-4 py-1 bg-[var(--red)] text-white"
                           role="separator"
                           aria-label={es ? `Línea de corte: pasan ${cut}` : `Cut line: ${cut} go through`}
                         >

@@ -45,6 +45,7 @@ export function ParkineoTrackPlayButton({
   artist = '',
   queue,
   groupKey,
+  className = 'px-3 py-2',
 }: {
   trackId: string
   title: string
@@ -52,6 +53,8 @@ export function ParkineoTrackPlayButton({
   /** Cola completa. Sin ella suena solo este tema y no cuenta como escucha. */
   queue?: PreviewTrack[]
   groupKey?: string
+  /** Caja del botón. Por defecto, con relleno; la liga le da un cuadrado fijo. */
+  className?: string
 }) {
   const { previewQueue, previewIndex, previewGroupKey, previewPlaying, playPreviewQueue, togglePreview } =
     usePreviewAudioGated()
@@ -72,10 +75,12 @@ export function ParkineoTrackPlayButton({
         playPreviewQueue(items, index, key)
       }}
       aria-label={title}
-      className="border-[3px] border-[var(--ink)] bg-[var(--red)] text-white px-3 py-2 cursor-pointer"
-      style={{ ...DISPLAY, fontSize: '13px', letterSpacing: '0.5px' }}
+      className={`border-[3px] border-[var(--ink)] bg-[var(--red)] text-white cursor-pointer ${className}`}
     >
-      {isActive && previewPlaying ? '❚❚' : '▶'}
+      {/* Dibujado, no el carácter ▶: el iPhone lo pinta como emoji azul. */}
+      <svg viewBox="0 0 12 12" className="block h-3 w-3" fill="currentColor" aria-hidden="true">
+        {isActive && previewPlaying ? <path d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path d="M2.5 1 11 6 2.5 11z" />}
+      </svg>
     </button>
   )
 }
