@@ -16,7 +16,7 @@ import {
   type ParkineoTrackErrorCode,
   type ParkineoTrackLang,
 } from '@/lib/parkineo-tracks'
-import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
+import { loadParkineoContestStateLive, loadParkineoJuryMap, parkineoVoteWeight } from '@/lib/parkineo-contest-board'
 import { revalidateParkineo } from '@/lib/revalidate-public'
 
 export const dynamic = 'force-dynamic'
@@ -101,10 +101,13 @@ export async function GET() {
       .maybeSingle()
     advanced = Boolean(row)
   }
+  const jury = await loadParkineoJuryMap()
   return NextResponse.json({
     data: data || [],
     votes: (votes || []).map((row) => row.track_id),
     contest: { ...state, advanced },
+    voteWeight: parkineoVoteWeight(auth.userId, jury),
+    voteSeat: jury[auth.userId] || null,
   })
 }
 

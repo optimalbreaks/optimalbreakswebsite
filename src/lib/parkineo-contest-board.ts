@@ -11,11 +11,17 @@ import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
 import {
   PARKINEO_CONTEST_STATE_FALLBACK,
+  PARKINEO_JURY_WEIGHT,
   PARKINEO_TRACK_PUBLIC_COLUMNS,
+  compareParkineoContestPoints,
+  emptyParkineoContestPoints,
+  isParkineoJurySeat,
   parkineoContestPhaseMeta,
   type ParkineoContestPhase,
+  type ParkineoContestPoints,
   type ParkineoContestState,
   type ParkineoContestTrack,
+  type ParkineoJurySeat,
   type ParkineoTrackPublic,
 } from '@/lib/parkineo-tracks'
 
@@ -55,6 +61,52 @@ export async function loadParkineoContestState(): Promise<ParkineoContestState> 
 }
 
 /** Lectura viva para puertas de escritura y para el admin. */
+export type ParkineoJuryMap = Partial<Record<string, ParkineoJurySeat>>
+
+export async function loadParkineoJuryMap(): Promise<ParkineoJuryMap> {
+  try {
+    const svc = createServiceSupabase()
+    const { data } = await svc.from('parkineo_contest_jury').select('seat, user_id')
+    const map: ParkineoJuryMap = {}
+    for (const row of data || []) {
+      if (row.user_id && isParkineoJurySeat(row.seat)) map[row.user_id] = row.seat
+    }
+    return map
+  } catch {
+    return {}
+  }
+}
+
+export function parkineoVoteWeight(userId: string, jury: ParkineoJuryMap): number {
+  return jury[userId] ? PARKINEO_JURY_WEIGHT : 1
+}
+
+export function scoreParkineoContestVotes(
+  votes: { track_id: string; user_id: string }[],
+  ownerByTrack: Record<string, string>,
+  jury: ParkineoJuryMap,
+  trackIds?: Set<string>,
+): Record<string, ParkineoContestPoints> {
+  const scores: Record<string, ParkineoContestPoints> = {}
+  const bump = (trackId: string) => {
+    if (!scores[trackId]) scores[trackId] = emptyParkineoContestPoints()
+    return scores[trackId]
+  }
+  for (const vote of votes) {
+    if (trackIds && !trackIds.has(vote.track_id)) continue
+    if (ownerByTrack[vote.track_id] === vote.user_id) continue
+    const row = bump(vote.track_id)
+    const seat = jury[vote.user_id]
+    if (seat === 'optimal') row.points_optimal += PARKINEO_JURY_WEIGHT
+    else if (seat === 'godino') row.points_godino += PARKINEO_JURY_WEIGHT
+    else if (seat === 'samay') row.points_samay += PARKINEO_JURY_WEIGHT
+    else if (seat === 'frequency') row.points_frequency += PARKINEO_JURY_WEIGHT
+    else row.points_users += 1
+    row.votes = row.points_users + row.points_optimal + row.points_godino + row.points_samay + row.points_frequency
+  }
+  return scores
+}
+
 export async function loadParkineoContestStateLive(): Promise<ParkineoContestState> {
   try {
     const svc = createServiceSupabase()
@@ -84,7 +136,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     return q
   }).catch(() => [] as ParkineoTrackPublic[])
 
-  const counts: Record<string, number> = {}
+  let scores: Record<string, ParkineoContestPoints> = {}
   try {
     const svc = createServiceSupabase()
     const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string }>((after, limit) => {
@@ -109,25 +161,21 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     })
     const ownerByTrack = Object.fromEntries(owners.map((row) => [row.id, row.user_id]))
     const ids = new Set(tracks.map((track) => track.id))
-    for (const vote of votes) {
-      if (!ids.has(vote.track_id)) continue
-      if (ownerByTrack[vote.track_id] === vote.user_id) continue
-      counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
-    }
+    scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap(), ids)
   } catch {
     /* si el recuento falla, el tablero sale igual a 0 */
   }
 
   const ranked = [...tracks]
-    .map((track) => ({ ...track, votes: counts[track.id] || 0, rank: 0 }))
-    .sort((a, b) => b.votes - a.votes || String(a.published_at || '').localeCompare(String(b.published_at || '')) || a.id.localeCompare(b.id))
+    .map((track) => ({ ...track, ...(scores[track.id] || emptyParkineoContestPoints()), rank: 0 }))
+    .sort(compareParkineoContestPoints)
     .map((track, index) => ({ ...track, rank: index + 1 }))
 
   return { state, tracks: ranked }
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v2'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

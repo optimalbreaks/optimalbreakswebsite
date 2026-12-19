@@ -25,9 +25,59 @@ export type ParkineoTrackPublic = {
   contest_phase: number | null
 }
 
-export type ParkineoContestTrack = ParkineoTrackPublic & {
+export const PARKINEO_JURY_WEIGHT = 5
+
+export const PARKINEO_JURY_SEATS = [
+  { seat: 'optimal', es: 'Optimal Breaks', en: 'Optimal Breaks', shortEs: 'OB', shortEn: 'OB' },
+  { seat: 'godino', es: 'Godino', en: 'Godino', shortEs: 'Godino', shortEn: 'Godino' },
+  { seat: 'samay', es: 'Samay Records', en: 'Samay Records', shortEs: 'Samay', shortEn: 'Samay' },
+  { seat: 'frequency', es: 'Frequency Fusion', en: 'Frequency Fusion', shortEs: 'Freq.', shortEn: 'Freq.' },
+] as const
+
+export type ParkineoJurySeat = (typeof PARKINEO_JURY_SEATS)[number]['seat']
+
+export type ParkineoContestPoints = {
+  points_users: number
+  points_optimal: number
+  points_godino: number
+  points_samay: number
+  points_frequency: number
   votes: number
+}
+
+export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPoints & {
   rank: number
+}
+
+export function emptyParkineoContestPoints(): ParkineoContestPoints {
+  return {
+    points_users: 0,
+    points_optimal: 0,
+    points_godino: 0,
+    points_samay: 0,
+    points_frequency: 0,
+    votes: 0,
+  }
+}
+
+export function parkineoJurySeatLabel(seat: ParkineoJurySeat, es: boolean, short = false): string {
+  const row = PARKINEO_JURY_SEATS.find((item) => item.seat === seat) || PARKINEO_JURY_SEATS[0]
+  if (short) return es ? row.shortEs : row.shortEn
+  return es ? row.es : row.en
+}
+
+export function isParkineoJurySeat(value: string): value is ParkineoJurySeat {
+  return PARKINEO_JURY_SEATS.some((row) => row.seat === value)
+}
+
+export function compareParkineoContestPoints(
+  a: ParkineoContestPoints & { published_at?: string | null; id: string },
+  b: ParkineoContestPoints & { published_at?: string | null; id: string },
+): number {
+  return b.votes - a.votes
+    || b.points_users - a.points_users
+    || String(a.published_at || '').localeCompare(String(b.published_at || ''))
+    || a.id.localeCompare(b.id)
 }
 
 export type ParkineoTrackLang = 'es' | 'en'

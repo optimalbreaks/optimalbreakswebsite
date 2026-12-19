@@ -2,7 +2,7 @@
 
 // ============================================
 // OPTIMAL BREAKS — clasificación del concurso de Parkineo
-// Vista de liga: posición, tema, votos y línea de corte de la fase.
+// Liga de la fase: puntos de usuarios, jurado (5) y total.
 // El orden llega del servidor (caché 5 min); el voto propio se suma o
 // se resta al momento, sin reordenar la tabla.
 // ============================================
@@ -12,25 +12,54 @@ import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
-  formatTrackLength,
+  PARKINEO_JURY_SEATS,
+  PARKINEO_JURY_WEIGHT,
   parkineoContestLabelsLine,
   parkineoContestPhaseMeta,
+  parkineoJurySeatLabel,
+  type ParkineoContestPoints,
   type ParkineoContestState,
   type ParkineoContestTrack,
+  type ParkineoJurySeat,
 } from '@/lib/parkineo-tracks'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
-const HEAD = { ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase' } as const
+const HEAD = { ...MONO, fontSize: '10px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' } as const
 
-// Pos · play · tema · duración · votos · votar
+// Pos · play · tema · usuarios · OB · Godino · Samay · Freq · total · votar
 const ROW_GRID =
-  'grid items-center gap-x-3 sm:gap-x-4 grid-cols-[40px_40px_minmax(0,1fr)_auto] sm:grid-cols-[56px_48px_minmax(0,1fr)_64px_minmax(120px,180px)_auto]'
+  'grid items-center gap-x-2 sm:gap-x-3 grid-cols-[40px_40px_minmax(0,1fr)_auto] lg:grid-cols-[48px_44px_minmax(120px,1fr)_52px_44px_52px_52px_48px_56px_auto]'
 
 const EMPTY: Set<string> = new Set()
 
-function votesWord(n: number, es: boolean) {
-  return n === 1 ? (es ? 'voto' : 'vote') : es ? 'votos' : 'votes'
+function pointsWord(n: number, es: boolean) {
+  return n === 1 ? (es ? 'punto' : 'point') : es ? 'puntos' : 'points'
+}
+
+function livePoints(
+  track: ParkineoContestTrack,
+  marked: boolean,
+  initial: boolean,
+  seat: ParkineoJurySeat | null,
+  weight: number,
+): ParkineoContestPoints {
+  const delta = (marked ? weight : 0) - (initial ? weight : 0)
+  const next = {
+    points_users: track.points_users + (seat ? 0 : delta),
+    points_optimal: track.points_optimal + (seat === 'optimal' ? delta : 0),
+    points_godino: track.points_godino + (seat === 'godino' ? delta : 0),
+    points_samay: track.points_samay + (seat === 'samay' ? delta : 0),
+    points_frequency: track.points_frequency + (seat === 'frequency' ? delta : 0),
+    votes: 0,
+  }
+  next.votes = Math.max(0, next.points_users + next.points_optimal + next.points_godino + next.points_samay + next.points_frequency)
+  next.points_users = Math.max(0, next.points_users)
+  next.points_optimal = Math.max(0, next.points_optimal)
+  next.points_godino = Math.max(0, next.points_godino)
+  next.points_samay = Math.max(0, next.points_samay)
+  next.points_frequency = Math.max(0, next.points_frequency)
+  return next
 }
 
 export default function ParkineoContestStandings({
@@ -48,31 +77,35 @@ export default function ParkineoContestStandings({
   const votingOpen = state.voting_open
   const labelsLine = parkineoContestLabelsLine(es)
 
-  // Votos de la cuenta al cargar (ya están dentro del recuento del servidor) y ahora.
-  // Se guardan con la cuenta que los leyó: al salir, la tabla deja de marcarlos.
   const [owner, setOwner] = useState<string | null>(null)
   const [initialRaw, setInitial] = useState<Set<string>>(EMPTY)
   const [markedRaw, setMarked] = useState<Set<string>>(EMPTY)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [voteError, setVoteError] = useState<string | null>(null)
   const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY)
+  const [voteWeight, setVoteWeight] = useState(1)
+  const [voteSeat, setVoteSeat] = useState<ParkineoJurySeat | null>(null)
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
   const initial = mine ? initialRaw : EMPTY
   const marked = mine ? markedRaw : EMPTY
+  const weight = mine ? voteWeight : 1
+  const seat = mine ? voteSeat : null
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { votes?: string[]; data?: { id: string }[] }) => {
+      .then((json: { votes?: string[]; data?: { id: string }[]; voteWeight?: number; voteSeat?: ParkineoJurySeat | null }) => {
         if (cancelled) return
         const set = new Set(json.votes || [])
         setOwner(userId)
         setInitial(set)
         setMarked(new Set(set))
         setOwnIds(new Set((json.data || []).map((row) => row.id)))
+        setVoteWeight(json.voteWeight === PARKINEO_JURY_WEIGHT ? PARKINEO_JURY_WEIGHT : 1)
+        setVoteSeat(json.voteSeat || null)
       })
       .catch(() => {
         if (cancelled) return
@@ -80,6 +113,8 @@ export default function ParkineoContestStandings({
         setInitial(EMPTY)
         setMarked(EMPTY)
         setOwnIds(EMPTY)
+        setVoteWeight(1)
+        setVoteSeat(null)
       })
     return () => {
       cancelled = true
@@ -95,10 +130,9 @@ export default function ParkineoContestStandings({
     [tracks, lang],
   )
 
-  const liveVotes = (track: ParkineoContestTrack) =>
-    Math.max(0, track.votes + (marked.has(track.id) ? 1 : 0) - (initial.has(track.id) ? 1 : 0))
+  const liveOf = (track: ParkineoContestTrack) =>
+    livePoints(track, marked.has(track.id), initial.has(track.id), seat, weight)
 
-  // Posición compartida en empate, como en una liga: 1, 2, 2, 4…
   const positions = useMemo(() => {
     const out: Record<string, number> = {}
     for (const track of tracks) out[track.id] = 1 + tracks.filter((other) => other.votes > track.votes).length
@@ -107,8 +141,8 @@ export default function ParkineoContestStandings({
   const tied = (track: ParkineoContestTrack) =>
     tracks.some((other) => other.id !== track.id && other.votes === track.votes)
 
-  const totalVotes = tracks.reduce((sum, track) => sum + liveVotes(track), 0)
-  const maxVotes = Math.max(1, ...tracks.map(liveVotes))
+  const totalPoints = tracks.reduce((sum, track) => sum + liveOf(track).votes, 0)
+  const maxPoints = Math.max(1, ...tracks.map((track) => liveOf(track).votes))
   const allIn = tracks.length > 0 && tracks.length <= cut
 
   const toggleVote = async (id: string) => {
@@ -151,7 +185,7 @@ export default function ParkineoContestStandings({
 
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
-    { label: es ? 'Votos' : 'Votes', value: totalVotes },
+    { label: es ? 'Puntos' : 'Points', value: totalPoints },
     { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? (es ? '1º y 2º' : '1st and 2nd') : cut },
   ]
 
@@ -163,11 +197,11 @@ export default function ParkineoContestStandings({
             <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 1, letterSpacing: '-1px' }}>
               {es ? 'Clasificación' : 'Standings'}
             </h2>
-            <p className="mt-3 mb-0 max-w-[620px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
+            <p className="mt-3 mb-0 max-w-[680px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
               {votingOpen
                 ? es
-                  ? `Escucha, vota con tu cuenta y mira quién va delante. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
-                  : `Listen, vote with your account and see who is ahead. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
+                  ? `Escucha y vota con tu cuenta. Un voto normal vale 1 punto. Optimal Breaks, Godino, Samay Records y Frequency Fusion valen 5. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
+                  : `Listen and vote with your account. A normal vote is 1 point. Optimal Breaks, Godino, Samay Records and Frequency Fusion are worth 5. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
                 : es
                   ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                   : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -202,24 +236,29 @@ export default function ParkineoContestStandings({
             </Link>
           </div>
         ) : (
-          <div className="mt-8 border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
+          <div className="mt-8 overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
             <div className={`${ROW_GRID} bg-[var(--ink)] text-[var(--paper)] px-3 sm:px-4 py-2`} aria-hidden="true">
               <span style={HEAD}>{es ? 'Pos' : 'Pos'}</span>
               <span />
               <span style={HEAD}>{es ? 'Tema · productor' : 'Track · producer'}</span>
-              <span className="hidden sm:block text-right" style={HEAD}>{es ? 'Dur.' : 'Len.'}</span>
-              <span className="hidden sm:block" style={HEAD}>{es ? 'Votos' : 'Votes'}</span>
+              <span className="hidden lg:block text-right" style={HEAD}>{es ? 'Usu.' : 'Users'}</span>
+              {PARKINEO_JURY_SEATS.map((item) => (
+                <span key={item.seat} className="hidden lg:block text-right" style={HEAD}>
+                  {parkineoJurySeatLabel(item.seat, es, true)}
+                </span>
+              ))}
+              <span className="hidden lg:block text-right" style={HEAD}>{es ? 'Total' : 'Total'}</span>
               <span className="text-right" style={HEAD}>
-                <span className="sm:hidden">{es ? 'Votos' : 'Votes'}</span>
-                <span className="hidden sm:inline">{es ? 'Voto' : 'Vote'}</span>
+                <span className="lg:hidden">{es ? 'Pts' : 'Pts'}</span>
+                <span className="hidden lg:inline">{es ? 'Voto' : 'Vote'}</span>
               </span>
             </div>
             <ol className="m-0 p-0 list-none">
               {tracks.map((track, index) => {
                 const pos = positions[track.id] || track.rank
                 const inZone = index < cut
-                const leader = pos === 1 && liveVotes(track) > 0
-                const votes = liveVotes(track)
+                const live = liveOf(track)
+                const leader = pos === 1 && live.votes > 0
                 const on = marked.has(track.id)
                 const own = ownIds.has(track.id)
                 const showCutLine = index === cut - 1 && tracks.length > cut
@@ -252,16 +291,24 @@ export default function ParkineoContestStandings({
                         <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '13px' }}>
                           {track.artist_name}
                         </p>
+                        <p className="mt-1 mb-0 lg:hidden" style={{ ...MONO, fontSize: '11px', lineHeight: 1.4 }}>
+                          {es ? 'Usu.' : 'Users'} {live.points_users}
+                          {' · '}
+                          {PARKINEO_JURY_SEATS.map((item) => `${parkineoJurySeatLabel(item.seat, es, true)} ${live[`points_${item.seat}`]}`).join(' · ')}
+                        </p>
                       </div>
-                      <span className="hidden sm:block text-right" style={{ ...MONO, fontSize: '13px' }}>
-                        {formatTrackLength(track.duration_seconds)}
-                      </span>
-                      <div className="hidden sm:flex items-center gap-2">
-                        <span className="w-9 text-right" style={{ ...DISPLAY, fontSize: '16px' }}>{votes}</span>
-                        <span className="relative h-3 flex-1 border-2 border-[var(--ink)] bg-[var(--paper)]" aria-hidden="true">
+                      <span className="hidden lg:block text-right" style={{ ...DISPLAY, fontSize: '15px' }}>{live.points_users}</span>
+                      {PARKINEO_JURY_SEATS.map((item) => (
+                        <span key={item.seat} className="hidden lg:block text-right" style={{ ...DISPLAY, fontSize: '15px' }}>
+                          {live[`points_${item.seat}`]}
+                        </span>
+                      ))}
+                      <div className="hidden lg:flex items-center justify-end gap-2">
+                        <span className="w-8 text-right" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
+                        <span className="relative h-3 w-10 border-2 border-[var(--ink)] bg-[var(--paper)]" aria-hidden="true">
                           <span
                             className="absolute inset-y-0 left-0 bg-[var(--red)] transition-[width] duration-300"
-                            style={{ width: `${Math.round((votes / maxVotes) * 100)}%` }}
+                            style={{ width: `${Math.round((live.votes / maxPoints) * 100)}%` }}
                           />
                         </span>
                       </div>
@@ -279,27 +326,29 @@ export default function ParkineoContestStandings({
                             onClick={() => void toggleVote(track.id)}
                             disabled={!votingOpen || busyId === track.id || !mine}
                             aria-pressed={on}
-                            aria-label={`${on ? (es ? `Quitar voto a ${track.title}` : `Remove vote for ${track.title}`) : es ? `Votar ${track.title}` : `Vote for ${track.title}`} (${votes} ${votesWord(votes, es)})`}
+                            aria-label={`${on ? (es ? `Quitar voto a ${track.title}` : `Remove vote for ${track.title}`) : es ? `Votar ${track.title}` : `Vote for ${track.title}`} (${live.votes} ${pointsWord(live.votes, es)})`}
                             className={`border-[3px] border-[var(--ink)] px-3 py-2 cursor-pointer whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${
                               on ? 'bg-[var(--red)] text-white' : 'bg-[var(--paper)] hover:bg-[var(--yellow)]'
                             }`}
                             style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
                           >
                             {on ? '♥' : '♡'}
-                            <span className="sm:hidden"> {votes}</span>
-                            <span className="hidden md:inline">{on ? (es ? ' Votado' : ' Voted') : es ? ' Votar' : ' Vote'}</span>
+                            <span className="lg:hidden"> {live.votes}</span>
+                            <span className="hidden xl:inline">{on ? (es ? ' Votado' : ' Voted') : es ? ' Votar' : ' Vote'}</span>
                           </button>
                         ) : votingOpen ? (
                           <Link
                             href={loginHref}
                             className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 py-2 text-[var(--ink)] no-underline whitespace-nowrap hover:bg-[var(--yellow)]"
                             style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}
-                            aria-label={`${es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`} (${votes} ${votesWord(votes, es)})`}
+                            aria-label={`${es ? `Entra para votar ${track.title}` : `Sign in to vote for ${track.title}`} (${live.votes} ${pointsWord(live.votes, es)})`}
                           >
-                            ♡<span className="sm:hidden"> {votes}</span>
-                            <span className="hidden md:inline">{es ? ' Votar' : ' Vote'}</span>
+                            ♡<span className="lg:hidden"> {live.votes}</span>
+                            <span className="hidden xl:inline">{es ? ' Votar' : ' Vote'}</span>
                           </Link>
-                        ) : null}
+                        ) : (
+                          <span className="lg:hidden" style={{ ...DISPLAY, fontSize: '16px' }}>{live.votes}</span>
+                        )}
                       </div>
                     </div>
                     {showCutLine ? (
@@ -333,7 +382,7 @@ export default function ParkineoContestStandings({
               </li>
               <li className="flex items-center gap-2">
                 <span aria-hidden="true" style={{ fontWeight: 700 }}>=</span>
-                {es ? 'Empate a votos' : 'Tied on votes'}
+                {es ? 'Empate a puntos' : 'Tied on points'}
               </li>
             </ul>
             <p className="m-0 sm:text-right">
@@ -343,8 +392,8 @@ export default function ParkineoContestStandings({
                   : `There ${tracks.length === 1 ? 'is' : 'are'} ${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} right now and ${cut} fit: all are inside the cut. `
                 : ''}
               {es
-                ? `La tabla es el voto del público y se actualiza cada pocos minutos. En el corte también opinan los sellos y Optimal Breaks. Quedan dos: ${labelsLine}.`
-                : `The table is the public vote and refreshes every few minutes. The labels and Optimal Breaks also have a say in the cut. Two remain: ${labelsLine}.`}
+                ? `La tabla suma los puntos de cada fase y se actualiza cada pocos minutos. Si hay empate a total, pasa quien tenga más puntos del público. Quedan dos: ${labelsLine}.`
+                : `The table adds the points of each phase and refreshes every few minutes. If the total is tied, the track with more public points goes through. Two remain: ${labelsLine}.`}
             </p>
           </div>
         ) : null}

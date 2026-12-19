@@ -11,7 +11,10 @@ import {
   PARKINEO_CONTEST_LAST_PHASE,
   parkineoContestPhaseMeta,
   parkineoTrackCycleLabel,
+  parkineoJurySeatLabel,
+  PARKINEO_JURY_SEATS,
   type ParkineoContestState,
+  type ParkineoJurySeat,
 } from '@/lib/parkineo-tracks'
 
 type TrackRow = {
@@ -26,8 +29,19 @@ type TrackRow = {
   contest_phase: number | null
   created_at: string
   votes: number
+  points_users: number
+  points_optimal: number
+  points_godino: number
+  points_samay: number
+  points_frequency: number
   account_name: string | null
   account_email: string | null
+}
+
+type JuryRow = {
+  seat: ParkineoJurySeat
+  user_id: string | null
+  email: string | null
 }
 
 type Tab = 'pending' | 'phase' | 'outside' | 'rejected'
@@ -53,6 +67,8 @@ export default function ContestAdminPage() {
   const lang = params.lang || 'es'
   const [tracks, setTracks] = useState<TrackRow[] | null>(null)
   const [contest, setContest] = useState<ParkineoContestState | null>(null)
+  const [jury, setJury] = useState<JuryRow[]>([])
+  const [juryEmail, setJuryEmail] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [reasons, setReasons] = useState<Record<string, string>>({})
@@ -72,6 +88,9 @@ export default function ContestAdminPage() {
     }
     setTracks(json.data || [])
     setContest(json.contest || null)
+    const nextJury = (json.jury || []) as JuryRow[]
+    setJury(nextJury)
+    setJuryEmail(Object.fromEntries(nextJury.map((row) => [row.seat, row.email || ''])))
   }, [])
 
   useEffect(() => {
@@ -108,6 +127,9 @@ export default function ContestAdminPage() {
       }
       if (body.action === 'advance') {
         setNotice(`Corte hecho. Pasan ${json.advanced ?? 0}. Fase ${json.phase}.`)
+      }
+      if (body.action === 'jury') {
+        setNotice(body.email ? 'Cuenta cualificada guardada. Su voto vale 5 puntos.' : 'Asiento del jurado vacío.')
       }
       await load()
     } finally {
@@ -217,6 +239,54 @@ export default function ContestAdminPage() {
         </section>
       ) : null}
 
+      <section className="mb-5 border-4 border-[var(--ink)] bg-[var(--paper)] p-4" style={{ boxShadow: '4px 4px 0 var(--ink)' }}>
+        <h2 className="mt-0 mb-2 text-[18px] leading-none" style={{ ...DISPLAY, fontWeight: 800, textTransform: 'uppercase' }}>
+          Votos cualificados · 5 puntos
+        </h2>
+        <p className="mt-0 mb-4 text-[13px] leading-relaxed" style={MONO}>
+          Un voto normal vale 1. Estas cuatro cuentas valen 5. Optimal Breaks y Godino ya están fichados.
+          Samay Records y Frequency Fusion se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
+        </p>
+        <div className="grid gap-3">
+          {PARKINEO_JURY_SEATS.map((item) => {
+            const row = jury.find((entry) => entry.seat === item.seat)
+            return (
+              <form
+                key={item.seat}
+                className="grid gap-2 sm:grid-cols-[160px_minmax(0,1fr)_auto_auto] sm:items-center"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void contestAction({ action: 'jury', seat: item.seat, email: juryEmail[item.seat] || '' })
+                }}
+              >
+                <span className="text-[12px] font-bold uppercase tracking-wider" style={MONO}>
+                  {parkineoJurySeatLabel(item.seat, true)}
+                </span>
+                <input
+                  type="email"
+                  value={juryEmail[item.seat] || ''}
+                  onChange={(event) => setJuryEmail((prev) => ({ ...prev, [item.seat]: event.target.value }))}
+                  placeholder="email de la cuenta"
+                  className="border-[3px] border-[var(--ink)] bg-[#fffef6] px-3 py-2"
+                  style={MONO}
+                />
+                <button type="submit" disabled={busy === 'contest'} className="admin-btn admin-btn--yellow admin-btn--sm">
+                  Guardar
+                </button>
+                <button
+                  type="button"
+                  disabled={busy === 'contest' || !row?.user_id}
+                  onClick={() => void contestAction({ action: 'jury', seat: item.seat, email: '' })}
+                  className="admin-btn admin-btn--ghost admin-btn--sm"
+                >
+                  Quitar
+                </button>
+              </form>
+            )
+          })}
+        </div>
+      </section>
+
       <div className="mb-5 flex flex-wrap gap-2">
         {tabs.map((item) => (
           <button
@@ -268,7 +338,8 @@ export default function ContestAdminPage() {
                     <span className="text-[11px] uppercase tracking-wider opacity-70" style={MONO}>
                       {formatTrackLength(track.duration_seconds)}
                       {' · '}
-                      {track.votes} {track.votes === 1 ? 'voto' : 'votos'}
+                      {track.votes} {track.votes === 1 ? 'punto' : 'puntos'}
+                      {` · usu. ${track.points_users || 0} · OB ${track.points_optimal || 0} · Godino ${track.points_godino || 0} · Samay ${track.points_samay || 0} · Freq. ${track.points_frequency || 0}`}
                       {track.contest_phase ? ` · fase ${track.contest_phase}` : ' · fuera'}
                       {eligible ? '' : ' · anterior al concurso'}
                       {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}

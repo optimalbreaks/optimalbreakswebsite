@@ -338,6 +338,12 @@ export interface Database {
         Update: never
         Relationships: DbRelationship[]
       }
+      parkineo_contest_jury: {
+        Row: ParkineoContestJuryRow
+        Insert: Pick<ParkineoContestJuryRow, 'seat'> & Partial<Pick<ParkineoContestJuryRow, 'user_id' | 'updated_at'>>
+        Update: Partial<Pick<ParkineoContestJuryRow, 'user_id' | 'updated_at'>>
+        Relationships: DbRelationship[]
+      }
       parkineo_track_votes: {
         Row: ParkineoTrackVoteRow
         Insert: Pick<ParkineoTrackVoteRow, 'user_id' | 'track_id'>
@@ -1634,6 +1640,12 @@ export interface ParkineoContestAdvanceRow extends Record<string, unknown> {
   user_id: string
   phase: number
   created_at: string
+}
+
+export interface ParkineoContestJuryRow extends Record<string, unknown> {
+  seat: 'optimal' | 'godino' | 'samay' | 'frequency'
+  user_id: string | null
+  updated_at: string
 }
 
 export interface ParkineoTrackVoteRow extends Record<string, unknown> {

@@ -3,8 +3,21 @@ import { requireAdmin } from '@/lib/admin-auth'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { revalidateParkineo } from '@/lib/revalidate-public'
-import { parkineoTrackCycle, parkineoContestPhaseMeta, parkineoInContest, PARKINEO_CONTEST_LAST_PHASE } from '@/lib/parkineo-tracks'
-import { loadParkineoContestStateLive } from '@/lib/parkineo-contest-board'
+import {
+  parkineoTrackCycle,
+  parkineoContestPhaseMeta,
+  parkineoInContest,
+  PARKINEO_CONTEST_LAST_PHASE,
+  PARKINEO_JURY_SEATS,
+  compareParkineoContestPoints,
+  emptyParkineoContestPoints,
+  isParkineoJurySeat,
+} from '@/lib/parkineo-tracks'
+import {
+  loadParkineoContestStateLive,
+  loadParkineoJuryMap,
+  scoreParkineoContestVotes,
+} from '@/lib/parkineo-contest-board'
 import type { ParkineoTrack } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -32,11 +45,7 @@ export async function GET(request: NextRequest) {
     return q
   })
   const ownerByTrack = Object.fromEntries(rows.map((row) => [row.id, row.user_id]))
-  const counts: Record<string, number> = {}
-  for (const vote of votes) {
-    if (ownerByTrack[vote.track_id] === vote.user_id) continue
-    counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
-  }
+  const scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap())
 
   const ids = Array.from(new Set(rows.map((r) => r.user_id)))
   const names: Record<string, { display_name: string | null; username: string | null; email: string | null }> = {}
@@ -69,13 +78,48 @@ export async function GET(request: NextRequest) {
   const contest = await loadParkineoContestStateLive()
   return NextResponse.json({
     contest,
+    jury: await loadAdminJury(),
     data: ordered.map((row) => ({
       ...row,
-      votes: counts[row.id] || 0,
+      ...(scores[row.id] || emptyParkineoContestPoints()),
       account_name: names[row.user_id]?.display_name || names[row.user_id]?.username || null,
       account_email: names[row.user_id]?.email || null,
     })),
   })
+}
+
+async function findUserIdByEmail(email: string): Promise<string | null> {
+  const wanted = email.trim().toLowerCase()
+  if (!wanted) return null
+  const svc = createServiceSupabase()
+  for (let page = 1; page <= 30; page++) {
+    const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 200 })
+    if (error) throw new Error(error.message)
+    const users = data.users || []
+    const hit = users.find((user) => (user.email || '').trim().toLowerCase() === wanted)
+    if (hit) return hit.id
+    if (users.length < 200) break
+  }
+  return null
+}
+
+async function loadAdminJury() {
+  const svc = createServiceSupabase()
+  const { data } = await svc.from('parkineo_contest_jury').select('seat, user_id')
+  const bySeat = Object.fromEntries((data || []).map((row) => [row.seat, row.user_id]))
+  return Promise.all(PARKINEO_JURY_SEATS.map(async (seat) => {
+    const userId = bySeat[seat.seat] || null
+    let email: string | null = null
+    if (userId) {
+      try {
+        const { data: userData } = await svc.auth.admin.getUserById(userId)
+        email = userData.user?.email || null
+      } catch {
+        email = null
+      }
+    }
+    return { seat: seat.seat, user_id: userId, email }
+  }))
 }
 
 // POST /api/admin/parkineo/tracks — publicar o descartar un tema
@@ -83,7 +127,7 @@ export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request)
   if (!auth.ok) return auth.response
 
-  let body: { id?: string; action?: string; reason?: string; submissions_open?: boolean; voting_open?: boolean }
+  let body: { id?: string; action?: string; reason?: string; submissions_open?: boolean; voting_open?: boolean; seat?: string; email?: string }
   try {
     body = await request.json()
   } catch {
@@ -92,6 +136,10 @@ export async function POST(request: NextRequest) {
 
   if (body.action === 'advance' || body.action === 'phase') {
     return updateContest(body)
+  }
+
+  if (body.action === 'jury') {
+    return updateJury(body)
   }
 
   const id = String(body.id || '').trim()
@@ -230,18 +278,18 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     return q
   })
   const ownerByTrack = Object.fromEntries((published || []).map((row) => [row.id, row.user_id]))
-  const counts: Record<string, number> = {}
-  for (const vote of votes) {
-    if (ownerByTrack[vote.track_id] === vote.user_id) continue
-    counts[vote.track_id] = (counts[vote.track_id] || 0) + 1
-  }
+  const scores = scoreParkineoContestVotes(
+    votes,
+    ownerByTrack,
+    await loadParkineoJuryMap(),
+    new Set((published || []).map((row) => row.id)),
+  )
 
   const cut = parkineoContestPhaseMeta(state.phase).cut
-  const ranked = [...(published || [])].sort((a, b) => {
-    const votesDiff = (counts[b.id] || 0) - (counts[a.id] || 0)
-    if (votesDiff) return votesDiff
-    return String(a.published_at || '').localeCompare(String(b.published_at || '')) || a.id.localeCompare(b.id)
-  })
+  const ranked = [...(published || [])].sort((a, b) => compareParkineoContestPoints(
+    { ...(scores[a.id] || emptyParkineoContestPoints()), published_at: a.published_at, id: a.id },
+    { ...(scores[b.id] || emptyParkineoContestPoints()), published_at: b.published_at, id: b.id },
+  ))
   const winners = ranked.slice(0, Math.min(cut, ranked.length))
   const nextPhase = (state.phase + 1) as 2 | 3 | 4 | 5
   if (winners.length) {
@@ -264,4 +312,49 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   revalidateParkineo()
   return NextResponse.json({ ok: true, phase: nextPhase, advanced: winners.length })
+}
+
+async function updateJury(body: { seat?: string; email?: string }) {
+  const seat = String(body.seat || '').trim()
+  if (!isParkineoJurySeat(seat)) return NextResponse.json({ error: 'Falta el asiento del jurado' }, { status: 400 })
+  const email = String(body.email || '').trim()
+  const svc = createServiceSupabase()
+
+  if (!email) {
+    const { error } = await svc
+      .from('parkineo_contest_jury')
+      .update({ user_id: null, updated_at: new Date().toISOString() })
+      .eq('seat', seat)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    revalidateParkineo()
+    return NextResponse.json({ ok: true })
+  }
+
+  let userId: string | null = null
+  try {
+    userId = await findUserIdByEmail(email)
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : 'No se ha podido buscar la cuenta' }, { status: 500 })
+  }
+  if (!userId) {
+    return NextResponse.json({ error: 'Esa cuenta no está en la web. Tiene que registrarse primero.' }, { status: 404 })
+  }
+
+  const { data: taken } = await svc
+    .from('parkineo_contest_jury')
+    .select('seat')
+    .eq('user_id', userId)
+    .neq('seat', seat)
+    .maybeSingle()
+  if (taken) {
+    return NextResponse.json({ error: 'Esa cuenta ya ocupa otro asiento del jurado.' }, { status: 409 })
+  }
+
+  const { error } = await svc
+    .from('parkineo_contest_jury')
+    .update({ user_id: userId, updated_at: new Date().toISOString() })
+    .eq('seat', seat)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  revalidateParkineo()
+  return NextResponse.json({ ok: true })
 }
