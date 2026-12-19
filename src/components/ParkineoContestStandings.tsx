@@ -147,7 +147,7 @@ function StarRating({
           ? ''
           : (es ? 'Sin nota' : 'Not rated')
   return (
-    <div className="relative inline-flex flex-col items-center">
+    <div className="relative inline-flex flex-col items-center self-start">
       <div
         role={preview ? 'img' : 'radiogroup'}
         aria-label={label}
@@ -165,7 +165,7 @@ function StarRating({
         {[1, 2, 3, 4, 5].map((star) => {
           const fill = shown >= star ? 1 : shown >= star - 0.5 ? 0.5 : 0
           return (
-            <span key={star} className="relative inline-flex h-9 w-[22px] sm:h-10 sm:w-7 xl:w-8 items-center justify-center">
+            <span key={star} className="relative inline-flex h-[22px] w-[22px] sm:h-7 sm:w-7 xl:h-8 xl:w-8 items-center justify-center">
               <StarGlyph fill={fill} soft={pending} />
               {preview ? null : (
                 <>
@@ -176,7 +176,7 @@ function StarRating({
                     aria-label={`${star - 0.5}`}
                     disabled={disabled}
                     onClick={() => pick(star - 0.5)}
-                    className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+                    className="absolute -inset-y-1.5 left-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
                   />
                   <button
                     type="button"
@@ -185,7 +185,7 @@ function StarRating({
                     aria-label={`${star}`}
                     disabled={disabled}
                     onClick={() => pick(star)}
-                    className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
+                    className="absolute -inset-y-1.5 right-0 w-1/2 cursor-pointer disabled:cursor-not-allowed"
                   />
                 </>
               )}
@@ -196,7 +196,7 @@ function StarRating({
       {caption ? (
         <span
           aria-hidden={preview ? undefined : true}
-          className={`pointer-events-none absolute left-1/2 top-full -mt-1 -translate-x-1/2 whitespace-nowrap ${pending ? 'text-[var(--red)]' : 'text-[var(--ink)]'}`}
+          className={`pointer-events-none absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap ${pending ? 'text-[var(--red)]' : 'text-[var(--ink)]'}`}
           style={{ ...MONO, fontSize: '10px', fontWeight: 700, lineHeight: 1, letterSpacing: '0.3px' }}
         >
           {caption}
@@ -498,7 +498,7 @@ export default function ParkineoContestStandings({
                         <span className="flex items-center justify-center self-stretch text-center" style={{ ...DISPLAY, fontSize: '20px', ...TOTAL_SHADE }}>
                           {formatParkineoPoints(live.votes)}
                         </span>
-                        <div className="flex items-center justify-center">
+                        <div className="flex items-center justify-center self-stretch">
                           {user && own ? (
                             <span
                               className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
@@ -517,7 +517,7 @@ export default function ParkineoContestStandings({
                           ) : votingOpen ? (
                             <Link
                               href={loginHref}
-                              className="inline-flex no-underline"
+                              className="inline-flex self-start no-underline"
                               title={es ? 'Entra para puntuar' : 'Sign in to rate'}
                             >
                               <StarRating
