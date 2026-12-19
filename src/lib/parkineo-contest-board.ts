@@ -18,9 +18,11 @@ import {
   parkineoContestPhaseMeta,
   parkineoContestTotal,
   parseParkineoRating,
+  publicParkineoContestPoints,
   roundParkineoPoints,
   type ParkineoContestPhase,
   type ParkineoContestPoints,
+  type ParkineoContestPublicPoints,
   type ParkineoContestState,
   type ParkineoContestTrack,
   type ParkineoJurySeat,
@@ -173,16 +175,37 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     /* si el recuento falla, el tablero sale igual a 0 */
   }
 
+  // El orden usa el número de notas del público como desempate; ese número no sale de aquí.
   const ranked = [...tracks]
-    .map((track) => ({ ...track, ...(scores[track.id] || emptyParkineoContestPoints()), rank: 0 }))
-    .sort(compareParkineoContestPoints)
-    .map((track, index) => ({ ...track, rank: index + 1 }))
+    .map((track) => ({ track, points: scores[track.id] || emptyParkineoContestPoints() }))
+    .sort((a, b) => compareParkineoContestPoints(
+      { ...a.points, published_at: a.track.published_at, id: a.track.id },
+      { ...b.points, published_at: b.track.published_at, id: b.track.id },
+    ))
+    .map(({ track, points }, index) => ({ ...track, ...publicParkineoContestPoints(points), rank: index + 1 }))
 
   return { state, tracks: ranked }
 }
 
+/** Puntos vivos de un tema, tras guardar una nota. Sin el número de notas del público. */
+export async function loadParkineoTrackPoints(trackId: string, ownerId: string): Promise<ParkineoContestPublicPoints> {
+  const svc = createServiceSupabase()
+  const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string; rating: number }>((after, limit) => {
+    let q = svc
+      .from('parkineo_track_votes')
+      .select('id, track_id, user_id, rating')
+      .eq('track_id', trackId)
+      .order('id', { ascending: true })
+      .limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
+  const scores = scoreParkineoContestVotes(votes, { [trackId]: ownerId }, await loadParkineoJuryMap())
+  return publicParkineoContestPoints(scores[trackId] || emptyParkineoContestPoints())
+}
+
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v3'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v4'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

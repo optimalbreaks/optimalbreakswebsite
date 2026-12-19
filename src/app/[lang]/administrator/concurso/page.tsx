@@ -31,6 +31,7 @@ type TrackRow = {
   created_at: string
   votes: number
   points_users: number
+  votes_users?: number
   points_optimal: number
   points_godino: number
   points_samay: number
@@ -340,7 +341,7 @@ export default function ContestAdminPage() {
                       {formatTrackLength(track.duration_seconds)}
                       {' · '}
                       {formatParkineoPoints(track.votes || 0)} {track.votes === 1 ? 'punto' : 'puntos'}
-                      {` · usu. ${formatParkineoPoints(track.points_users || 0)} · OB ${formatParkineoPoints(track.points_optimal || 0)} · Godino ${formatParkineoPoints(track.points_godino || 0)} · Samay ${formatParkineoPoints(track.points_samay || 0)} · Freq. ${formatParkineoPoints(track.points_frequency || 0)}`}
+                      {` · usu. ${formatParkineoPoints(track.points_users || 0)} (${track.votes_users || 0} ${track.votes_users === 1 ? 'nota' : 'notas'}) · OB ${formatParkineoPoints(track.points_optimal || 0)} · Godino ${formatParkineoPoints(track.points_godino || 0)} · Samay ${formatParkineoPoints(track.points_samay || 0)} · Freq. ${formatParkineoPoints(track.points_frequency || 0)}`}
                       {track.contest_phase ? ` · fase ${track.contest_phase}` : ' · fuera'}
                       {eligible ? '' : ' · anterior al concurso'}
                       {parkineoTrackCycleLabel(track.cycle, true) ? ` · ${parkineoTrackCycleLabel(track.cycle, true)}` : ''}

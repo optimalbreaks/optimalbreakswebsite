@@ -99,7 +99,6 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
             'La columna de usuarios es la media de las notas del público. Optimal Breaks, Godino, Samay Records y Frequency Fusion suman su nota entera. El total es esa media más las cuatro notas del jurado.',
-            'Si hay empate a total, pasa quien tenga más media del público.',
             'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 2. Esos 2 ya tienen sello. Luego hay una final: primero y segundo.',
           ],
         },
@@ -145,7 +144,6 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           rules: [
             'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
             'The users column is the average of the public ratings. Optimal Breaks, Godino, Samay Records and Frequency Fusion add their full rating. The total is that average plus the four jury ratings.',
-            'If the total is tied, the track with the higher public average goes through.',
             'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 2. Those 2 already have a label. Then there is a final: first and second.',
           ],
         },

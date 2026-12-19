@@ -17,7 +17,7 @@ import {
   type ParkineoTrackErrorCode,
   type ParkineoTrackLang,
 } from '@/lib/parkineo-tracks'
-import { loadParkineoContestStateLive, loadParkineoJuryMap } from '@/lib/parkineo-contest-board'
+import { loadParkineoContestStateLive, loadParkineoJuryMap, loadParkineoTrackPoints } from '@/lib/parkineo-contest-board'
 import { revalidateParkineo } from '@/lib/revalidate-public'
 
 export const dynamic = 'force-dynamic'
@@ -268,19 +268,23 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     .eq('user_id', userId)
     .eq('track_id', id)
     .maybeSingle()
+  // La respuesta lleva los puntos vivos del tema: la tabla los pinta sin esperar a la caché.
+  const done = async (marked: boolean) => {
+    revalidateParkineo()
+    const points = await loadParkineoTrackPoints(id, track.user_id).catch(() => null)
+    return NextResponse.json({ marked, rating, points })
+  }
   if (rating === 0) {
     if (existing) {
       const { error } = await svc.from('parkineo_track_votes').delete().eq('id', existing.id)
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     }
-    revalidateParkineo()
-    return NextResponse.json({ marked: false, rating: 0 })
+    return done(false)
   }
   if (existing) {
     const { error } = await svc.from('parkineo_track_votes').update({ rating }).eq('id', existing.id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    revalidateParkineo()
-    return NextResponse.json({ marked: true, rating })
+    return done(true)
   }
   const { error } = await svc.from('parkineo_track_votes').insert({ user_id: userId, track_id: id, rating })
   if (error) {
@@ -291,13 +295,11 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
         .eq('user_id', userId)
         .eq('track_id', id)
       if (upError) return NextResponse.json({ error: upError.message }, { status: 500 })
-      revalidateParkineo()
-      return NextResponse.json({ marked: true, rating })
+      return done(true)
     }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
-  revalidateParkineo()
-  return NextResponse.json({ marked: true, rating })
+  return done(true)
 }
 
 async function uniqueSlug(

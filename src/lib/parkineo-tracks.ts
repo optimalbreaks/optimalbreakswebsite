@@ -76,8 +76,22 @@ export type ParkineoContestPoints = {
   votes: number
 }
 
-export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPoints & {
+/** Lo que sale a la web. El número de notas del público (`votes_users`) es interno. */
+export type ParkineoContestPublicPoints = Omit<ParkineoContestPoints, 'votes_users'>
+
+export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPublicPoints & {
   rank: number
+}
+
+export function publicParkineoContestPoints(points: ParkineoContestPoints): ParkineoContestPublicPoints {
+  return {
+    points_users: points.points_users,
+    points_optimal: points.points_optimal,
+    points_godino: points.points_godino,
+    points_samay: points.points_samay,
+    points_frequency: points.points_frequency,
+    votes: points.votes,
+  }
 }
 
 export function emptyParkineoContestPoints(): ParkineoContestPoints {
@@ -128,12 +142,16 @@ export function isParkineoJurySeat(value: string): value is ParkineoJurySeat {
   return PARKINEO_JURY_SEATS.some((row) => row.seat === value)
 }
 
+/**
+ * Empate a total: gana quien tenga más notas del público (número de votos, no la media).
+ * Es un dato interno: no se enseña ni se explica en la web pública.
+ */
 export function compareParkineoContestPoints(
   a: ParkineoContestPoints & { published_at?: string | null; id: string },
   b: ParkineoContestPoints & { published_at?: string | null; id: string },
 ): number {
   return b.votes - a.votes
-    || b.points_users - a.points_users
+    || b.votes_users - a.votes_users
     || String(a.published_at || '').localeCompare(String(b.published_at || ''))
     || a.id.localeCompare(b.id)
 }
