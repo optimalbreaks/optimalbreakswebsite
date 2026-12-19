@@ -408,20 +408,32 @@ Script: [`scripts/upload-storage-media.mjs`](scripts/upload-storage-media.mjs). 
 
 ---
 
-## Authentication (Supabase Auth and email templates)
+## Authentication (Supabase Auth, Google OAuth and email templates)
 
 **App routes:**
 
-- `src/app/[lang]/login/` — sign up, sign in, forgot password (sends recovery email).
+- `src/app/[lang]/login/` — email/password sign up & sign in, **Google OAuth** (“Continue with Google” on login & sign up), and forgot password (sends recovery email). Reads `?next=` (safe internal redirect) and `?auth_error=` (`cancelled`, `exchange`, `timeout`, `oauth`) to show bilingual error messages. In sign-up mode, ticking **“I'm a break artist”** before clicking Google also stores `ob_artist_intent` in `localStorage`.
 - `src/app/[lang]/reset-password/` — **new password form** after a valid recovery session (this is the screen users expect after clicking the email link).
 - `src/app/[lang]/auth/confirm/route.ts` — **server** [`verifyOtp`](https://supabase.com/docs/reference/javascript/auth-verifyotp) with `token_hash` + `type` from the link query string; sets the session cookie and redirects. **`type=recovery`** → `/{lang}/reset-password`; other types (e.g. signup) → `/{lang}/login` (or a safe `?next=` path only).
-- `src/app/[lang]/auth/callback/` — **client page** for **OAuth (Google) PKCE**: exchanges `?code=` via `exchangeCodeForSession`, or listens for auth events. If Supabase lands here **without** `code` but with email params (e.g. `token_hash` nested inside `?next=`), the client **redirects to** `/{lang}/auth/confirm` so the server can finish verification (avoids hanging on “Confirming session…”).
+- `src/app/[lang]/auth/callback/` — **client page** for **OAuth (Google) PKCE**: handles `?error=access_denied` / OAuth errors immediately (redirects to `/{lang}/login?auth_error=cancelled|oauth` without waiting for timeout); checks `getSession()` before and after `exchangeCodeForSession(code)` and handles `INITIAL_SESSION` so the automatic exchange from `@supabase/ssr` (`detectSessionInUrl`) never races into a false `auth_error=exchange`. If Supabase lands here **without** `code` but with email params (e.g. `token_hash` nested inside `?next=`), the client **redirects to** `/{lang}/auth/confirm` so the server can finish verification (avoids hanging on “Confirming session…”).
 - Legacy: `src/app/api/auth/callback/route.ts` — redirects to `/{locale}/auth/callback` preserving `code` / `next` for old `redirect_to` values.
 
 Helpers: `src/lib/auth-callback.ts` (`normalizeRelativeNext`, `isSafeAppPath`, `parseOtpFromAuthCallbackParams`, etc.). Middleware skips session refresh on paths containing `/auth/callback` and `/auth/confirm` so auth cookies are not disturbed mid-flow.
 
+**Google OAuth (live since 19 Dec 2026, commit `b76a3a63`):**
+
+- **Google Cloud Console:** account `contacto@optimalbreaks.com`, project **`Optimal Breaks`** (`optimal-breaks`, number `329041278760`).
+  - **Branding:** app name `Optimal Breaks`, support/developer email `contacto@optimalbreaks.com`, homepage `https://www.optimalbreaks.com`, privacy `/es/privacy`, terms `/es/terms`, authorized domains `optimalbreaks.com` and `wfekymvossnjdncbvtua.supabase.co`. **No logo** uploaded intentionally so Google does not hold the consent screen for brand review (basic scopes `openid` / `email` / `profile` work immediately).
+  - **Audience:** External, status **In production** (any Google account can sign in).
+  - **OAuth 2.0 Web Client:** `Optimal Breaks Web (Supabase)` (client ID `329041278760-d8e3uog9nisf8k3n5fg96kjfersmk2l6.apps.googleusercontent.com`; client secret stored **only** in Supabase Auth, never in Git or `.env*`).
+    - Authorized JS origins: `https://www.optimalbreaks.com`, `https://optimalbreaks.com`, `http://localhost:3000`.
+    - Authorized redirect URI: `https://wfekymvossnjdncbvtua.supabase.co/auth/v1/callback`.
+- **Supabase Auth (`wfekymvossnjdncbvtua`):** Google provider enabled under **Authentication → Sign In / Providers → Google**. Allowed Redirect URLs: `https://www.optimalbreaks.com/**`, `https://optimalbreaks.com/**`, `http://localhost:3000/**`.
+- **Database & avatars (no migration required):** `on_auth_user_created` (`public.handle_new_user()`) already maps Google metadata (`full_name` / `name` → `profiles.display_name`, `avatar_url` / `picture` → `profiles.avatar_url`) with safe defaults (`role = 'user'`, `is_tracks_public = true`). Existing email/password accounts using the same Google address link automatically in Supabase Auth preserving `id`, saves, favorites, role and artist claims. `ProfileSection` renders `profile.avatar_url` (`referrerPolicy="no-referrer"`, fallback to initial), `lh3.googleusercontent.com` is allowed in `next.config.js`, and `/[lang]/privacy` §9 discloses Google sign-in data.
+
 **Redirects from the app (must match [URL Configuration](https://supabase.com/dashboard/project/_/auth/url-configuration) allow list):**
 
+- **Google OAuth** — `signInWithGoogle(nextPath?)` (`AuthProvider.tsx`) → `https://…/{lang}/auth/callback?next=…` (defaults to `/{lang}/dashboard`).
 - **Sign up** — `emailRedirectTo` → `https://…/{lang}/auth/confirm` (email link should hit this route with `token_hash` + `type`; see templates below).
 - **Password reset** — `redirectTo` → `https://…/{lang}/auth/confirm` (same; after `verifyOtp`, user is sent to `/{lang}/reset-password`).
 
@@ -501,7 +513,7 @@ Layout below is relative to the **repo root** (the directory that contains `pack
 │   │       │   └── [slug]/     # Individual blog posts
 │   │       ├── mixes/          # Essential mixes, classic sets, radio shows
 │   │       ├── dashboard/      # Logged-in user area (favorites, sightings, …)
-│   │       ├── login/          # Email/password auth, forgot password
+│   │       ├── login/          # Email/password + Google OAuth auth, forgot password
 │   │       ├── auth/confirm/   # GET route: verifyOtp(token_hash, type) → session + redirect
 │   │       ├── auth/callback/  # Client: OAuth PKCE (?code=); repair → /auth/confirm if needed
 │   │       ├── reset-password/ # New password after recovery (session from /auth/confirm)
@@ -793,7 +805,7 @@ Open [http://localhost:3000](http://localhost:3000) — you'll be redirected to 
 | My account — sections | `/[lang]/mi-cuenta/favoritos`, `.../vistos-en-vivo`, `.../eventos`, `.../resenas`, `.../mixes`, `.../tracks`, `.../almas-gemelas`, `.../artista`, `.../perfil` | Each user area lives in its own page (no in-page tabs). Legacy `/dashboard?tab=xxx` URLs redirect automatically. Soulmates + privacy toggle: [`docs/USER_ENGAGEMENT.md`](docs/USER_ENGAGEMENT.md). |
 | Artist area (verified) | `/[lang]/mi-cuenta/artista` | Claim your artist identity (search catalog or request a new profile), verification status, toggle **accepts_bookings**, booking inbox and sent requests. Public **REQUEST BOOKING** button shows on the artist page only when `accepts_bookings = TRUE`. The claimed artist sees **MY INBOX** on their public page instead, plus a badge in the header / My Breaks tabs. New requests also email the claimed account. Approving a claim emails the artist (profile verified; bookings stay off until they toggle Open). Admin: `/[lang]/administrator/claims` + `/[lang]/administrator/bookings`. Spec: [`docs/GUIA_IMPLEMENTACION_BOOKINGS.md`](docs/GUIA_IMPLEMENTACION_BOOKINGS.md) |
 | My Tracks (public) | `/[lang]/u/<userId>/tracks` | Shareable read-only version of a user's saved-tracks list; third-party visitors can play/sort/filter and save tracks to **their** list. |
-| Login | `/[lang]/login` | Supabase auth (sign up, sign in, forgot password → email link) |
+| Login | `/[lang]/login` | Supabase auth (Google OAuth + email/password sign up & sign in, forgot password → email link) |
 | Reset password | `/[lang]/reset-password` | New password after recovery email; session created by `/{lang}/auth/confirm` (or repaired via `/{lang}/auth/callback` → confirm) |
 | Privacy / Terms / Cookies | `/[lang]/privacy`, etc. | Legal pages |
 | About | `/[lang]/about` | Project manifesto, contact, collaborate, submit |

@@ -82,19 +82,30 @@ Detalle técnico en inglés: **[README.md — Performance & Core Web Vitals](./R
 
 ---
 
-- **`/{lang}/login`** — registro, entrada y «¿Olvidaste tu contraseña?» (Supabase envía el correo).
+## Autenticación (Supabase Auth, Google OAuth y correos)
+
+- **`/{lang}/login`** — registro y entrada con **Google OAuth** o con email/contraseña, y «¿Olvidaste tu contraseña?» (Supabase envía el correo). Respeta `?next=` (ruta interna segura), guarda `ob_artist_intent` si en registro marcan «Soy artista de break» antes de pulsar Google, y traduce `?auth_error=` (`cancelled`, `exchange`, `timeout`, `oauth`) a mensajes ES/EN.
 - **`/{lang}/reset-password`** — pantalla donde el usuario **escribe la contraseña nueva** tras un enlace de recuperación válido (es el destino final del flujo).
 - **`/{lang}/auth/confirm`** (Route Handler en servidor) — recibe `token_hash` y `type` en la query, llama a **`verifyOtp`**, fija la sesión en cookies y redirige: **`type=recovery`** → `reset-password`; alta y otros tipos → `login` (u otra ruta interna segura).
-- **`/{lang}/auth/callback`** (página cliente) — sobre todo **OAuth (Google)** con `?code=` (`exchangeCodeForSession`). Si el correo antiguo o una redirección rara lleva aquí **sin** `code` pero con datos de verificación (p. ej. `token_hash` metido dentro de `next`), la app **redirige a** `/auth/confirm` para no quedarse colgada en «Confirmando sesión…».
+- **`/{lang}/auth/callback`** (página cliente) — **OAuth (Google) PKCE** con `?code=`. Si el usuario cancela en Google (`?error=access_denied`), vuelve al instante a `/login?auth_error=cancelled` sin esperar al timeout. Comprueba `getSession()` antes y después de `exchangeCodeForSession` y atiende `INITIAL_SESSION` para evitar la carrera con el intercambio automático de `@supabase/ssr` (`detectSessionInUrl`). Si un correo antiguo o una redirección rara lleva aquí **sin** `code` pero con datos de verificación (p. ej. `token_hash` metido dentro de `next`), la app **redirige a** `/auth/confirm` para no quedarse colgada en «Confirmando sesión…».
 - **`/api/auth/callback`** — legado; redirige al callback con idioma preservando parámetros.
 
-**Desde la app:** `emailRedirectTo` y `redirectTo` apuntan a **`https://…/{lang}/auth/confirm`** (no al callback). En **URL Configuration** de Supabase deben estar permitidos el origen de producción y local (`https://www.optimalbreaks.com/**`, `http://localhost:3000/**`, etc.).
+**Google OAuth (activo en producción desde el 19 dic 2026, commit `b76a3a63`):**
+
+- **Google Cloud Console:** cuenta `contacto@optimalbreaks.com`, proyecto **`Optimal Breaks`** (`optimal-breaks`, número `329041278760`).
+  - **Marca:** app `Optimal Breaks`, soporte/desarrollador `contacto@optimalbreaks.com`, home `https://www.optimalbreaks.com`, privacidad `/es/privacy`, condiciones `/es/terms`, dominios autorizados `optimalbreaks.com` y `wfekymvossnjdncbvtua.supabase.co`. **Sin logotipo** a propósito para no entrar en revisión de marca de Google (con scopes básicos `openid` / `email` / `profile` funciona de inmediato).
+  - **Público:** **Usuarios externos**, estado **`En producción`** (disponible para cualquier cuenta de Google).
+  - **Cliente OAuth 2.0 Web:** `Optimal Breaks Web (Supabase)` (Client ID `329041278760-d8e3uog9nisf8k3n5fg96kjfersmk2l6.apps.googleusercontent.com`; el Client Secret vive **solo** en Supabase Auth, nunca en Git ni en `.env*`). Orígenes JS autorizados: `https://www.optimalbreaks.com`, `https://optimalbreaks.com`, `http://localhost:3000`. URI de redireccionamiento autorizado: `https://wfekymvossnjdncbvtua.supabase.co/auth/v1/callback`.
+- **Supabase (`wfekymvossnjdncbvtua`):** proveedor Google activado en **Authentication → Sign In / Providers → Google**. **Redirect URLs** permitidas: `https://www.optimalbreaks.com/**`, `https://optimalbreaks.com/**`, `http://localhost:3000/**`.
+- **Base de datos y avatares (sin migraciones):** el trigger `on_auth_user_created` (`public.handle_new_user()`) ya mapea los metadatos de Google (`full_name` / `name` → `profiles.display_name`, `avatar_url` / `picture` → `profiles.avatar_url`) con defaults seguros (`role = 'user'`, `is_tracks_public = true`). Quien ya tenía cuenta con el mismo correo queda enlazado automáticamente por Supabase Auth conservando `id`, saves, favoritos, rol y claims. `ProfileSection` pinta `profile.avatar_url` (`referrerPolicy="no-referrer"`, fallback a inicial), `lh3.googleusercontent.com` está permitido en `next.config.js`, y `/[lang]/privacy` §9 informa del acceso con Google.
+
+**Desde la app:** Google OAuth (`signInWithGoogle(nextPath?)` en `AuthProvider`) redirige a **`https://…/{lang}/auth/callback?next=…`** (por defecto `/{lang}/dashboard`). Los correos (`emailRedirectTo` y `redirectTo`) apuntan a **`https://…/{lang}/auth/confirm`** (no al callback). En **URL Configuration** de Supabase deben estar permitidos el origen de producción y local (`https://www.optimalbreaks.com/**`, `https://optimalbreaks.com/**`, `http://localhost:3000/**`).
 
 **Plantillas HTML** en [`mailing/supabase/`](./mailing/supabase/): el botón principal usa **`{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=…`** para que el primer clic vaya a **tu** `/auth/confirm`. Cópialas en **Authentication → Email**. Detalle: [`mailing/supabase/README.md`](./mailing/supabase/README.md).
 
 **SMTP propio (OVH, etc.):** Auth (opcional en el dashboard) y **campañas** (`SMTP_*` en `.env.local`, `npm run mail:campaign`). Desactiva el tracking de enlaces que reescriba URLs. Campañas: [`docs/GUIA_MAILS.md`](./docs/GUIA_MAILS.md).
 
-Documentación en inglés: [README.md — Authentication](README.md#authentication-supabase-auth-and-email-templates).
+Documentación en inglés: [README.md — Authentication](README.md#authentication-supabase-auth-google-oauth-and-email-templates).
 
 ---
 
