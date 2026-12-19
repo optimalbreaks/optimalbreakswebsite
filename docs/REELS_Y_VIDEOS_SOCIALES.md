@@ -203,7 +203,7 @@ El @ no lo escribe el modelo. Lo añade la web al final del pie, una cuenta por 
 
 | Quién | De dónde sale el @ |
 |---|---|
-| **Artista** | `artists.socials.instagram`, si es una URL de Instagram. A 19 dic 2026 lo tienen **255 de 718** fichas. El 10 nov eran 103: 19 se copiaron ese día desde los textos de los reels de Godino, donde el @ ya se había comprobado a mano y el nombre casaba con una sola ficha. El 19 dic se añadieron los que @optimal.breaks, Kultura Breakz o la bio de SoundCloud/Beatport ya citaban, y solo después de abrir el perfil. |
+| **Artista** | `artists.socials.instagram`, si es una URL de Instagram. A 19 dic 2026 lo tienen **260 de 718** fichas. El 10 nov eran 103: 19 se copiaron ese día desde los textos de los reels de Godino, donde el @ ya se había comprobado a mano y el nombre casaba con una sola ficha. El 19 dic se añadieron los que @optimal.breaks, Kultura Breakz o la bio de SoundCloud/Beatport ya citaban, y solo después de abrir el perfil. |
 | **Sello** | `labels.socials.instagram`; si falta, se usa una web que sea Instagram o el Instagram de la organización vinculada (`labels.organization_id`). A 19 dic 2026 lo tienen **34 de 191** fichas. Nunca se fabrica un @ desde el nombre. |
 | **Regalo de Woter** | Además, `@optimal.breaks` y `@woter_dj`, dentro del texto y al final: son el requisito de la descarga. `@optimalbreaks` sin punto es otra cuenta y no vale. |
 
