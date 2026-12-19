@@ -9,7 +9,8 @@ import { PARKINEO_PUBLIC_COLUMNS } from '@/lib/parkineo'
 import { COMIC_IMG } from '@/content/comic'
 import ParkineoBoard, { type ParkineoListItem } from '@/components/ParkineoBoard'
 import ParkineoTracks from '@/components/ParkineoTracks'
-import { loadParkineoContestBoard } from '@/lib/parkineo-contest-board'
+import { loadParkineoContestBoard, loadParkineoContestLabels } from '@/lib/parkineo-contest-board'
+import ParkineoContestLabels, { ParkineoContestLabelsStrip } from '@/components/ParkineoContestLabels'
 import { PARKINEO_CONTEST } from '@/lib/parkineo-tracks'
 
 export const revalidate = 300
@@ -36,7 +37,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
       .range(from, to),
   ).catch(() => [] as ParkineoListItem[])
 
-  const board = await loadParkineoContestBoard()
+  const [board, contestLabels] = await Promise.all([loadParkineoContestBoard(), loadParkineoContestLabels()])
 
   const facts = es
     ? ['Gratis', 'Un tema por fase', 'Dos sellos']
@@ -118,6 +119,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 {es ? 'Bases' : 'Rules'}
               </Link>
             </div>
+            <ParkineoContestLabelsStrip lang={lang} labels={contestLabels} />
             <ul className="mt-6 mb-0 p-0 list-none flex flex-wrap gap-2">
               {facts.map((f) => (
                 <li
@@ -151,6 +153,9 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
               </Link>
             </figcaption>
           </figure>
+        </div>
+        <div className="mx-auto max-w-[1280px]">
+          <ParkineoContestLabels lang={lang} labels={contestLabels} />
         </div>
       </section>
       <ParkineoTracks lang={lang} state={board.state} />

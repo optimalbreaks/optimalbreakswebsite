@@ -226,6 +226,40 @@ export const PARKINEO_CONTEST = {
   startsAt: '2026-12-17T00:00:00+01:00',
 } as const
 
+/** Un sello del concurso, como se pinta en el hero de /parkineo. */
+export type ParkineoContestLabel = {
+  slug: string
+  name: string
+  image_url: string | null
+  website: string | null
+  instagram: string | null
+  beatport_url: string | null
+}
+
+/**
+ * Sellos que ponen el premio. Se leen de `labels` por slug (logo y enlaces
+ * al día con su ficha); esto es el respaldo si la lectura falla.
+ * Datos copiados de data/labels/*.json el 19 dic 2026.
+ */
+export const PARKINEO_CONTEST_LABELS_FALLBACK: readonly ParkineoContestLabel[] = [
+  {
+    slug: 'samay-records',
+    name: 'Samay Records',
+    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/samay-records/logo.jpg',
+    website: 'https://samayrecords.bandcamp.com/',
+    instagram: 'https://www.instagram.com/samay_records/',
+    beatport_url: 'https://www.beatport.com/label/samay-records/102251',
+  },
+  {
+    slug: 'frequency-fusion-records',
+    name: 'Frequency Fusion Records',
+    image_url: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-circle.jpg',
+    website: null,
+    instagram: 'https://www.instagram.com/frequency_fusion_records/',
+    beatport_url: 'https://www.beatport.com/label/frequency-fusion-records/120974',
+  },
+]
+
 export const PARKINEO_CONTEST_PHASES = [
   { phase: 1, cut: 20, es: 'Entrada', en: 'Entry', nextEs: 'Pasan 20', nextEn: '20 go through' },
   { phase: 2, cut: 10, es: 'Top 20', en: 'Top 20', nextEs: 'Pasan 10', nextEn: '10 go through' },

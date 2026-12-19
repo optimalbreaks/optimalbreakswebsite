@@ -8,8 +8,9 @@ import { unstable_cache } from 'next/cache'
 import { createCachedSupabase } from '@/lib/supabase-server'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
-import { PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
+import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
 import {
+  PARKINEO_CONTEST_LABELS_FALLBACK,
   PARKINEO_CONTEST_STATE_FALLBACK,
   PARKINEO_TRACK_PUBLIC_COLUMNS,
   compareParkineoContestPoints,
@@ -20,6 +21,7 @@ import {
   parseParkineoRating,
   publicParkineoContestPoints,
   roundParkineoPoints,
+  type ParkineoContestLabel,
   type ParkineoContestPhase,
   type ParkineoContestPoints,
   type ParkineoContestPublicPoints,
@@ -209,6 +211,44 @@ export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> 
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()
+}
+
+/**
+ * Los dos sellos del concurso desde su ficha (`labels`), en el orden de la
+ * configuración. Lo que falte en la ficha se completa con el respaldo.
+ */
+export async function loadParkineoContestLabels(): Promise<ParkineoContestLabel[]> {
+  const fallback = [...PARKINEO_CONTEST_LABELS_FALLBACK]
+  try {
+    const supabase = createCachedSupabase(300, [PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG])
+    const { data, error } = await supabase
+      .from('labels')
+      .select('slug, name, image_url, website, socials, beatport_url')
+      .in('slug', fallback.map((row) => row.slug))
+    if (error || !data) return fallback
+    const rows = data as Array<{
+      slug: string
+      name: string | null
+      image_url: string | null
+      website: string | null
+      socials: Record<string, string> | null
+      beatport_url: string | null
+    }>
+    return fallback.map((base) => {
+      const row = rows.find((r) => r.slug === base.slug)
+      if (!row) return base
+      return {
+        slug: base.slug,
+        name: row.name?.trim() || base.name,
+        image_url: row.image_url?.trim() || base.image_url,
+        website: row.website?.trim() || base.website,
+        instagram: row.socials?.instagram?.trim() || base.instagram,
+        beatport_url: row.beatport_url?.trim() || base.beatport_url,
+      }
+    })
+  } catch {
+    return fallback
+  }
 }
 
 export function parkineoContestCut(phase: number): number {
