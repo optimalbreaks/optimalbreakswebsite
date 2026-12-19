@@ -67,8 +67,9 @@ const ROW_LEADER = 'bg-[#e85d04]/50'
 const ROW_IN_CUT = 'bg-[#f7e733]/50'
 
 // La columna Total va entre dos rayas, de la cabecera al final. El margen negativo
-// se come el relleno de la fila para que las rayas no se corten entre filas.
-const TOTAL_CELL = 'flex justify-center self-stretch border-x-[3px] text-center'
+// se come el relleno de la fila para que las rayas no se corten entre filas. En el móvil
+// el Total es la última columna: llega al borde de la tabla y solo lleva la raya izquierda.
+const TOTAL_CELL = 'flex justify-center self-stretch border-l-[3px] -mr-1.5 md:mr-0 md:border-r-[3px] text-center'
 
 function UsersMark() {
   return (
@@ -471,7 +472,7 @@ export default function ParkineoContestStandings({
                   return (
                     <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                       <div
-                        className={`${ROW_GRID} items-center pt-3 pb-4 md:py-3.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${rowTone}`}
+                        className={`${ROW_GRID} items-center pt-3 pb-5 md:py-3.5 border-t-[2px] border-[var(--ink)] ${index === 0 ? 'border-t-0' : ''} ${rowTone}`}
                       >
                         <span
                           className={`${CELL.pos} flex h-7 w-7 md:h-9 md:w-9 lg:h-10 lg:w-10 items-center justify-center border-[3px] border-[var(--ink)] ${
@@ -506,7 +507,7 @@ export default function ParkineoContestStandings({
                             {scoreOrDash(live[`points_${item.seat}`])}
                           </span>
                         ))}
-                        <span className={`${CELL.total} ${TOTAL_CELL} items-center -mt-3 -mb-4 md:-my-3.5 border-[var(--ink)] text-[13px] md:text-[18px] lg:text-[20px]`} style={DISPLAY}>
+                        <span className={`${CELL.total} ${TOTAL_CELL} items-center -mt-3 -mb-5 md:-my-3.5 border-[var(--ink)] text-[13px] md:text-[18px] lg:text-[20px]`} style={DISPLAY}>
                           {formatParkineoPoints(live.votes)}
                         </span>
                         <div className={`${CELL.stars} flex items-center justify-center self-stretch`}>
