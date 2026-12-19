@@ -119,7 +119,6 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 {es ? 'Bases' : 'Rules'}
               </Link>
             </div>
-            <ParkineoContestLabelsStrip lang={lang} labels={contestLabels} />
             <ul className="mt-6 mb-0 p-0 list-none flex flex-wrap gap-2">
               {facts.map((f) => (
                 <li
@@ -154,7 +153,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
             </figcaption>
           </figure>
         </div>
-        <div className="mx-auto max-w-[1280px]">
+        <div className="mx-auto mt-10 max-w-[1280px]">
+          <ParkineoContestLabelsStrip lang={lang} labels={contestLabels} />
           <ParkineoContestLabels lang={lang} labels={contestLabels} />
         </div>
       </section>
