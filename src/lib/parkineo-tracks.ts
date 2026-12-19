@@ -59,8 +59,8 @@ export const PARKINEO_JURY_SEATS = [
     en: 'Frequency Fusion',
     shortEs: 'Frequency',
     shortEn: 'Frequency',
-    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-mark.jpg',
-    round: false,
+    logo: 'https://wfekymvossnjdncbvtua.supabase.co/storage/v1/object/public/media/labels/frequency-fusion-records/logo-circle.jpg',
+    round: true,
   },
 ] as const
 
