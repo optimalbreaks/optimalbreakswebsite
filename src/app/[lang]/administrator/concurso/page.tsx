@@ -248,8 +248,8 @@ export default function ContestAdminPage() {
           Votos cualificados · estrellas
         </h2>
         <p className="mt-0 mb-4 text-[13px] leading-relaxed" style={MONO}>
-          El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas seis cuentas suman su nota entera. Optimal Breaks, Godino y Jan-B ya están fichados.
-          Dirty Kitchen Rave, Frequency Fusion y Samay Records se vinculan aquí cuando tengan cuenta en la web, con el email de esa cuenta.
+          El público pone de media a cinco estrellas; la columna de usuarios es la media. Estas seis cuentas suman su nota entera. Optimal Breaks, Godino, Jan-B, Dirty Kitchen Rave y Samay Records ya están fichados.
+          Frequency Fusion se vincula aquí cuando tenga cuenta en la web, con el email de esa cuenta.
         </p>
         <div className="grid gap-3">
           {PARKINEO_JURY_SEATS.map((item) => {
