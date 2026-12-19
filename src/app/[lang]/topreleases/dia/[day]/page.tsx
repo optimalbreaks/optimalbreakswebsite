@@ -86,6 +86,10 @@ function dayReelOf(
       artwork: t.artwork_url,
       audio: reelAudio(t.audio_src),
     })),
+    selected: (picks.length ? picks : sounding).map((t) => ({
+      artists: t.artists,
+      label: t.label || '',
+    })),
     rest: shelf.map((t) => ({ artwork: t.artwork_url })),
   }
   return {

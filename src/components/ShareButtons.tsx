@@ -278,6 +278,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           pickCount: d.pickCount,
           playedCount: d.picks.length,
           picks: d.picks.map((t) => ({ title: t.title, artists: t.artists, label: t.label })),
+          selected: d.selected,
           alsoOut: d.rest.length,
         },
       })
