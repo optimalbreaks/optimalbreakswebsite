@@ -8,6 +8,7 @@ import { requireAdmin } from '@/lib/admin-auth'
 import { removeTrackFromSite } from '@/lib/admin-remove-track'
 
 export const runtime = 'nodejs'
+export const maxDuration = 60
 
 export async function POST(request: NextRequest) {
   const auth = await requireAdmin(request)

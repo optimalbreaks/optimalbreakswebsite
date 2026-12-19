@@ -273,6 +273,34 @@ export function parsePlayParam(
   return null
 }
 
+/** El admin acaba de quitar un tema: las listas lo sacan sin recargar. */
+export const TRACK_REMOVED_EVENT = 'ob-track-removed'
+
+export function notifyTrackRemoved(play: string): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(TRACK_REMOVED_EVENT, { detail: { play } }))
+}
+
+export function playFromTrackRemovedEvent(event: Event): string | null {
+  const play = (event as CustomEvent<{ play?: unknown }>).detail?.play
+  return typeof play === 'string' && play.trim() ? play.trim() : null
+}
+
+/** ¿Esta fila es el tema que el admin acaba de quitar? */
+export function removedPlayHitsCatalogRow(
+  play: string,
+  row: { id?: string | null; source?: string | null; linkUrl?: string | null },
+): boolean {
+  const parsed = parsePlayParam(play)
+  if (!parsed || parsed.kind === 'legacy') return false
+  if (parsed.kind === 'beatport') {
+    return extractBeatportTrackId(row.linkUrl) === parsed.id
+  }
+  if (!row.id || row.id !== parsed.id) return false
+  if (parsed.kind === 'vinyl') return !row.source || row.source === 'vinyl'
+  return !row.source || row.source === parsed.source
+}
+
 /**
  * Reescribe la URL de artwork de un track a una resolución apta para OG en
  * redes (mínimo 600×315 según Facebook; recomendado ≥1200×1200).

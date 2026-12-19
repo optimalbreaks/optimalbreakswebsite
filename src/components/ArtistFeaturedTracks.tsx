@@ -9,7 +9,7 @@ import type { PreviewTrack } from '@/components/DeckAudioProvider'
 import SaveTrackButton from '@/components/SaveTrackButton'
 import TrackShareButton, { BandcampLinkButton, BeatportLinkButton, SpotifyLinkButton, TidalLinkButton } from '@/components/TrackShareButton'
 import { ArtistNames, LabelName } from '@/components/ArtistNames'
-import { formatTrackReleaseDisplay, formatAdvanceReleaseDay, isAdvanceRelease, buildVinylSharePath, vinylArtworkCandidates, vinylArtworkUseNativeImg, effectiveReleaseYear, releaseSortTimestampMs } from '@/lib/share-track'
+import { formatTrackReleaseDisplay, formatAdvanceReleaseDay, isAdvanceRelease, buildVinylSharePath, vinylArtworkCandidates, vinylArtworkUseNativeImg, effectiveReleaseYear, releaseSortTimestampMs, TRACK_REMOVED_EVENT, playFromTrackRemovedEvent, removedPlayHitsCatalogRow } from '@/lib/share-track'
 import { isArchiveFeaturedTrack } from '@/lib/charts-archive'
 import type { ArtistFeaturedPick } from '@/lib/artist-related-content'
 import type { ChartFeaturedTrack, ChartTrackSource, SavedChartTrackSnapshot } from '@/types/database'
@@ -192,6 +192,7 @@ export default function ArtistFeaturedTracks({
   const [sortBy, setSortBy] = useState<OnSiteSort>('release')
   const [visibleCount, setVisibleCount] = useState(ON_SITE_PAGE)
   const [openYoutubeKey, setOpenYoutubeKey] = useState<string | null>(null)
+  const [removedPlays, setRemovedPlays] = useState<string[]>([])
   const pathname = usePathname()
   const {
     previewQueue, previewIndex, previewGroupKey, previewPlaying,
@@ -217,6 +218,16 @@ export default function ArtistFeaturedTracks({
     })
   }, [])
 
+  useEffect(() => {
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      setRemovedPlays((prev) => (prev.includes(play) ? prev : [...prev, play]))
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
+  }, [])
+
   // Hash #nr-row-<id> (click en el título del mini reproductor → volver al
   // origen): expande el panel para que la fila exista en el DOM; el scroll
   // y el destello los hace el propio reproductor cuando la encuentra.
@@ -232,6 +243,11 @@ export default function ArtistFeaturedTracks({
   const sortedPicks = useMemo(() => {
     const loc = lang === 'es' ? 'es' : 'en'
     const arr = picks.filter((pick) => {
+      if (removedPlays.some((play) => removedPlayHitsCatalogRow(play, {
+        id: pick.id,
+        source: pick.chartKind || 'featured',
+        linkUrl: pick.link_url,
+      }))) return false
       if (yearFilter === 'all') return true
       return effectiveReleaseYear(pick.release_date, pick.release_year) === yearFilter
     })
@@ -247,7 +263,7 @@ export default function ArtistFeaturedTracks({
         - releaseSortTimestampMs(a.release_date, a.release_year)
     })
     return arr
-  }, [picks, yearFilter, sortBy, lang, saveCounts])
+  }, [picks, yearFilter, sortBy, lang, saveCounts, removedPlays])
 
   // Al cambiar filtro u orden la paginación vuelve al principio (sin efecto).
   const [pageKey, setPageKey] = useState(`${yearFilter}|${sortBy}`)

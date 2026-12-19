@@ -16,6 +16,9 @@ import {
   proxyCatalogArtworkForDisplay,
   trackStoryMeta,
   SEARCH_NAV_EVENT,
+  TRACK_REMOVED_EVENT,
+  playFromTrackRemovedEvent,
+  removedPlayHitsCatalogRow,
 } from '@/lib/share-track'
 import { ArtistNames, LabelName } from '@/components/ArtistNames'
 import type { BeatportTopTrack, SavedChartTrackSnapshot } from '@/types/database'
@@ -186,6 +189,7 @@ export default function BeatportTopTracks({
   fallbackTrack,
 }: Props) {
   const [expanded, setExpanded] = useState(defaultExpanded)
+  const [removedPlays, setRemovedPlays] = useState<string[]>([])
   const pathname = usePathname()
   const {
     previewQueue, previewIndex, previewGroupKey, previewPlaying,
@@ -224,10 +228,27 @@ export default function BeatportTopTracks({
 
   const myQueueActive = previewGroupKey === groupKey && previewQueue.length > 0
 
+  useEffect(() => {
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      setRemovedPlays((prev) => (prev.includes(play) ? prev : [...prev, play]))
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
+  }, [])
+
+  const shownTracks = useMemo(
+    () => tracks.filter((t) => !removedPlays.some((play) => removedPlayHitsCatalogRow(play, {
+      linkUrl: t.beatport_url,
+    }))),
+    [tracks, removedPlays],
+  )
+
   // Solo los tracks con preview audible van a la cola global.
   const playableTracks = useMemo(
-    () => tracks.filter((t) => t.full_audio_url || t.sample_url),
-    [tracks],
+    () => shownTracks.filter((t) => t.full_audio_url || t.sample_url),
+    [shownTracks],
   )
 
   // Cada track del Top 10 lleva su propio `save` para que el botón "+/✓"
@@ -444,13 +465,13 @@ export default function BeatportTopTracks({
     />
   ) : null
 
-  if (!tracks.length) return tapOverlay
+  if (!shownTracks.length) return tapOverlay
 
   const hasAnySample = playableTracks.length > 0
   const title = heading || 'TOP 10 BEATPORT'
   const countLabel = lang === 'es'
-    ? `${tracks.length} ${tracks.length === 1 ? 'corte' : 'cortes'}`
-    : `${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'}`
+    ? `${shownTracks.length} ${shownTracks.length === 1 ? 'corte' : 'cortes'}`
+    : `${shownTracks.length} ${shownTracks.length === 1 ? 'track' : 'tracks'}`
 
   const playAllBtnLabel = myQueueActive
     ? `■ STOP ${previewIndex + 1}/${previewQueue.length}`
@@ -505,7 +526,7 @@ export default function BeatportTopTracks({
       {expanded && (
         <div role="region">
           <div className="border-t-4 border-[var(--ink)]">
-            {tracks.map((t, i) => {
+            {shownTracks.map((t, i) => {
               const isActive = isPlayingTrack(t)
               const isPausedHere = isActive && !previewPlaying
               const rowId = `bp-row-${t.position}`

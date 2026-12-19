@@ -15,7 +15,8 @@
 //
 // Admins y artistas con ficha reclamada ven además «IG» (Story), «R» (reel
 // vertical MP4 para Instagram) y «F» (vídeo horizontal 16:9 para Facebook,
-// solo descarga). Solo el admin ve detrás «X»: quita el tema de la web.
+// solo descarga). Solo el admin ve detrás un círculo rojo con X blanca,
+// del mismo tamaño que Spotify / TIDAL / Beatport: quita el tema de la web.
 // Si el tema tiene preview, los tres llevan su audio: antes
 // de generar se elige el fragmento de 30 s en `AudioSegmentPicker` (el mismo
 // para los tres). Sin preview: Story en imagen con aviso y vídeos mudos.
@@ -39,6 +40,7 @@ import {
   buildTrackSharePath,
   copyShareLink,
   extractBeatportTrackId,
+  notifyTrackRemoved,
   parsePlayParam,
   releaseBadge,
   storyFromSharePath,
@@ -178,6 +180,7 @@ export default function TrackShareButton(props: Props) {
   const removePlay = isAdmin ? resolveStoryPlayParam(props) : null
   const [confirmRemove, setConfirmRemove] = useState(false)
   const [removeState, setRemoveState] = useState<'idle' | 'busy' | 'error'>('idle')
+  const [removeError, setRemoveError] = useState('')
   const anyBusy = videoBusy || storyState === 'busy' || picker != null || removeState === 'busy'
 
   /** Query común de `/api/og/story` (Story PNG y datos del reel). */
@@ -683,21 +686,47 @@ export default function TrackShareButton(props: Props) {
           ? 'Vídeo horizontal para Facebook con audio del tema (si tiene preview): descarga el MP4 y copia el texto del post'
           : 'Horizontal video for Facebook with the track audio (if there is a preview): download MP4 and copy the post text')
 
+  async function postRemoveTrack(): Promise<{ ok: boolean; error: string }> {
+    const res = await fetch('/api/admin/remove-track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ play: removePlay }),
+    })
+    const json = await res.json().catch(() => ({} as { error?: string }))
+    if (res.ok) return { ok: true, error: '' }
+    return { ok: false, error: typeof json.error === 'string' ? json.error : '' }
+  }
+
   async function confirmRemoveTrack() {
     if (!removePlay || removeState === 'busy') return
     setRemoveState('busy')
+    setRemoveError('')
     try {
-      const res = await fetch('/api/admin/remove-track', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ play: removePlay }),
-      })
-      if (!res.ok) {
+      // Si el primer intento borró el tema y luego se cortó, el segundo
+      // encuentra la fila ya fuera y responde ok.
+      let result = await postRemoveTrack()
+      if (!result.ok) result = await postRemoveTrack()
+      if (!result.ok) {
+        setRemoveError(result.error)
         setRemoveState('error')
         return
       }
-      window.location.reload()
+      setConfirmRemove(false)
+      setRemoveState('idle')
+      notifyTrackRemoved(removePlay)
     } catch {
+      try {
+        const retry = await postRemoveTrack()
+        if (retry.ok) {
+          setConfirmRemove(false)
+          setRemoveState('idle')
+          notifyTrackRemoved(removePlay)
+          return
+        }
+        setRemoveError(retry.error)
+      } catch {
+        /* red caída */
+      }
       setRemoveState('error')
     }
   }
@@ -760,18 +789,19 @@ export default function TrackShareButton(props: Props) {
       {removePlay ? (
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); setConfirmRemove(true); setRemoveState('idle') }}
-          className={`${base} ${
-            removeState === 'error'
-              ? 'border-[var(--ink)] bg-[var(--red)] text-white'
-              : 'border-[var(--ink)] bg-transparent text-[var(--ink)] hover:bg-[var(--red)] hover:text-white active:bg-[var(--red)] active:text-white'
-          }`}
-          style={{ fontFamily: "'Courier Prime', monospace" }}
+          onClick={(e) => { e.stopPropagation(); setConfirmRemove(true); setRemoveState('idle'); setRemoveError('') }}
+          className={`${PLATFORM_BTN_BASE} cursor-pointer bg-[var(--red)] text-white hover:bg-[var(--ink)] active:bg-[var(--ink)] disabled:opacity-40`}
           title={removeTitle}
           aria-label={removeTitle}
           disabled={anyBusy}
         >
-          {removeState === 'busy' ? '…' : 'X'}
+          {removeState === 'busy' ? (
+            <span className="text-[11px] font-black leading-none" style={{ fontFamily: "'Courier Prime', monospace" }}>…</span>
+          ) : (
+            <svg viewBox="0 0 24 24" className={PLATFORM_ICON_CLS} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          )}
         </button>
       ) : null}
       {confirmRemove && removePlay && typeof document !== 'undefined'
@@ -801,7 +831,8 @@ export default function TrackShareButton(props: Props) {
                 </p>
                 {removeState === 'error' ? (
                   <p className="mt-2 text-sm font-bold text-[var(--red)]">
-                    {es ? 'No se pudo eliminar. Inténtalo otra vez.' : 'Could not remove it. Try again.'}
+                    {removeError
+                      || (es ? 'No se pudo eliminar. Inténtalo otra vez.' : 'Could not remove it. Try again.')}
                   </p>
                 ) : null}
                 <div className="mt-4 flex flex-wrap justify-end gap-2">

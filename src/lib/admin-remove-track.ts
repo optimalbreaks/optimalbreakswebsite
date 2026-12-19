@@ -6,6 +6,7 @@
 // en la cola para que el pase del día no lo vuelva a publicar.
 // ============================================
 
+import { waitUntil } from '@vercel/functions'
 import { parsePlayParam, extractBeatportTrackId } from '@/lib/share-track'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
@@ -146,31 +147,52 @@ async function removeFeaturedRow(
     .eq('id', featuredId)
     .maybeSingle()
   if (error) return { ok: false, error: error.message, status: 500 }
-  if (!row) return { ok: false, error: 'Ese tema ya no está en la web', status: 404 }
+  // Un reintento tras un corte de red: el tema ya no está, y eso es éxito.
+  if (!row) {
+    try {
+      await deleteSaves(sb, 'featured', featuredId)
+    } catch (e) {
+      console.error('[remove-track] saves featured leftover', e)
+    }
+    revalidatePublicCharts()
+    revalidatePublicCatalog()
+    return { ok: true, title: '' }
+  }
 
   const { error: delErr } = await sb.from('chart_featured_tracks').delete().eq('id', featuredId)
   if (delErr) return { ok: false, error: delErr.message, status: 500 }
-  await deleteSaves(sb, 'featured', featuredId)
 
   const beatportId = beatportIdFromLink(row.link_url)
-  if (beatportId) {
-    await discardBeatportQueue(sb, userId, {
-      beatportId,
-      linkUrl: row.link_url,
-      title: row.title,
-      mixName: row.mix_name || '',
-      artists: (row.artists || []) as ChartFeaturedArtist[],
-      label: row.label || '',
-      artworkUrl: row.artwork_url,
-      sampleUrl: row.sample_url,
-      bpm: row.bpm,
-      musicKey: row.music_key || '',
-      releaseDate: row.release_date,
-      releaseYear: row.release_year,
-    })
-    await deleteSaves(sb, 'beatport_top', beatportId)
-    await stripBeatportTop(sb, 'artists', beatportId)
-    await stripBeatportTop(sb, 'labels', beatportId)
+  try {
+    await deleteSaves(sb, 'featured', featuredId)
+    if (beatportId) {
+      await discardBeatportQueue(sb, userId, {
+        beatportId,
+        linkUrl: row.link_url,
+        title: row.title,
+        mixName: row.mix_name || '',
+        artists: (row.artists || []) as ChartFeaturedArtist[],
+        label: row.label || '',
+        artworkUrl: row.artwork_url,
+        sampleUrl: row.sample_url,
+        bpm: row.bpm,
+        musicKey: row.music_key || '',
+        releaseDate: row.release_date,
+        releaseYear: row.release_year,
+      })
+      await deleteSaves(sb, 'beatport_top', beatportId)
+      waitUntil((async () => {
+        try {
+          await stripBeatportTop(sb, 'artists', beatportId)
+          await stripBeatportTop(sb, 'labels', beatportId)
+        } catch (e) {
+          console.error('[remove-track] top 10', e)
+        }
+      })())
+    }
+  } catch (e) {
+    // La fila del catálogo ya no está: no devolver error al admin.
+    console.error('[remove-track] limpieza posterior', e)
   }
 
   revalidatePublicCharts()
@@ -251,8 +273,14 @@ async function removeBeatportOnly(
     releaseYear,
   })
   await deleteSaves(sb, 'beatport_top', beatportId)
-  await stripBeatportTop(sb, 'artists', beatportId)
-  await stripBeatportTop(sb, 'labels', beatportId)
+  waitUntil((async () => {
+    try {
+      await stripBeatportTop(sb, 'artists', beatportId)
+      await stripBeatportTop(sb, 'labels', beatportId)
+    } catch (e) {
+      console.error('[remove-track] top 10', e)
+    }
+  })())
   revalidatePublicCharts()
   revalidatePublicCatalog()
   return { ok: true, title }
@@ -283,10 +311,14 @@ export async function removeTrackFromSite(play: string, userId: string): Promise
         .eq('id', parsed.id)
         .maybeSingle()
       if (error) return { ok: false, error: error.message, status: 500 }
-      if (!row) return { ok: false, error: 'Ese tema ya no está en la web', status: 404 }
+      if (!row) return { ok: true, title: '' }
       const { error: delErr } = await sb.from('chart_tracks').delete().eq('id', parsed.id)
       if (delErr) return { ok: false, error: delErr.message, status: 500 }
-      await deleteSaves(sb, 'chart', parsed.id)
+      try {
+        await deleteSaves(sb, 'chart', parsed.id)
+      } catch (e) {
+        console.error('[remove-track] saves chart', e)
+      }
       revalidatePublicCharts()
       revalidatePublicCatalog()
       return { ok: true, title: row.title }
@@ -299,10 +331,14 @@ export async function removeTrackFromSite(play: string, userId: string): Promise
         .eq('id', parsed.id)
         .maybeSingle()
       if (error) return { ok: false, error: error.message, status: 500 }
-      if (!row) return { ok: false, error: 'Ese tema ya no está en la web', status: 404 }
+      if (!row) return { ok: true, title: '' }
       const { error: delErr } = await sb.from('chart_vinyl_tracks').delete().eq('id', parsed.id)
       if (delErr) return { ok: false, error: delErr.message, status: 500 }
-      await deleteSaves(sb, 'vinyl', parsed.id)
+      try {
+        await deleteSaves(sb, 'vinyl', parsed.id)
+      } catch (e) {
+        console.error('[remove-track] saves vinyl', e)
+      }
       revalidatePublicCharts()
       revalidatePublicCatalog()
       return { ok: true, title: row.title }

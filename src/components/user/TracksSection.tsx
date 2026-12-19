@@ -43,6 +43,9 @@ import {
   buildVinylSharePath,
   extractBeatportTrackId,
   trackStoryMeta,
+  TRACK_REMOVED_EVENT,
+  playFromTrackRemovedEvent,
+  removedPlayHitsCatalogRow,
 } from '@/lib/share-track'
 import { ArtistNames, LabelName, type ArtistCredit } from '@/components/ArtistNames'
 import {
@@ -570,6 +573,7 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
   const saved = isShared ? publicPayload!.saved : ownHook.saved
   const loading = isShared ? false : ownHook.loading
   const [tracks, setTracks] = useState<UnifiedTrack[]>([])
+  const [removedPlays, setRemovedPlays] = useState<string[]>([])
   const [tracksLoading, setTracksLoading] = useState(false)
   const [visibleCount, setVisibleCount] = useState(LIST_PAGE_SIZE)
   const [copiedUrl, setCopiedUrl] = useState(false)
@@ -635,6 +639,21 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
     return subscribeYouTubePlay((activeId) => {
       setOpenYoutubeKey((prev) => (prev && activeId !== prev ? null : prev))
     })
+  }, [])
+
+  useEffect(() => {
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      setRemovedPlays((prev) => (prev.includes(play) ? prev : [...prev, play]))
+      setTracks((prev) => prev.filter((t) => !removedPlayHitsCatalogRow(play, {
+        id: t.id,
+        source: t.source,
+        linkUrl: t.external_url,
+      })))
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
   }, [])
 
   // Lista propia: pintar YA con snapshots; hidratar filas vivas en segundo plano.
@@ -889,6 +908,13 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
 
   const filtered = useMemo(() => {
     let out = tracks
+    if (removedPlays.length) {
+      out = out.filter((t) => !removedPlays.some((play) => removedPlayHitsCatalogRow(play, {
+        id: t.id,
+        source: t.source,
+        linkUrl: t.external_url,
+      })))
+    }
     if (isShared && discoveryMode) {
       out = out.filter((t) => !viewerHasTrack(t))
     }
@@ -906,7 +932,7 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
       })
     }
     return out
-  }, [tracks, activeKinds, yearRange, yearBounds, yearRangeIsFull, isShared, discoveryMode, viewerHasTrack])
+  }, [tracks, removedPlays, activeKinds, yearRange, yearBounds, yearRangeIsFull, isShared, discoveryMode, viewerHasTrack])
 
   const toggleKind = (k: PlaybackKind) => {
     setActiveKinds((prev) => {

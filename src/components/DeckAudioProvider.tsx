@@ -48,6 +48,12 @@ import CardThumbnail from '@/components/CardThumbnail'
 import { usePathname, useRouter } from 'next/navigation'
 import SoundCloudWidget, { type SoundCloudWidgetHandle } from '@/components/SoundCloudWidget'
 import { canonicalKeyFromTrackPlaySave } from '@/lib/track-canonical-key'
+import {
+  extractBeatportTrackId,
+  parsePlayParam,
+  playFromTrackRemovedEvent,
+  TRACK_REMOVED_EVENT,
+} from '@/lib/share-track'
 import { logParkineoPlayOnce } from '@/lib/parkineo'
 import { logTrackPlay } from '@/lib/track-play-log'
 // Coordinador "una sola fuente audible": los YouTube embebidos (vinilos,
@@ -2974,6 +2980,61 @@ export function DeckAudioProvider({
     stopPreviewInternal()
     setMode((m) => (m === 'preview' ? 'idle' : m))
   }, [stopPreviewInternal])
+
+  // El admin quitó un tema: si era el que sonaba, se para; si estaba más
+  // adelante en la cola, se saca y sigue el que ya estaba sonando.
+  useEffect(() => {
+    const matches = (item: PreviewTrack, play: string): boolean => {
+      const parsed = parsePlayParam(play)
+      if (!parsed || parsed.kind === 'legacy') return false
+      if (parsed.kind === 'track' || parsed.kind === 'vinyl') {
+        const source = parsed.kind === 'vinyl' ? 'vinyl' : parsed.source
+        if (item.save?.mode === 'ref') {
+          if (item.save.source === source && item.save.trackId === parsed.id) return true
+          if (item.save.relatedRefs?.some((r) => r.source === source && r.id === parsed.id)) return true
+        }
+        if (item.share?.mode === 'chart' && parsed.kind === 'track'
+          && item.share.source === parsed.source && item.share.trackId === parsed.id) return true
+        if (item.rowKey === `chart-row-${parsed.id}` || item.rowKey === `nr-${parsed.id}`
+          || item.rowKey === `chart-vinyl-row-${parsed.id}`
+          || item.domId === `chart-row-${parsed.id}` || item.domId === `nr-row-${parsed.id}`
+          || item.domId === `chart-vinyl-row-${parsed.id}`) return true
+        return false
+      }
+      const urls = [
+        item.save?.mode === 'ref' ? item.save.canonicalUrl : null,
+        item.save?.mode === 'url' ? (item.save.canonicalUrl || item.save.externalUrl) : null,
+        item.share?.mode === 'url' ? item.share.externalUrl : null,
+        item.share?.mode === 'path' ? item.share.path : null,
+      ]
+      if (item.save?.mode === 'url' && item.save.externalTrackId === parsed.id) return true
+      return urls.some((u) => extractBeatportTrackId(u) === parsed.id || (!!u && u.includes(`beatport:${parsed.id}`)))
+    }
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      const queue = previewQueueRef.current
+      if (!queue.length) return
+      const current = queue[previewIndexRef.current]
+      if (current && matches(current, play)) {
+        stopPreview()
+        return
+      }
+      if (!queue.some((item) => matches(item, play))) return
+      const next = queue.filter((item) => !matches(item, play))
+      const idx = next.findIndex((item) => item.rowKey === current?.rowKey)
+      if (!next.length || idx < 0) {
+        stopPreview()
+        return
+      }
+      previewQueueRef.current = next
+      previewIndexRef.current = idx
+      setPreviewQueue(next)
+      setPreviewIndex(idx)
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
+  }, [stopPreview])
 
   // Siguiente / anterior leyendo cola e índice de las refs. Antes el
   // `loadAndPlayPreviewAt` iba DENTRO del updater de `setPreviewIndex`: los

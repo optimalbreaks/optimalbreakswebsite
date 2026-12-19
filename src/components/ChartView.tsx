@@ -23,7 +23,7 @@ import { isSoundCloudTrackEmbedUrl } from '@/components/SoundCloudVisualEmbed'
 import TapToPlayOverlay from '@/components/TapToPlayOverlay'
 import SaveTrackButton from '@/components/SaveTrackButton'
 import TrackShareButton, { BandcampLinkButton, BeatportLinkButton, SpotifyLinkButton, TidalLinkButton } from '@/components/TrackShareButton'
-import { buildAbsoluteShareUrl, parsePlayParam, formatTrackReleaseDisplay, formatAdvanceReleaseDay, isAdvanceRelease, madridCalendarDate, buildVinylSharePath, proxyCatalogArtworkForDisplay, vinylArtworkCandidates, vinylArtworkUseNativeImg, SEARCH_NAV_EVENT } from '@/lib/share-track'
+import { buildAbsoluteShareUrl, parsePlayParam, formatTrackReleaseDisplay, formatAdvanceReleaseDay, isAdvanceRelease, madridCalendarDate, buildVinylSharePath, proxyCatalogArtworkForDisplay, vinylArtworkCandidates, vinylArtworkUseNativeImg, SEARCH_NAV_EVENT, TRACK_REMOVED_EVENT, playFromTrackRemovedEvent, removedPlayHitsCatalogRow } from '@/lib/share-track'
 import { registerSharedBundle } from '@/lib/shared-track-bus'
 import { normalizeTrackCanonicalUrl, trackSaveIdentityKey } from '@/lib/track-canonical-key'
 import { logTrackPlay } from '@/lib/track-play-log'
@@ -123,6 +123,30 @@ type PendingTapPlay = {
 // src/components/TapToPlayOverlay.tsx
 
 type ArchiveRow = ArchiveSectionRow
+
+function dropRemovedPicks(tracks: ChartFeaturedTrack[], plays: Set<string>): ChartFeaturedTrack[] {
+  if (!plays.size) return tracks
+  return tracks.filter((p) => {
+    for (const play of plays) {
+      if (removedPlayHitsCatalogRow(play, { id: p.id, source: 'featured', linkUrl: p.link_url })) return false
+    }
+    return true
+  })
+}
+
+function dropRemovedArchive(rows: ArchiveRow[], plays: Set<string>): ArchiveRow[] {
+  if (!plays.size) return rows
+  return rows.filter((row) => {
+    for (const play of plays) {
+      if (row.kind === 'vinyl') {
+        if (removedPlayHitsCatalogRow(play, { id: row.track.id, source: 'vinyl' })) return false
+      } else if (removedPlayHitsCatalogRow(play, { id: row.pick.id, source: 'featured', linkUrl: row.pick.link_url })) {
+        return false
+      }
+    }
+    return true
+  })
+}
 
 interface ChartViewProps {
   lang: Locale
@@ -756,6 +780,8 @@ export default function ChartView({
   const pickRequested = useRef<Set<string>>(new Set())
   const archiveRequested = useRef<Set<string>>(new Set())
   const archiveRowsRef = useRef<Record<string, ArchiveRow[]>>({})
+  /** Temas que el admin acaba de quitar: no vuelven aunque la caché de la semana aún los traiga. */
+  const removedPlaysRef = useRef<Set<string>>(new Set())
   /** Cuántas filas de cada año están pintadas (tramos de ARCHIVE_PAGE). */
   const [archiveVisible, setArchiveVisible] = useState<Record<string, number>>({})
   /** Deep-link a una fila del archivo: hay que revelar hasta ella cuando lleguen los datos. */
@@ -787,7 +813,7 @@ export default function ChartView({
         return r.json() as Promise<{ tracks?: ChartFeaturedTrack[] }>
       })
       .then((body) => {
-        setPickByWeek((s) => ({ ...s, [week]: body.tracks ?? [] }))
+        setPickByWeek((s) => ({ ...s, [week]: dropRemovedPicks(body.tracks ?? [], removedPlaysRef.current) }))
         setPickPhase((s) => {
           const next = { ...s }
           delete next[week]
@@ -812,7 +838,7 @@ export default function ChartView({
       .then((body) => {
         // Se guarda YA ordenado (A–Z por artista): reordenar ~2.000 filas en
         // cada render era parte del bloqueo al abrir un año grande.
-        const rows = sortArchiveRows(body.rows ?? [], lang)
+        const rows = dropRemovedArchive(sortArchiveRows(body.rows ?? [], lang), removedPlaysRef.current)
         archiveRowsRef.current[yearKey] = rows
         setArchiveByYearLoaded((s) => ({ ...s, [yearKey]: rows }))
         setArchivePhase((s) => {
@@ -836,6 +862,32 @@ export default function ChartView({
         setArchivePhase((s) => ({ ...s, [yearKey]: 'error' }))
       })
   }, [lang, revealArchiveRow])
+
+  useEffect(() => {
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      removedPlaysRef.current.add(play)
+      setPickByWeek((prev) => {
+        const next: Record<string, ChartFeaturedTrack[]> = {}
+        for (const [week, tracks] of Object.entries(prev)) {
+          next[week] = dropRemovedPicks(tracks, removedPlaysRef.current)
+        }
+        return next
+      })
+      setArchiveByYearLoaded((prev) => {
+        const next: Record<string, ArchiveRow[]> = {}
+        for (const [year, rows] of Object.entries(prev)) {
+          const kept = dropRemovedArchive(rows, removedPlaysRef.current)
+          archiveRowsRef.current[year] = kept
+          next[year] = kept
+        }
+        return next
+      })
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
+  }, [])
 
   const [autoplayVinylId, setAutoplayVinylId] = useState<string | null>(null)
 

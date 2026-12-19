@@ -49,6 +49,9 @@ import {
   extractBeatportTrackId,
   trackStoryMeta,
   buildAbsoluteShareUrl,
+  TRACK_REMOVED_EVENT,
+  playFromTrackRemovedEvent,
+  removedPlayHitsCatalogRow,
 } from '@/lib/share-track'
 import { extractYouTubeId, LazyYouTubeEmbed } from '@/components/YouTubeEmbed'
 import {
@@ -341,6 +344,31 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  useEffect(() => {
+    const onRemoved = (event: Event) => {
+      const play = playFromTrackRemovedEvent(event)
+      if (!play) return
+      const keep = (t: CommunityTopTrack) => !removedPlayHitsCatalogRow(play, {
+        id: t.primary.id,
+        source: t.primary.source,
+        linkUrl: t.external_url,
+      })
+      setData((prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          top_tracks: prev.top_tracks.filter(keep),
+          top_artists: prev.top_artists?.map((a) => ({
+            ...a,
+            top_tracks: a.top_tracks?.filter(keep),
+          })),
+        }
+      })
+    }
+    window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
+    return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
+  }, [])
 
   // Enlaces a fichas de artista (misma lógica que ChartView / Mis Tracks).
   useEffect(() => {
