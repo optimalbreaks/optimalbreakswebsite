@@ -18,6 +18,7 @@ import {
   loadParkineoJuryMap,
   scoreParkineoContestVotes,
 } from '@/lib/parkineo-contest-board'
+import { notifyParkineoContestAdmitted } from '@/lib/transactional-mail'
 import type { ParkineoTrack } from '@/types/database'
 
 export const dynamic = 'force-dynamic'
@@ -155,7 +156,7 @@ export async function POST(request: NextRequest) {
   const svc = createServiceSupabase()
   const { data: existing, error: readError } = await svc
     .from('parkineo_tracks')
-    .select('id, user_id, status, contest_phase, created_at')
+    .select('id, user_id, artist_name, title, status, contest_phase, created_at')
     .eq('id', id)
     .maybeSingle()
   if (readError) return NextResponse.json({ error: readError.message }, { status: 500 })
@@ -231,8 +232,25 @@ export async function POST(request: NextRequest) {
   const { error } = await svc.from('parkineo_tracks').update(patch).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+  let mail: string | null = null
+  const enteredPhase = Boolean(contestPhase) && (existing.status !== 'published' || existing.contest_phase !== contestPhase)
+  if (enteredPhase && contestPhase) {
+    try {
+      mail = await notifyParkineoContestAdmitted({
+        userId: existing.user_id,
+        artistName: existing.artist_name,
+        title: existing.title,
+        phase: contestPhase,
+        trackId: existing.id,
+      })
+    } catch (err) {
+      console.warn('[parkineo] aviso del concurso no enviado', err)
+      mail = 'failed'
+    }
+  }
+
   if (action !== 'reject' || existing.status === 'published') revalidateParkineo()
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, mail })
 }
 
 async function updateContest(body: { action?: string; submissions_open?: boolean; voting_open?: boolean }) {

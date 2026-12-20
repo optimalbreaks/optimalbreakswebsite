@@ -865,7 +865,7 @@ export interface EventRatingRow extends Record<string, unknown> {
   country: string
 }
 
-export type MailDispatchKind = 'claim_approved' | 'booking_new' | 'parkineo_published'
+export type MailDispatchKind = 'claim_approved' | 'booking_new' | 'parkineo_published' | 'parkineo_contest'
 export type MailDispatchStatus = 'sent' | 'failed' | 'skipped'
 
 export type MailCampaignPreset = 'top10' | 'octubre' | 'montar' | 'funciones' | 'libre'
@@ -881,6 +881,8 @@ export type MailDispatchMetadata = {
   draft?: boolean
   session_id?: string
   session_slug?: string
+  track_id?: string
+  contest_phase?: number
 }
 
 export type MailDispatchRow = {

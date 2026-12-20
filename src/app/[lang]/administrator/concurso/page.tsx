@@ -156,8 +156,15 @@ export default function ContestAdminPage() {
         setError(json.error || 'No se ha guardado')
         return
       }
-      if (action === 'publish') setNotice('Publicado. Si es de este concurso, entra en la fase y se puede votar.')
-      if (action === 'admit') setNotice('Metido en la fase. Ya sale en la clasificación.')
+      const mailNote = json.mail === 'sent'
+        ? ' Le hemos escrito para que lo difunda.'
+        : json.mail === 'skipped_no_email'
+          ? ' No le hemos escrito: el correo de la cuenta no está confirmado.'
+          : json.mail
+            ? ' El correo no ha salido.'
+            : ''
+      if (action === 'publish') setNotice(`Publicado. Si es de este concurso, entra en la fase y se puede votar.${mailNote}`)
+      if (action === 'admit') setNotice(`Metido en la fase. Ya sale en la clasificación.${mailNote}`)
       if (action === 'withdraw') setNotice('Fuera de la fase. El archivo sigue publicado, pero no compite.')
       if (action === 'reject') setNotice('Descartado. La nota la ve en su cuenta.')
       setRejecting(null)

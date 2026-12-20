@@ -14,6 +14,7 @@ const KIND_LABELS: Record<MailDispatchKind, string> = {
   claim_approved: 'Ficha verificada',
   booking_new: 'Booking nuevo',
   parkineo_published: 'Parkineo publicada',
+  parkineo_contest: 'Concurso',
 }
 
 const STATUS_LABELS: Record<MailDispatchStatus, string> = {
@@ -27,6 +28,7 @@ const KIND_FILTERS: Array<{ value: string; label: string }> = [
   { value: 'claim_approved', label: 'Ficha verificada' },
   { value: 'booking_new', label: 'Booking' },
   { value: 'parkineo_published', label: 'Parkineo' },
+  { value: 'parkineo_contest', label: 'Concurso' },
 ]
 
 const STATUS_FILTERS: Array<{ value: string; label: string }> = [
