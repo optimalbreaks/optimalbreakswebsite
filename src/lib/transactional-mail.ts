@@ -759,6 +759,130 @@ function parkineoContestHtml(opts: { artistName: string; title: string; phase: n
 </html>`
 }
 
+type ParkineoContestAdvanceNotice = {
+  userId: string
+  artistName: string
+  /** Tema con el que pasó el corte. */
+  title: string
+  trackId: string
+  /** Fase a la que pasa (2 a 5). */
+  phase: number
+  /** Puesto en la fase que se cierra y cuántos temas competían en ella. */
+  rank: number
+  total: number
+  /** Solo a contacto@, con barra BORRADOR. No manda al productor. */
+  draft?: boolean
+}
+
+/** Texto del correo «has pasado el corte». `b` marca el nombre y el título (negrita en HTML, tal cual en texto). */
+function parkineoContestAdvanceCopy(opts: ParkineoContestAdvanceNotice, b: (value: string) => string) {
+  const prev = opts.phase - 1
+  return {
+    es: {
+      paragraphs: [
+        `Hola, ${b(opts.artistName)}. Has pasado el corte de la fase ${prev} (${parkineoContestPhaseLabel(prev, true)}): tu tema ${b(opts.title)} quedó en el puesto ${opts.rank} de ${opts.total}.`,
+        `Estás en la fase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, true)}). Ahora toca mandar un tema nuevo: otro tema inédito, no el mismo. El anterior se queda en la tabla de su fase, con sus votos.`,
+        'Súbelo con esta misma cuenta. Lo escuchamos y, cuando lo publiquemos, te llega otro correo y empieza a votarse. Cuanto antes lo mandes, más días tiene para sumar votos.',
+      ],
+      small: 'Mismas bases: breakbeat, producido por ti, inédito y sin voces ni samples de otros sin permiso. MP3, WAV o M4A, de 1 a 15 minutos.',
+      href: `${SITE_URL}/es/parkineo#tema`,
+      button: 'Mandar mi tema',
+    },
+    en: {
+      paragraphs: [
+        `Hi, ${b(opts.artistName)}. You made the cut in phase ${prev} (${parkineoContestPhaseLabel(prev, false)}): your track ${b(opts.title)} finished in position ${opts.rank} of ${opts.total}.`,
+        `You are in phase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, false)}). Now send a new track: another unreleased one, not the same. The previous one stays on its phase table, with its votes.`,
+        'Upload it with this same account. We listen and, once it is published, you get another email and voting starts. The sooner you send it, the more days it has to collect votes.',
+      ],
+      small: 'Same rules: breakbeat, produced by you, unreleased and with no vocals or samples from other people without permission. MP3, WAV or M4A, 1 to 15 minutes.',
+      href: `${SITE_URL}/en/parkineo#tema`,
+      button: 'Send my track',
+    },
+  }
+}
+
+function parkineoContestAdvanceHtml(opts: ParkineoContestAdvanceNotice) {
+  const copy = parkineoContestAdvanceCopy(opts, (value) => `<strong>${escapeHtml(value)}</strong>`)
+  const block = (part: typeof copy.es, button: { bg: string; color: string }) => `
+              ${part.paragraphs.map((text) => `<p style="margin:0 0 12px 0;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;">
+                ${text}
+              </p>`).join('\n              ')}
+              <p style="margin:0 0 12px 0;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;color:#4a4238;">
+                ${part.small}
+              </p>
+              <p style="margin:0 0 16px 0;font-family:Courier New,Courier,monospace;font-size:13px;line-height:1.5;color:#4a4238;">
+                <a href="${part.href}" style="color:#d62828;">${part.href}</a>
+              </p>
+              <table role="presentation" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td bgcolor="${button.bg}" style="border:3px solid #1a1a1a;">
+                    <a href="${part.href}" style="display:inline-block;padding:12px 18px;font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:1px;color:${button.color};text-decoration:none;text-transform:uppercase;">${part.button}</a>
+                  </td>
+                </tr>
+              </table>`
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Optimal Breaks</title>
+</head>
+<body style="margin:0;padding:0;background:#d4c9b8;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#d4c9b8">
+    <tr>
+      <td align="center" style="padding:24px 12px;">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" bgcolor="#e8dcc8" style="max-width:600px;border:4px solid #1a1a1a;">
+          <tr>
+            <td bgcolor="#1a1a1a" style="padding:12px 16px;">
+              <span style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;letter-spacing:1px;color:#ffffff;">OPTIMAL</span>
+              <span style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;letter-spacing:1px;color:#d62828;">BREAKS</span>
+            </td>
+          </tr>
+          ${opts.draft ? draftBarHtml() : ''}
+          <tr>
+            <td bgcolor="#f7e733" style="padding:8px 16px;border-top:3px solid #1a1a1a;border-bottom:3px solid #1a1a1a;">
+              <span style="font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:1.5px;color:#1a1a1a;text-transform:uppercase;">Concurso de productores · pasas a la fase ${opts.phase}</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 20px 8px 20px;">${block(copy.es, { bg: '#d62828', color: '#ffffff' })}
+            </td>
+          </tr>
+          <tr>
+            <td bgcolor="#ddd3c2" style="padding:18px 20px 22px 20px;border-top:3px solid #1a1a1a;">${block(copy.en, { bg: '#1a1a1a', color: '#f7e733' })}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+}
+
+/**
+ * Aviso a quien pasa un corte: está en la fase siguiente y tiene que mandar un tema nuevo.
+ * Mismo registro que el de admisión (`parkineo_contest`), con `metadata.source = parkineo_contest_advance`.
+ */
+export async function notifyParkineoContestAdvanced(opts: ParkineoContestAdvanceNotice): Promise<TransactionalMailResult> {
+  const prefix = opts.draft ? '[BORRADOR] ' : ''
+  const copy = parkineoContestAdvanceCopy(opts, (value) => value)
+  const part = (block: typeof copy.es) => [...block.paragraphs, block.small, block.href]
+  return deliverParkineoContestMail({
+    userId: opts.userId,
+    draft: opts.draft,
+    subject: `${prefix}Has pasado a la fase ${opts.phase} del concurso / You are through to phase ${opts.phase} of the contest`,
+    meta: {
+      source: opts.draft ? 'parkineo_contest_advance_draft' : 'parkineo_contest_advance',
+      draft: Boolean(opts.draft),
+      track_id: opts.trackId,
+      contest_phase: opts.phase,
+    },
+    html: parkineoContestAdvanceHtml(opts),
+    text: [...part(copy.es), '', ...part(copy.en)].join('\n'),
+  })
+}
+
 /** Aviso al productor cuando su tema entra en una fase. No tumba la publicación si el correo falla. */
 export async function notifyParkineoContestAdmitted(opts: ParkineoContestNotice): Promise<TransactionalMailResult> {
   const prefix = opts.draft ? '[BORRADOR] ' : ''
@@ -769,6 +893,34 @@ export async function notifyParkineoContestAdmitted(opts: ParkineoContestNotice)
     track_id: opts.trackId,
     contest_phase: opts.phase,
   }
+  return deliverParkineoContestMail({
+    userId: opts.userId,
+    draft: opts.draft,
+    subject,
+    meta,
+    html: parkineoContestHtml(opts),
+    text: [
+      `Hola, ${opts.artistName}. Tu tema «${opts.title}» ya está en el concurso, fase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, true)}).`,
+      'Suena en la clasificación y se vota con cuenta. Ahora ayúdanos a difundirlo: pásale este enlace a quien escuche breakbeat para que entre y vote.',
+      `${SITE_URL}/es/parkineo/concurso`,
+      '',
+      `Hi, ${opts.artistName}. Your track “${opts.title}” is in the contest, phase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, false)}).`,
+      'It plays on the standings and people vote with an account. Help us spread it: send this link to anyone who listens to breakbeat so they can sign in and vote.',
+      `${SITE_URL}/en/parkineo/concurso`,
+    ].join('\n'),
+  })
+}
+
+/** Envío y registro (`parkineo_contest`) de los correos del concurso. El borrador va solo a contacto@. */
+async function deliverParkineoContestMail(opts: {
+  userId: string
+  draft?: boolean
+  subject: string
+  meta: MailDispatchMetadata
+  html: string
+  text: string
+}): Promise<TransactionalMailResult> {
+  const { subject, meta } = opts
   const ids = { userId: opts.userId }
 
   if (!smtpReady()) {
@@ -810,16 +962,8 @@ export async function notifyParkineoContestAdmitted(opts: ParkineoContestNotice)
     const sent = await sendTransactional({
       to,
       subject,
-      html: parkineoContestHtml(opts),
-      text: [
-        `Hola, ${opts.artistName}. Tu tema «${opts.title}» ya está en el concurso, fase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, true)}).`,
-        'Suena en la clasificación y se vota con cuenta. Ahora ayúdanos a difundirlo: pásale este enlace a quien escuche breakbeat para que entre y vote.',
-        `${SITE_URL}/es/parkineo/concurso`,
-        '',
-        `Hi, ${opts.artistName}. Your track “${opts.title}” is in the contest, phase ${opts.phase} (${parkineoContestPhaseLabel(opts.phase, false)}).`,
-        'It plays on the standings and people vote with an account. Help us spread it: send this link to anyone who listens to breakbeat so they can sign in and vote.',
-        `${SITE_URL}/en/parkineo/concurso`,
-      ].join('\n'),
+      html: opts.html,
+      text: opts.text,
     })
     await recordMailDispatch({
       kind: 'parkineo_contest',
