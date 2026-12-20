@@ -58,6 +58,16 @@ Primera campaña (26 ago 2026): **Mis Tracks / Top 100**. Audiencia = confirmado
 
 Segunda (31 oct 2026): **No seas lechón**. Audiencia = 123 cuentas con el correo confirmado (sin las de baja y sin los buzones editoriales). 123 enviados, 0 fallos al cerrar. Cada persona recibió temas del top que aún no tenía en Mis Tracks. OVH corta `contacto@` a **200 mensajes por hora** y la copia editorial cuenta el doble: la tanda se partió en tres (101, luego 16, luego 6) hasta vaciar la cola.
 
+Tercera, **sin enviar** (20 dic 2026): **concurso de productores** (Parkineo). Hay tres borradores en `/administrator/mailing`, los tres `libre` con audiencia «Cuentas confirmadas» (202 ese día) y probados solo en `contacto@`. Narciso elige uno; los otros dos se archivan.
+
+| Borrador | Asunto | Qué enseña |
+|---|---|---|
+| 1 · cartel | Vota en el concurso de productores / Vote in the producers contest | La tarjeta del concurso (`/images/opengraph/sections/parkineo-concurso.png`), tres pasos para votar y los logos de los tres sellos |
+| 2 · los temas | Ya suenan los temas del concurso / The contest tracks are playing | Los temas de la fase viva por orden alfabético, cada uno con play y votar (`/parkineo/concurso#tema-<slug>`), y la escalera 20 → 10 → 5 → 3 → final |
+| 3 · carta | Te pedimos el voto: concurso de productores / We ask for your vote | Texto corto, un botón y el premio |
+
+El HTML está escrito a mano: **no** pulsar «Generar» en esos borradores (la IA lo pisa). El 2 lleva la lista de temas de ese día (4): si entran más antes de enviar, se rehace. Ninguno dice cuántos temas ni cuántos votos hay. Con 202 cuentas y el tope de OVH, el envío son tres tandas, una por hora.
+
 ---
 
 ## 3. Diseño (reutilizar)
