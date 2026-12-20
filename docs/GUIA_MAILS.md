@@ -156,6 +156,8 @@ Hoy, en `listAudience()`:
 - recuento **único** `track_source:track_id` en `saved_chart_tracks` (paginar de 1000)
 - entra si: email confirmado, **&lt; `SAVE_CAP` (100)**, no está en `SKIP_EMAILS`
 
+El 20 dic 2026 había 226 cuentas y 202 en la audiencia: 21 con el correo sin confirmar, 2 de baja y la editorial. Ese día Narciso pidió borrar las 21 sin confirmar. Ninguna había entrado nunca ni tenía nada guardado (saves, temas, votos, marcas, ficha); quedan 205 cuentas. Antes de repetir un borrado así se comprueba lo mismo, cuenta por cuenta: una con datos no se borra.
+
 Para la **siguiente** campaña: cambiar el filtro (p. ej. 0 saves, sin login en 30 días, artistas sin claim). No reenviar el mismo HTML a quien ya lo recibió sin un criterio nuevo. Si hace falta no repetir: ampliar `mail_dispatches` con `kind = campaign` (o una tabla `mail_sends` aparte) cuando haya segunda tanda.
 
 ### Registro de envíos transaccionales (`mail_dispatches`)
