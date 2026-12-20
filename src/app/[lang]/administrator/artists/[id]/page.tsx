@@ -31,6 +31,7 @@ interface Artist {
   real_name: string | null
   country: string
   era: string
+  founded_year: number | null
   website: string | null
   category: string
   bio_en: string
@@ -61,6 +62,7 @@ export default function ArtistEditPage() {
     real_name: '',
     country: '',
     era: '',
+    founded_year: '' as string | number,
     website: '',
     category: 'current',
     bio_en: '',
@@ -92,6 +94,7 @@ export default function ArtistEditPage() {
           real_name: found.real_name ?? '',
           country: found.country ?? '',
           era: found.era ?? '',
+          founded_year: found.founded_year ?? '',
           website: found.website ?? '',
           category: found.category ?? 'current',
           bio_en: found.bio_en ?? '',
@@ -119,7 +122,11 @@ export default function ArtistEditPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      await adminUpdate('artists', { id, ...form })
+      await adminUpdate('artists', {
+        id,
+        ...form,
+        founded_year: form.founded_year ? Number(form.founded_year) : null,
+      })
       router.push(`/${lang}/administrator/artists`)
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error al guardar')
@@ -210,6 +217,17 @@ export default function ArtistEditPage() {
           value={form.era}
           onChange={(e) => set('era', e.target.value)}
           className={inputClass}
+        />
+      </div>
+
+      <div>
+        <label className={labelClass}>Año de inicio</label>
+        <input
+          type="number"
+          value={form.founded_year}
+          onChange={(e) => set('founded_year', e.target.value)}
+          className={inputClass}
+          placeholder="Primer tema real"
         />
       </div>
 

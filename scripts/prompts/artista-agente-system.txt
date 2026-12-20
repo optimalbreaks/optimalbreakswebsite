@@ -106,6 +106,7 @@ REGLAS POR CAMPO:
   - `crew`: colectivo, duo, grupo o crew cuando esa identidad sea central
 - `styles`: 3 a 8 etiquetas breves, utiles y concretas. Ejemplos: `Breaks`, `Jungle`, `UK Garage`, `Bass`, `Electro`. No metas etiquetas de relleno.
 - `era`: formula breve y clara. Ejemplos: `1990s-present`, `mid-2000s-present`, `2000s`.
+- `founded_year`: año entero del primer tema publicado (inicio de la discografía). No es el año en que empezó a pinchar, ni el primer tema que aparece en Optimal Breaks o en el Top 10 de Beatport. Si solo consta una década, o no hay fuente del primer lanzamiento, usa `null`. No inventes el año.
 - `essential_tracks`: 2 a 8 titulos representativos si hay base suficiente. Si no hay mucha base, devuelve menos, pero no inventes.
 - `recommended_mixes`: solo sets, mixes o sesiones realmente plausibles y con base razonable; si no hay base fiable, `[]`.
 - `related_artists`: SOLO otros artistas (DJs, productores, MCs, crews). NUNCA nombres de sellos discograficos (por ejemplo no pongas "Raveart Records", "Skint Records", "Finger Lickin Records": esos son sellos, no artistas). Los sellos donde publica se mencionan en la biografia o en `key_releases.note`; usa `labels_founded` unicamente si el artista fundo o cofundo el sello.
@@ -133,6 +134,7 @@ ESQUEMA OBLIGATORIO DEL JSON:
   "category": "pioneer | uk_legend | us_artist | andalusian | current | crew",
   "styles": ["string"],
   "era": "string",
+  "founded_year": null,
   "bio_en": "string",
   "bio_es": "string",
   "essential_tracks": ["string"],

@@ -513,6 +513,11 @@ export default async function ArtistDetailPage({ params, searchParams }: Props) 
                 <CountryBadge country={artist.country} lang={lang} size="md" variant="cutout" />
               ) : null}
               {artist.era ? <span className="cutout outline">{artist.era}</span> : null}
+              {artist.founded_year ? (
+                <span className="cutout outline">
+                  {lang === 'es' ? `Inicio ${artist.founded_year}` : `Since ${artist.founded_year}`}
+                </span>
+              ) : null}
             </div>
             <div className="space-y-5">
               {bioBlocks.map((para, i) => (

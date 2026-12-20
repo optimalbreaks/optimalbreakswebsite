@@ -69,7 +69,7 @@ const VALID_CATEGORIES = ['pioneer', 'uk_legend', 'us_artist', 'andalusian', 'cu
 
 const ALL_COLUMNS = [
   'slug', 'name', 'name_display', 'real_name', 'country',
-  'bio_en', 'bio_es', 'category', 'styles', 'era',
+  'bio_en', 'bio_es', 'category', 'styles', 'era', 'founded_year',
   'image_url', 'essential_tracks', 'recommended_mixes',
   'related_artists', 'labels_founded', 'key_releases',
   'website', 'socials', 'is_featured', 'sort_order',
@@ -96,6 +96,12 @@ export function validateArtistRow(data) {
   if (data.essential_tracks && !Array.isArray(data.essential_tracks)) {
     errors.push('"essential_tracks" debe ser un array')
   }
+  if (data.founded_year !== undefined && data.founded_year !== null && data.founded_year !== '') {
+    const y = Number(data.founded_year)
+    if (!Number.isInteger(y) || y < 1950 || y > 2100) {
+      errors.push('"founded_year" debe ser un año entre 1950 y 2100, o null')
+    }
+  }
   return errors
 }
 
@@ -103,6 +109,15 @@ function buildRowPayload(data) {
   const row = {}
   for (const col of ALL_COLUMNS) {
     if (data[col] !== undefined) row[col] = data[col]
+  }
+  // Null no pisa un año ya guardado: el agente puede devolver null si no tiene fuente.
+  // Para vaciarlo a mano está el formulario admin.
+  if (row.founded_year === undefined || row.founded_year === null || row.founded_year === '') {
+    delete row.founded_year
+  } else {
+    const y = Number(row.founded_year)
+    if (Number.isInteger(y) && y >= 1950 && y <= 2100) row.founded_year = y
+    else delete row.founded_year
   }
   return row
 }

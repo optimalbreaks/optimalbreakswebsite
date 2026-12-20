@@ -1198,6 +1198,8 @@ export interface Artist extends Record<string, unknown> {
   category: 'pioneer' | 'uk_legend' | 'us_artist' | 'andalusian' | 'current' | 'crew'
   styles: string[]
   era: string
+  /** Año del primer tema publicado. Null = aún no consta. Revelación lee este campo. */
+  founded_year: number | null
   image_url: string | null
   og_image_url: string | null
   essential_tracks: string[]

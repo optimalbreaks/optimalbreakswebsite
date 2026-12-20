@@ -35,6 +35,7 @@ export default function ArtistNewPage() {
     real_name: '',
     country: '',
     era: '',
+    founded_year: '' as string | number,
     website: '',
     category: 'current' as string,
     bio_en: '',
@@ -58,7 +59,10 @@ export default function ArtistNewPage() {
     e.preventDefault()
     setLoading(true)
     try {
-      await adminCreate('artists', form)
+      await adminCreate('artists', {
+        ...form,
+        founded_year: form.founded_year ? Number(form.founded_year) : null,
+      })
       router.push(`/${lang}/administrator/artists`)
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Error al crear')
@@ -145,6 +149,17 @@ export default function ArtistNewPage() {
           value={form.era}
           onChange={(e) => set('era', e.target.value)}
           className={inputClass}
+        />
+      </div>
+
+      <div>
+        <label className={labelClass}>Año de inicio</label>
+        <input
+          type="number"
+          value={form.founded_year}
+          onChange={(e) => set('founded_year', e.target.value)}
+          className={inputClass}
+          placeholder="Primer tema real"
         />
       </div>
 

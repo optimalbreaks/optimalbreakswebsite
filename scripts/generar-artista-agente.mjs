@@ -97,7 +97,7 @@ async function loadCurrentArtistJsonForRevise(slug) {
   const { data, error } = await sb
     .from('artists')
     .select(
-      'slug,name,name_display,real_name,country,category,styles,era,bio_en,bio_es,essential_tracks,recommended_mixes,related_artists,labels_founded,key_releases,website,socials,image_url,is_featured,sort_order',
+      'slug,name,name_display,real_name,country,category,styles,era,founded_year,bio_en,bio_es,essential_tracks,recommended_mixes,related_artists,labels_founded,key_releases,website,socials,image_url,is_featured,sort_order',
     )
     .eq('slug', slug)
     .maybeSingle()
@@ -273,6 +273,12 @@ function normalizeArtist(obj, expectedSlug) {
     out.image_url = (trimmed.startsWith('https://') || trimmed.startsWith('/images/')) ? trimmed : null
   } else {
     out.image_url = null
+  }
+  const fy = out.founded_year
+  if (fy === undefined || fy === null || fy === '') out.founded_year = null
+  else {
+    const y = Number(fy)
+    out.founded_year = Number.isInteger(y) && y >= 1950 && y <= 2100 ? y : null
   }
   if (typeof out.is_featured !== 'boolean') out.is_featured = false
   let so = typeof out.sort_order === 'number' ? out.sort_order : 50

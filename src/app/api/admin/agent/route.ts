@@ -160,6 +160,12 @@ function normalizeArtist(obj: Record<string, unknown>, expectedSlug: string) {
   const img = out.image_url
   out.image_url =
     typeof img === 'string' && img.trim().startsWith('https://') ? img.trim() : null
+  const fy = out.founded_year
+  if (fy === undefined || fy === null || fy === '') out.founded_year = null
+  else {
+    const y = Number(fy)
+    out.founded_year = Number.isInteger(y) && y >= 1950 && y <= 2100 ? y : null
+  }
   if (typeof out.is_featured !== 'boolean') out.is_featured = false
   let so = typeof out.sort_order === 'number' ? out.sort_order : 50
   if (!Number.isFinite(so)) so = 50
