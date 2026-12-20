@@ -66,6 +66,8 @@ Tercera, **sin enviar** (20 dic 2026): **concurso de productores** (Parkineo). H
 | 2 · los temas | Ya suenan los temas del concurso / The contest tracks are playing | Los temas de la fase viva por orden alfabético, cada uno con play y votar (`/parkineo/concurso#tema-<slug>`), y la escalera 20 → 10 → 5 → 3 → final |
 | 3 · carta | Te pedimos el voto: concurso de productores / We ask for your vote | Texto corto, un botón y el premio |
 
+Narciso prefiere el 1 (20 dic). En Outlook el nombre de cada sello salía al lado del logo y los botones se quedaban pequeños: Outlook ignora `display:block` y el `padding` de un `<a>`. Logo y nombre van ahora en filas de tabla y el relleno del botón está en la celda. Corregido solo en el 1.
+
 El HTML está escrito a mano: **no** pulsar «Generar» en esos borradores (la IA lo pisa). El 2 lleva la lista de temas de ese día (4): si entran más antes de enviar, se rehace. Ninguno dice cuántos temas ni cuántos votos hay. Con 202 cuentas y el tope de OVH, el envío son tres tandas, una por hora.
 
 ---
