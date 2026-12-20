@@ -264,10 +264,12 @@ export default function ParkineoContestStandings({
   lang,
   tracks,
   state,
+  notes,
 }: {
   lang: string
   tracks: ParkineoContestTrack[]
   state: ParkineoContestState
+  notes: number
 }) {
   const es = lang === 'es'
   const { user } = useAuth()
@@ -284,6 +286,8 @@ export default function ParkineoContestStandings({
   const savingRef = useRef<Record<string, boolean>>({})
   const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY_IDS)
   const [voteSeat, setVoteSeat] = useState<ParkineoJurySeat | null>(null)
+  // Notas propias guardadas desde que cargó la página: la casilla «Votos» las suma sin esperar a la caché.
+  const [notesDelta, setNotesDelta] = useState(0)
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
   const marked = mine ? markedRaw : EMPTY_RATINGS
@@ -330,7 +334,6 @@ export default function ParkineoContestStandings({
   const liveOf = (track: ParkineoContestTrack) =>
     livePoints(track, fresh[track.id], marked[track.id] || 0, seat)
 
-  const totalPoints = tracks.reduce((sum, track) => sum + liveOf(track).votes, 0)
   const allIn = tracks.length > 0 && tracks.length <= cut
 
   const showRating = (id: string, rating: number) =>
@@ -353,7 +356,8 @@ export default function ParkineoContestStandings({
     try {
       for (;;) {
         const next = wantedRef.current[id] || 0
-        if (next === (savedRef.current[id] || 0)) break
+        const before = savedRef.current[id] || 0
+        if (next === before) break
         const res = await fetch('/api/parkineo/tracks', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -362,6 +366,8 @@ export default function ParkineoContestStandings({
         const json: { code?: string; points?: ParkineoContestPublicPoints | null } = await res.json().catch(() => ({}))
         if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
         savedRef.current[id] = next
+        if (before === 0 && next > 0) setNotesDelta((n) => n + 1)
+        if (before > 0 && next === 0) setNotesDelta((n) => n - 1)
         const points = json.points
         if (points) setFresh((prev) => ({ ...prev, [id]: points }))
       }
@@ -383,7 +389,7 @@ export default function ParkineoContestStandings({
 
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
-    { label: es ? 'Puntos' : 'Points', value: formatParkineoPoints(totalPoints) },
+    { label: es ? 'Votos' : 'Votes', value: String(Math.max(0, notes + notesDelta)) },
     { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? '3' : cut },
   ]
 

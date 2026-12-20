@@ -12,6 +12,7 @@ import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/reval
 import {
   PARKINEO_CONTEST_LABELS_FALLBACK,
   PARKINEO_CONTEST_STATE_FALLBACK,
+  PARKINEO_JURY_SEATS,
   PARKINEO_TRACK_PUBLIC_COLUMNS,
   compareParkineoContestPoints,
   emptyParkineoContestPoints,
@@ -36,6 +37,8 @@ export type { ParkineoContestTrack }
 export type ParkineoContestBoard = {
   state: ParkineoContestState
   tracks: ParkineoContestTrack[]
+  /** Notas que cuentan en la fase viva: las del público y las del jurado. */
+  notes: number
 }
 
 function asPhase(value: number | null | undefined): ParkineoContestPhase {
@@ -175,6 +178,13 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
   }
 
   // El orden usa el número de notas del público como desempate; ese número no sale de aquí.
+  // Sí sale la suma de la fase: notas del público más notas del jurado (casilla «Votos»).
+  const notes = tracks.reduce((sum, track) => {
+    const points = scores[track.id]
+    if (!points) return sum
+    const jury = PARKINEO_JURY_SEATS.filter((item) => points[`points_${item.seat}`] > 0).length
+    return sum + points.votes_users + jury
+  }, 0)
   const ranked = [...tracks]
     .map((track) => ({ track, points: scores[track.id] || emptyParkineoContestPoints() }))
     .sort((a, b) => compareParkineoContestPoints(
@@ -183,7 +193,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     ))
     .map(({ track, points }, index) => ({ ...track, ...publicParkineoContestPoints(points), rank: index + 1 }))
 
-  return { state, tracks: ranked }
+  return { state, tracks: ranked, notes }
 }
 
 /** Puntos vivos de un tema, tras guardar una nota. Sin el número de notas del público. */
@@ -204,7 +214,7 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v5'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v6'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

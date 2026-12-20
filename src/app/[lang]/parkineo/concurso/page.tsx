@@ -120,7 +120,7 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
           </div>
         </div>
       </section>
-      <ParkineoContestStandings lang={lang} tracks={board.tracks} state={state} />
+      <ParkineoContestStandings lang={lang} tracks={board.tracks} state={state} notes={board.notes} />
     </div>
   )
 }
