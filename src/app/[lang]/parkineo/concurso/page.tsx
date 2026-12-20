@@ -5,7 +5,8 @@ import { staticPageMetadata } from '@/lib/seo'
 import { parkineoContestOgImage } from '@/lib/og-section-images'
 import ParkineoContestStandings from '@/components/ParkineoContestStandings'
 import ParkineoContestPhases from '@/components/ParkineoContestPhases'
-import { loadParkineoContestBoard } from '@/lib/parkineo-contest-board'
+import { ParkineoContestLabelsMini } from '@/components/ParkineoContestLabels'
+import { loadParkineoContestBoard, loadParkineoContestLabels } from '@/lib/parkineo-contest-board'
 import {
   PARKINEO_CONTEST_PHASES,
   parkineoContestLabelsLine,
@@ -52,10 +53,34 @@ function StatusPill({ on, label }: { on: boolean; label: string }) {
 export default async function ParkineoContestPage({ params }: { params: Promise<{ lang: Locale }> }) {
   const { lang } = await params
   const es = lang === 'es'
-  const board = await loadParkineoContestBoard()
+  const [board, contestLabels] = await Promise.all([loadParkineoContestBoard(), loadParkineoContestLabels()])
   const { state } = board
   const phaseLabel = parkineoContestPhaseLabel(state.phase, es)
   const total = PARKINEO_CONTEST_PHASES.length
+  const actions = (
+    <div className="flex flex-col gap-4 lg:items-end">
+      <div className="flex flex-wrap gap-2 lg:justify-end">
+        <StatusPill on={state.voting_open} label={state.voting_open ? (es ? 'Votación abierta' : 'Voting open') : es ? 'Votación cerrada' : 'Voting closed'} />
+        <StatusPill
+          on={state.submissions_open}
+          label={state.submissions_open ? (es ? 'Envíos abiertos' : 'Entries open') : es ? 'Envíos cerrados' : 'Entries closed'}
+        />
+      </div>
+      <div className="flex w-full flex-col gap-3 lg:ml-auto lg:w-max">
+        <a href="#temas" className={`${BTN} w-full whitespace-nowrap bg-[var(--red)] text-center text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>
+          {es ? 'Ver la tabla ↓' : 'See the table ↓'}
+        </a>
+        {state.submissions_open ? (
+          <Link href={`/${lang}/parkineo#tema`} className={`${BTN} w-full whitespace-nowrap bg-[var(--yellow)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+            {es ? 'Mandar un tema' : 'Send a track'}
+          </Link>
+        ) : null}
+        <Link href={`/${lang}/parkineo/detalles-concurso`} className={`${BTN} w-full whitespace-nowrap bg-[var(--paper)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
+          {es ? 'Bases' : 'Rules'}
+        </Link>
+      </div>
+    </div>
+  )
 
   return (
     <div className="lined min-h-screen">
@@ -84,30 +109,13 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
                   : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 3. The final leaves three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
               </p>
             </div>
-            <div className="flex flex-col gap-4 lg:items-end">
-              <div className="flex flex-wrap gap-2 lg:justify-end">
-                <StatusPill on={state.voting_open} label={state.voting_open ? (es ? 'Votación abierta' : 'Voting open') : es ? 'Votación cerrada' : 'Voting closed'} />
-                <StatusPill
-                  on={state.submissions_open}
-                  label={state.submissions_open ? (es ? 'Envíos abiertos' : 'Entries open') : es ? 'Envíos cerrados' : 'Entries closed'}
-                />
-              </div>
-              <div className="flex w-full flex-col gap-3 lg:ml-auto lg:w-max">
-                <a href="#temas" className={`${BTN} w-full whitespace-nowrap bg-[var(--red)] text-center text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>
-                  {es ? 'Ver la tabla ↓' : 'See the table ↓'}
-                </a>
-                {state.submissions_open ? (
-                  <Link href={`/${lang}/parkineo#tema`} className={`${BTN} w-full whitespace-nowrap bg-[var(--yellow)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
-                    {es ? 'Mandar un tema' : 'Send a track'}
-                  </Link>
-                ) : null}
-                <Link href={`/${lang}/parkineo/detalles-concurso`} className={`${BTN} w-full whitespace-nowrap bg-[var(--paper)] text-center text-[var(--ink)]`} style={{ ...DISPLAY, fontSize: '13px' }}>
-                  {es ? 'Bases' : 'Rules'}
-                </Link>
-              </div>
-            </div>
+            <div className="hidden lg:block">{actions}</div>
           </div>
-          <div className="mt-10">
+          <div className="mt-8">
+            <ParkineoContestLabelsMini lang={lang} labels={contestLabels} />
+          </div>
+          <div className="mt-6 lg:hidden">{actions}</div>
+          <div className="mt-8">
             <ParkineoContestPhases lang={lang} current={state.phase} />
           </div>
         </div>

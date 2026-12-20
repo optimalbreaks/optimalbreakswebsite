@@ -136,6 +136,59 @@ export default function ParkineoContestLabels({
   )
 }
 
+/** Miniatura de la banda de sellos, para arriba de `/parkineo/concurso`. */
+export function ParkineoContestLabelsMini({ lang, labels }: { lang: string; labels: ParkineoContestLabel[] }) {
+  const es = lang === 'es'
+  if (labels.length === 0) return null
+  return (
+    <section
+      aria-labelledby="sellos-concurso-mini"
+      className="border-4 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)] p-4 sm:p-5 shadow-[6px_6px_0_var(--red)]"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <p className="m-0" style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
+            {es ? 'Los sellos del concurso' : 'The contest labels'}
+          </p>
+          <h2 id="sellos-concurso-mini" className="mt-1 mb-0 text-[var(--yellow)]" style={{ ...DISPLAY, fontSize: 'clamp(16px, 2.4vw, 22px)', lineHeight: 1.1, letterSpacing: '-0.4px' }}>
+            {es ? 'Sin ellos no habría concurso' : 'Without them there would be no contest'}
+          </h2>
+        </div>
+        <p className="m-0 max-w-[420px]" style={{ ...MONO, fontSize: '13px', lineHeight: 1.45, fontWeight: 700 }}>
+          {es
+            ? 'Ponen el premio: cada uno publica a uno de los tres ganadores.'
+            : 'They put up the prize: each one releases one of the three winners.'}
+        </p>
+      </div>
+      <ul className="mt-4 mb-0 p-0 list-none grid grid-cols-3 gap-2 sm:gap-3">
+        {labels.map((label) => (
+          <li key={label.slug}>
+            <Link
+              href={`/${lang}/labels/${label.slug}`}
+              className="flex h-full flex-col items-center gap-2 border-[3px] border-[var(--paper)] bg-[var(--paper)] p-2 text-center text-[var(--ink)] no-underline hover:bg-[var(--yellow)] lg:flex-row lg:items-center lg:gap-3 lg:p-3 lg:text-left"
+              aria-label={es ? `Ficha de ${label.name}` : `${label.name} profile`}
+            >
+              <span className="block w-12 shrink-0 sm:w-14 lg:w-16">
+                <CardThumbnail
+                  src={label.image_url}
+                  alt=""
+                  aspectClass="aspect-square w-full"
+                  frameClass="border-2 border-[var(--ink)]"
+                  fit="contain"
+                  sizes="64px"
+                />
+              </span>
+              <span className="flex min-h-[2.4em] min-w-0 items-center lg:min-h-0" style={{ ...DISPLAY, fontSize: 'clamp(10px, 2.2vw, 13px)', lineHeight: 1.15 }}>
+                {parkineoContestLabelShortName(label.slug, label.name)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /** Fila corta para arriba del hero: los logos, que se vean sin bajar. Lleva a la banda #sellos. */
 export function ParkineoContestLabelsStrip({ lang, labels }: { lang: string; labels: ParkineoContestLabel[] }) {
   const es = lang === 'es'
