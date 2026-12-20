@@ -235,7 +235,7 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
   es: {
     name: 'El nombre tiene que tener entre 2 y 60 caracteres.',
     title: 'El título tiene que tener entre 2 y 120 caracteres.',
-    confirm: 'Marca que el tema es tuyo, que es breakbeat, que es inédito y que aceptas las bases del concurso.',
+    confirm: 'Marca que el tema es tuyo, que es breakbeat, que es inédito, que no lleva voces ni samples de otros sin permiso y que aceptas las bases del concurso.',
     file: 'Hace falta un MP3, un WAV o un M4A.',
     too_big: 'El MP3 puede pesar 25 MB, el M4A 50 MB y el WAV 250 MB.',
     pending_exists: 'Ya tienes un tema en cola. Cuando lo escuchemos podrás mandar otro.',
@@ -252,7 +252,7 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
   en: {
     name: 'The name must be between 2 and 60 characters.',
     title: 'The title must be between 2 and 120 characters.',
-    confirm: 'Tick that the track is yours, that it is breakbeat, that it is unreleased and that you accept the contest rules.',
+    confirm: 'Tick that the track is yours, that it is breakbeat, that it is unreleased, that it has no vocals or samples from other people without permission and that you accept the contest rules.',
     file: 'An MP3, WAV or M4A is required.',
     too_big: 'The MP3 can be 25 MB, the M4A 50 MB and the WAV 250 MB.',
     pending_exists: 'You already have a track in the queue. You can send another once we have listened.',

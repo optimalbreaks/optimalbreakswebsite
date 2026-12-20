@@ -278,6 +278,7 @@ export default function ParkineoTracks({
               {(es
                 ? [
                     'Un tema inédito de breakbeat, producido por ti.',
+                    'Sin voces ni samples de otros sin permiso. Un remix con vocales con copyright no entra, tampoco en la primera fase.',
                     'Un tema por productor y fase. MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual. MP3 25 MB, M4A 50 MB, WAV 250 MB.',
                     'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
                     'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
@@ -287,6 +288,7 @@ export default function ParkineoTracks({
                   ]
                 : [
                     'One unreleased breakbeat track, produced by you.',
+                    'No vocals or samples from other people without permission. A remix with copyrighted vocals does not go in, not even in the first phase.',
                     'One track per producer and phase. MP3, WAV or M4A from 1 to 15 minutes. The WAV is stored as it is. MP3 25 MB, M4A 50 MB, WAV 250 MB.',
                     'We listen before it goes public. We may choose not to publish it, or take it down.',
                     'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
@@ -429,8 +431,8 @@ export default function ParkineoTracks({
                   />
                   <span>
                     {es
-                      ? 'Este tema lo he producido yo, es breakbeat y es inédito. Acepto las bases del concurso. Optimal Breaks puede escucharlo y, si entra, publicarlo aquí para que se vote. Puede no publicarlo o quitarlo.'
-                      : 'I produced this track, it is breakbeat and it is unreleased. I accept the contest rules. Optimal Breaks may listen to it and, if it goes in, publish it here so people can vote. They may choose not to publish it, or take it down.'}
+                      ? 'Este tema lo he producido yo, es breakbeat y es inédito. No lleva voces ni samples de otros sin permiso. Acepto las bases del concurso. Optimal Breaks puede escucharlo y, si entra, publicarlo aquí para que se vote. Puede no publicarlo o quitarlo.'
+                      : 'I produced this track, it is breakbeat and it is unreleased. It has no vocals or samples from other people without permission. I accept the contest rules. Optimal Breaks may listen to it and, if it goes in, publish it here so people can vote. They may choose not to publish it, or take it down.'}
                   </span>
                 </label>
                 {error ? (

@@ -91,6 +91,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'El tema',
           rules: [
             'Producido por ti, de breakbeat e inédito: no puede haber salido en ningún sello ni como lanzamiento.',
+            'Sin voces ni samples de otros sin permiso. Un remix con vocales de un tema con copyright no entra en ninguna fase, tampoco en la primera: el tema suena aquí y un sello tiene que poder publicarlo. Vale tu voz, una voz que te hayan cedido, samples con licencia o un remix autorizado por el artista o por su sello.',
             'MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual, sin convertirlo. MP3 25 MB, M4A 50 MB, WAV 250 MB. El archivo se sube en Parkineo.',
             'Un tema por productor y fase. Si no entra, se puede mandar otro en esa misma fase. Quien pasa manda un tema nuevo.',
             'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
@@ -136,6 +137,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'The track',
           rules: [
             'Produced by you, breakbeat and unreleased: it cannot have come out on any label or as a release.',
+            'No vocals or samples from other people without permission. A remix with vocals from a copyrighted track does not go in at any phase, not even the first: the track plays here and a label has to be able to release it. Your own voice, a voice you have been given the rights to, licensed samples or a remix authorised by the artist or their label are fine.',
             'MP3, WAV or M4A from 1 to 15 minutes. The WAV is stored as it is, with no conversion. MP3 25 MB, M4A 50 MB, WAV 250 MB. The file is uploaded on Parkineo.',
             'One track per producer and phase. If it does not go in, another can be sent in that same phase. Whoever goes through sends a new track.',
             'We listen before it goes public. We may choose not to publish it, or take it down.',
