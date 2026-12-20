@@ -77,8 +77,11 @@ export async function GET(request: NextRequest) {
   })
 
   const contest = await loadParkineoContestStateLive()
+  // Quién pasó cada corte: el panel pinta «Pasa» o «Fuera» en la tabla de una fase cerrada.
+  const { data: advances } = await svc.from('parkineo_contest_advances').select('user_id, phase')
   return NextResponse.json({
     contest,
+    advances: advances || [],
     jury: await loadAdminJury(),
     data: ordered.map((row) => ({
       ...row,
@@ -165,7 +168,17 @@ export async function POST(request: NextRequest) {
   const now = new Date().toISOString()
   const state = await loadParkineoContestStateLive()
 
+  // Un tema que compitió en una fase ya cerrada se queda en la tabla de esa fase, con sus votos.
+  const closedPhase = existing.contest_phase != null && existing.contest_phase < state.phase
+
   if (action === 'withdraw') {
+    if (existing.contest_phase !== state.phase) {
+      return NextResponse.json({
+        error: closedPhase
+          ? `Ese tema compitió en la fase ${existing.contest_phase}, ya cerrada. Su tabla no se toca.`
+          : 'Ese tema no está en la fase.',
+      }, { status: 400 })
+    }
     const { error } = await svc.from('parkineo_tracks').update({ contest_phase: null }).eq('id', id)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     revalidateParkineo()
@@ -175,9 +188,14 @@ export async function POST(request: NextRequest) {
   if (action === 'admit' && existing.status !== 'published') {
     return NextResponse.json({ error: 'Solo se mete en la fase un tema ya publicado.' }, { status: 400 })
   }
+  if (action === 'admit' && closedPhase) {
+    return NextResponse.json({
+      error: `Ese tema compitió en la fase ${existing.contest_phase}, ya cerrada, y se queda en su tabla. Quien pasó manda un tema nuevo.`,
+    }, { status: 400 })
+  }
 
   const enterPhase =
-    action === 'admit' || (action === 'publish' && parkineoInContest(existing.created_at))
+    !closedPhase && (action === 'admit' || (action === 'publish' && parkineoInContest(existing.created_at)))
 
   if (enterPhase) {
     const { data: clash } = await svc
@@ -195,7 +213,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const contestPhase = enterPhase ? state.phase : null
+  const contestPhase = closedPhase ? existing.contest_phase : enterPhase ? state.phase : null
 
   const patch = action === 'reject'
     ? {
@@ -203,7 +221,9 @@ export async function POST(request: NextRequest) {
         decided_at: now,
         decided_by: auth.userId,
         reject_reason: reason || null,
-        contest_phase: null,
+        // Descartar un tema de una fase cerrada lo quita de la web, pero conserva su fase:
+        // si se vuelve a publicar, regresa a su tabla y no a la fase viva.
+        contest_phase: closedPhase ? existing.contest_phase : null,
       }
     : action === 'admit'
       ? {
@@ -233,7 +253,7 @@ export async function POST(request: NextRequest) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   let mail: string | null = null
-  const enteredPhase = Boolean(contestPhase) && (existing.status !== 'published' || existing.contest_phase !== contestPhase)
+  const enteredPhase = enterPhase && Boolean(contestPhase) && (existing.status !== 'published' || existing.contest_phase !== contestPhase)
   if (enteredPhase && contestPhase) {
     try {
       mail = await notifyParkineoContestAdmitted({
