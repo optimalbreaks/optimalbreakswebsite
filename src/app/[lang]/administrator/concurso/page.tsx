@@ -365,7 +365,7 @@ export default function ContestAdminPage() {
                     href={`/api/admin/parkineo/tracks/${track.id}/file`}
                     className="admin-btn admin-btn--ghost admin-btn--sm no-underline"
                   >
-                    Descargar MP3
+                    Descargar archivo
                   </a>
                 </div>
               </div>

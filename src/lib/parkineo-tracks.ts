@@ -1,15 +1,46 @@
 // ============================================
 // OPTIMAL BREAKS — Parkineo, temas propios
-// Cajón distinto de las sesiones. MP3 de 1 a 15 minutos,
+// Cajón distinto de las sesiones. MP3, WAV o M4A de 1 a 15 minutos,
 // bucket privado, cola de admin, voto que no entra en el Top 100.
+// El WAV y el M4A se guardan tal cual: no se convierten.
 // ============================================
 
 import { parkineoSlugBase } from '@/lib/parkineo'
 
 export const PARKINEO_TRACK_BUCKET = 'parkineo-tracks'
 export const PARKINEO_TRACK_MAX_BYTES = 25 * 1024 * 1024
+export const PARKINEO_TRACK_M4A_MAX_BYTES = 50 * 1024 * 1024
+/** 15 min a 24 bit / 48 kHz estéreo ≈ 247 MB. */
+export const PARKINEO_TRACK_WAV_MAX_BYTES = 250 * 1024 * 1024
 export const PARKINEO_TRACK_MIN_SECONDS = 60
 export const PARKINEO_TRACK_MAX_SECONDS = 15 * 60
+
+export type ParkineoTrackExt = 'mp3' | 'wav' | 'm4a'
+
+export function parkineoTrackExtFromName(name: string): ParkineoTrackExt | null {
+  const lower = name.trim().toLowerCase()
+  if (lower === 'mp3' || lower.endsWith('.mp3')) return 'mp3'
+  if (lower === 'wav' || lower === 'wave' || lower.endsWith('.wav') || lower.endsWith('.wave')) return 'wav'
+  if (lower === 'm4a' || lower.endsWith('.m4a')) return 'm4a'
+  return null
+}
+
+export function parkineoTrackExtFromPath(path: string): ParkineoTrackExt | null {
+  const base = path.trim().split('/').pop() || ''
+  return parkineoTrackExtFromName(base)
+}
+
+export function parkineoTrackMaxBytes(ext: ParkineoTrackExt): number {
+  if (ext === 'wav') return PARKINEO_TRACK_WAV_MAX_BYTES
+  if (ext === 'm4a') return PARKINEO_TRACK_M4A_MAX_BYTES
+  return PARKINEO_TRACK_MAX_BYTES
+}
+
+export function parkineoTrackMime(ext: ParkineoTrackExt): string {
+  if (ext === 'wav') return 'audio/wav'
+  if (ext === 'm4a') return 'audio/mp4'
+  return 'audio/mpeg'
+}
 
 export const PARKINEO_TRACK_PUBLIC_COLUMNS =
   'id, slug, artist_name, title, duration_seconds, published_at, cycle, contest_phase'
@@ -205,13 +236,13 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     name: 'El nombre tiene que tener entre 2 y 60 caracteres.',
     title: 'El título tiene que tener entre 2 y 120 caracteres.',
     confirm: 'Marca que el tema es tuyo, que es breakbeat, que es inédito y que aceptas las bases del concurso.',
-    file: 'Hace falta un MP3.',
-    too_big: 'El MP3 puede pesar como mucho 25 MB.',
+    file: 'Hace falta un MP3, un WAV o un M4A.',
+    too_big: 'El MP3 puede pesar 25 MB, el M4A 50 MB y el WAV 250 MB.',
     pending_exists: 'Ya tienes un tema en cola. Cuando lo escuchemos podrás mandar otro.',
     too_short: 'Tiene que durar al menos un minuto.',
     too_long: '15 minutos o menos. Si dura más, es una sesión: mándala con el enlace.',
-    not_mp3: 'Solo MP3. Un WAV o un enlace no entran en este cajón.',
-    duration_unknown: 'No hemos podido leer la duración de ese MP3.',
+    not_mp3: 'Tiene que ser un MP3, un WAV o un M4A. Un enlace no entra en este cajón.',
+    duration_unknown: 'No hemos podido leer la duración de ese archivo.',
     unreachable: 'No hemos podido leer el archivo. Vuelve a mandarlo.',
     entry_exists: 'Ya tienes un tema en esta fase. Es uno por productor y fase.',
     contest_closed: 'El concurso está cerrado: ya no se pueden mandar temas.',
@@ -222,13 +253,13 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
     name: 'The name must be between 2 and 60 characters.',
     title: 'The title must be between 2 and 120 characters.',
     confirm: 'Tick that the track is yours, that it is breakbeat, that it is unreleased and that you accept the contest rules.',
-    file: 'An MP3 is required.',
-    too_big: 'The MP3 can be 25 MB at most.',
+    file: 'An MP3, WAV or M4A is required.',
+    too_big: 'The MP3 can be 25 MB, the M4A 50 MB and the WAV 250 MB.',
     pending_exists: 'You already have a track in the queue. You can send another once we have listened.',
     too_short: 'It has to last at least a minute.',
     too_long: '15 minutes or less. Longer than that is a session: send it with a link.',
-    not_mp3: 'MP3 only. A WAV or a link does not belong in this box.',
-    duration_unknown: 'We could not read the length of that MP3.',
+    not_mp3: 'It has to be an MP3, WAV or M4A. A link does not belong in this box.',
+    duration_unknown: 'We could not read the length of that file.',
     unreachable: 'We could not read the file. Send it again.',
     entry_exists: 'You already have a track in this phase. It is one per producer and phase.',
     contest_closed: 'The contest is closed: tracks can no longer be sent.',
@@ -406,8 +437,8 @@ export function parkineoTrackSlug(artistName: string, title: string): string {
   return parkineoSlugBase(artistName, title)
 }
 
-/** Nombre del MP3 al bajarlo desde Parkineo Concurso: artista y título, sin caracteres de ruta. */
-export function parkineoTrackDownloadName(artistName: string, title: string): string {
+/** Nombre al bajarlo desde Parkineo Concurso: artista y título, con la extensión del original. */
+export function parkineoTrackDownloadName(artistName: string, title: string, ext: ParkineoTrackExt = 'mp3'): string {
   const clean = (value: string) =>
     value
       .replace(/[\\/:*?"<>|]+/g, ' ')
@@ -415,7 +446,7 @@ export function parkineoTrackDownloadName(artistName: string, title: string): st
       .trim()
       .slice(0, 80)
   const base = [clean(artistName), clean(title)].filter(Boolean).join(' - ') || 'tema'
-  return `${base}.mp3`
+  return `${base}.${ext}`
 }
 
 const BITRATE_V1_L1 = [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 0]
@@ -517,10 +548,132 @@ export function durationVerdict(seconds: number | null): ParkineoTrackErrorCode 
   return null
 }
 
-const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.mp3$/i
+function asciiAt(buf: Uint8Array, offset: number, length: number): string {
+  if (offset < 0 || offset + length > buf.length) return ''
+  let out = ''
+  for (let i = 0; i < length; i++) out += String.fromCharCode(buf[offset + i])
+  return out
+}
 
-export function parkineoTrackPath(userId: string, id: string): string {
-  return `${userId}/${id}.mp3`
+function u32le(buf: Uint8Array, offset: number): number {
+  return (buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16) | (buf[offset + 3] << 24)) >>> 0
+}
+
+function u32be(buf: Uint8Array, offset: number): number {
+  return ((buf[offset] << 24) | (buf[offset + 1] << 16) | (buf[offset + 2] << 8) | buf[offset + 3]) >>> 0
+}
+
+function u64be(buf: Uint8Array, offset: number): number {
+  return u32be(buf, offset) * 2 ** 32 + u32be(buf, offset + 4)
+}
+
+/** Segundos de un WAV PCM a partir de fmt + data. Null si no es legible. */
+export function wavDurationSeconds(buf: Uint8Array, fileSize = buf.length): number | null {
+  if (buf.length < 44) return null
+  if (asciiAt(buf, 0, 4) !== 'RIFF' || asciiAt(buf, 8, 4) !== 'WAVE') return null
+  let offset = 12
+  let byteRate = 0
+  let dataSize = 0
+  let dataOffset = 0
+  while (offset + 8 <= buf.length) {
+    const id = asciiAt(buf, offset, 4)
+    const size = u32le(buf, offset + 4)
+    if (id === 'fmt ' && size >= 16 && offset + 24 <= buf.length) {
+      byteRate = u32le(buf, offset + 16)
+    }
+    if (id === 'data') {
+      dataSize = size
+      dataOffset = offset + 8
+      break
+    }
+    const next = offset + 8 + size + (size & 1)
+    if (next <= offset) return null
+    offset = next
+  }
+  if (!byteRate) return null
+  if (!dataSize || dataSize === 0xffffffff) {
+    if (!dataOffset || fileSize <= dataOffset) return null
+    dataSize = fileSize - dataOffset
+  }
+  const seconds = dataSize / byteRate
+  if (!Number.isFinite(seconds) || seconds <= 0) return null
+  return Math.round(seconds)
+}
+
+function findMvhd(buf: Uint8Array, start: number, end: number): number | null {
+  let offset = start
+  while (offset + 8 <= end && offset + 8 <= buf.length) {
+    let size = u32be(buf, offset)
+    const type = asciiAt(buf, offset + 4, 4)
+    let header = 8
+    if (size === 1) {
+      if (offset + 16 > buf.length) return null
+      size = u64be(buf, offset + 8)
+      header = 16
+    } else if (size === 0) {
+      size = end - offset
+    }
+    if (size < header) return null
+    const next = offset + size
+    if (type === 'mvhd') return offset
+    if (type === 'moov' || type === 'trak' || type === 'mdia') {
+      const inner = findMvhd(buf, offset + header, Math.min(next, buf.length, end))
+      if (inner != null) return inner
+    }
+    if (next <= offset) return null
+    offset = next
+  }
+  return null
+}
+
+function scanMvhd(buf: Uint8Array): number | null {
+  for (let i = 4; i + 4 <= buf.length; i++) {
+    if (asciiAt(buf, i, 4) === 'mvhd') return i - 4
+  }
+  return null
+}
+
+/** Segundos de un M4A/MP4 a partir de mvhd. Null si el átomo no está en el buffer. */
+export function m4aDurationSeconds(buf: Uint8Array): number | null {
+  if (buf.length < 16) return null
+  const mvhd = findMvhd(buf, 0, buf.length) ?? scanMvhd(buf)
+  if (mvhd == null || mvhd + 8 > buf.length) return null
+  const version = buf[mvhd + 8]
+  if (version === 1) {
+    if (mvhd + 40 > buf.length) return null
+    const timescale = u32be(buf, mvhd + 28)
+    const duration = u64be(buf, mvhd + 32)
+    if (!timescale || !duration) return null
+    return Math.round(duration / timescale)
+  }
+  if (mvhd + 32 > buf.length) return null
+  const timescale = u32be(buf, mvhd + 20)
+  const duration = u32be(buf, mvhd + 24)
+  if (!timescale || !duration) return null
+  return Math.round(duration / timescale)
+}
+
+export function parkineoTrackMagicOk(ext: ParkineoTrackExt, buf: Uint8Array): boolean {
+  if (ext === 'wav') return asciiAt(buf, 0, 4) === 'RIFF' && asciiAt(buf, 8, 4) === 'WAVE'
+  if (ext === 'm4a') return buf.length >= 8 && asciiAt(buf, 4, 4) === 'ftyp'
+  if (buf.length >= 3 && asciiAt(buf, 0, 3) === 'ID3') return true
+  return buf.length >= 2 && buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0
+}
+
+export function parkineoTrackDurationSeconds(
+  ext: ParkineoTrackExt,
+  buf: Uint8Array,
+  fileSize = buf.length,
+): number | null {
+  if (ext === 'wav') return wavDurationSeconds(buf, fileSize)
+  if (ext === 'm4a') return m4aDurationSeconds(buf)
+  return mp3DurationSeconds(buf)
+}
+
+const PATH_RE = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(mp3|wav|m4a)$/i
+
+export function parkineoTrackPath(userId: string, id: string, ext: ParkineoTrackExt = 'mp3'): string {
+  return `${userId}/${id}.${ext}`
 }
 
 export function parkineoTrackPathOwned(userId: string, path: string): boolean {

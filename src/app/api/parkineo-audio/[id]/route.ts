@@ -1,7 +1,7 @@
 /**
  * Audio de un tema de Parkineo.
  *
- * El MP3 está en el bucket privado `parkineo-tracks`. Esta ruta no lo copia:
+ * El archivo original (MP3, WAV o M4A) está en el bucket privado `parkineo-tracks`. Esta ruta no lo copia:
  * si el tema está publicado y la petición nace en la web, responde 302 a una
  * URL firmada (6 h). Un enlace pegado fuera de la web → 403. Un tema en cola
  * solo lo oye un admin.

@@ -7,11 +7,14 @@ import { usePreviewAudioGated } from '@/hooks/useGatedDeckAudio'
 import type { PreviewTrack } from '@/components/DeckAudioProvider'
 import {
   PARKINEO_CONTEST_STATE_FALLBACK,
-  PARKINEO_TRACK_MAX_BYTES,
   parkineoContestLabelsLine,
   parkineoContestOpen,
   parkineoContestPhaseLabel,
+  parkineoTrackExtFromName,
+  parkineoTrackMaxBytes,
+  parkineoTrackMime,
   type ParkineoContestState,
+  type ParkineoTrackExt,
 } from '@/lib/parkineo-tracks'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
@@ -19,14 +22,22 @@ const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTr
 const BTN =
   'inline-block border-[3px] border-[var(--ink)] px-5 py-3 no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0_var(--ink)]'
 
-/** iOS oculta los MP3 si el selector pide el MIME `audio/mpeg`. Solo la extensión. */
-const MP3_ACCEPT = '.mp3'
+/** iOS oculta archivos si el selector pide un MIME (`audio/mpeg`, `audio/*`). Solo extensiones. */
+const TRACK_ACCEPT = '.mp3,.wav,.wave,.m4a'
 
-function isMp3File(file: File | null): boolean {
-  if (!file) return false
-  if (file.name.toLowerCase().endsWith('.mp3')) return true
+function contestFileExt(file: File | null): ParkineoTrackExt | null {
+  if (!file) return null
+  const fromName = parkineoTrackExtFromName(file.name)
+  if (fromName) return fromName
   const type = (file.type || '').toLowerCase()
-  return type === 'audio/mpeg' || type === 'audio/mp3'
+  if (type === 'audio/mpeg' || type === 'audio/mp3') return 'mp3'
+  if (type === 'audio/wav' || type === 'audio/x-wav' || type === 'audio/wave' || type === 'audio/vnd.wave') return 'wav'
+  if (type === 'audio/mp4' || type === 'audio/x-m4a' || type === 'audio/m4a' || type === 'audio/aac') return 'm4a'
+  return null
+}
+
+function formatMb(bytes: number): string {
+  return `${Math.round(bytes / (1024 * 1024))} MB`
 }
 
 export const PARKINEO_QUEUE = 'parkineo'
@@ -162,6 +173,8 @@ export default function ParkineoTracks({
           title,
           confirm,
           bytes: file.size,
+          ext: contestFileExt(file),
+          filename: file.name,
         }),
       })
       const prep = await prepRes.json()
@@ -171,13 +184,14 @@ export default function ParkineoTracks({
         if (prep.code === 'entry_exists') setHasEntry(true)
         return
       }
+      const ext = contestFileExt(file)
       const put = await fetch(prep.signedUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': file.type || 'audio/mpeg' },
+        headers: { 'Content-Type': ext ? parkineoTrackMime(ext) : file.type || 'audio/mpeg' },
         body: file,
       })
       if (!put.ok) {
-        setError(es ? 'No se ha podido subir el MP3.' : 'The MP3 could not be uploaded.')
+        setError(es ? 'No se ha podido subir el archivo.' : 'The file could not be uploaded.')
         return
       }
       const commitRes = await fetch('/api/parkineo/tracks', {
@@ -214,13 +228,15 @@ export default function ParkineoTracks({
 
 
   const loginHref = `/${lang}/login?next=${encodeURIComponent(`/${lang}/parkineo#tema`)}`
-  const ready = artistName.trim() && title.trim() && file && confirm && file.size <= PARKINEO_TRACK_MAX_BYTES
+  const fileExt = contestFileExt(file)
+  const fileMax = fileExt ? parkineoTrackMaxBytes(fileExt) : 0
+  const ready = Boolean(artistName.trim() && title.trim() && file && confirm && fileExt && file.size <= fileMax)
   const fileHint = !file
     ? null
-    : file.size > PARKINEO_TRACK_MAX_BYTES
-      ? es ? 'Pesa más de 25 MB.' : 'It is over 25 MB.'
-      : !isMp3File(file)
-        ? es ? 'Tiene que ser un .mp3.' : 'It has to be a .mp3.'
+    : !fileExt
+      ? es ? 'Tiene que ser un .mp3, un .wav o un .m4a.' : 'It has to be a .mp3, a .wav or a .m4a.'
+      : file.size > fileMax
+        ? es ? `Pesa más de ${formatMb(fileMax)}.` : `It is over ${formatMb(fileMax)}.`
         : file.name
 
   return (
@@ -262,7 +278,7 @@ export default function ParkineoTracks({
               {(es
                 ? [
                     'Un tema inédito de breakbeat, producido por ti.',
-                    'Un tema por productor y fase. MP3 de 1 a 15 minutos, 25 MB como mucho.',
+                    'Un tema por productor y fase. MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual. MP3 25 MB, M4A 50 MB, WAV 250 MB.',
                     'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
                     'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Nadie vota su propio tema.',
                     'Pasan 20, luego 10, 5 y 3. En la final quedan tres ganadores, todos por igual.',
@@ -271,7 +287,7 @@ export default function ParkineoTracks({
                   ]
                 : [
                     'One unreleased breakbeat track, produced by you.',
-                    'One track per producer and phase. MP3 from 1 to 15 minutes, 25 MB at most.',
+                    'One track per producer and phase. MP3, WAV or M4A from 1 to 15 minutes. The WAV is stored as it is. MP3 25 MB, M4A 50 MB, WAV 250 MB.',
                     'We listen before it goes public. We may choose not to publish it, or take it down.',
                     'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Nobody votes for their own track.',
                     '20 go through, then 10, 5 and 3. The final leaves three winners, all equal.',
@@ -301,8 +317,8 @@ export default function ParkineoTracks({
                 </p>
                 <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
                   {es
-                    ? 'Con la misma cuenta de guardar temas. Un MP3, de un minuto a 15.'
-                    : 'With the same account you use to save tracks. One MP3, from a minute to 15.'}
+                    ? 'Con la misma cuenta de guardar temas. Un MP3, un WAV o un M4A, de un minuto a 15.'
+                    : 'With the same account you use to save tracks. One MP3, WAV or M4A, from a minute to 15.'}
                 </p>
                 <Link href={loginHref} className={`${BTN} mt-5 bg-[var(--red)] text-white`} style={{ ...DISPLAY, letterSpacing: '1px' }}>
                   {es ? 'Entrar y mandar →' : 'Sign in and send →'}
@@ -360,7 +376,7 @@ export default function ParkineoTracks({
                 className="border-4 border-[var(--ink)] bg-[var(--paper)] p-5 sm:p-7 shadow-[8px_8px_0_var(--ink)]"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (!busy && ready && isMp3File(file)) void submit()
+                  if (!busy && ready) void submit()
                 }}
               >
                 <h3 className="m-0" style={{ ...DISPLAY, fontSize: '22px', lineHeight: 1.1 }}>
@@ -389,18 +405,18 @@ export default function ParkineoTracks({
                   />
                 </label>
                 <label className="mt-4 block" style={{ ...MONO, fontSize: '12px', fontWeight: 700 }}>
-                  MP3
+                  {es ? 'Archivo' : 'File'}
                   <input
                     type="file"
-                    accept={MP3_ACCEPT}
+                    accept={TRACK_ACCEPT}
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                     className="mt-1 block w-full"
                     style={{ ...MONO, fontSize: '14px', fontWeight: 400 }}
                   />
                   <span className="mt-1 block font-normal">
                     {es
-                      ? 'En el móvil, ábrelo desde Archivos. El nombre tiene que terminar en .mp3.'
-                      : 'On a phone, pick it from Files. The name has to end in .mp3.'}
+                      ? 'En el móvil, ábrelo desde Archivos. MP3, WAV o M4A. El WAV se guarda tal cual, sin convertirlo.'
+                      : 'On a phone, pick it from Files. MP3, WAV or M4A. The WAV is stored as it is, with no conversion.'}
                   </span>
                   {fileHint ? <span className="mt-1 block font-normal">{fileHint}</span> : null}
                 </label>
@@ -422,7 +438,7 @@ export default function ParkineoTracks({
                 ) : null}
                 <button
                   type="submit"
-                  disabled={busy || !ready || !isMp3File(file)}
+                  disabled={busy || !ready}
                   className={`${BTN} mt-5 w-full sm:w-auto bg-[var(--red)] text-white cursor-pointer`}
                   style={{ ...DISPLAY, letterSpacing: '1px' }}
                 >

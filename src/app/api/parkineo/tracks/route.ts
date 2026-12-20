@@ -5,9 +5,12 @@ import { parkineoLang } from '@/lib/parkineo'
 import {
   PARKINEO_CONTEST_STATE_FALLBACK,
   PARKINEO_TRACK_BUCKET,
-  PARKINEO_TRACK_MAX_BYTES,
   durationVerdict,
-  mp3DurationSeconds,
+  parkineoTrackDurationSeconds,
+  parkineoTrackExtFromName,
+  parkineoTrackExtFromPath,
+  parkineoTrackMagicOk,
+  parkineoTrackMaxBytes,
   parkineoTrackMessage,
   parkineoTrackPath,
   parkineoTrackPathOwned,
@@ -15,6 +18,7 @@ import {
   parseParkineoRating,
   type ParkineoContestState,
   type ParkineoTrackErrorCode,
+  type ParkineoTrackExt,
   type ParkineoTrackLang,
 } from '@/lib/parkineo-tracks'
 import { loadParkineoContestStateLive, loadParkineoJuryMap, loadParkineoTrackPoints } from '@/lib/parkineo-contest-board'
@@ -140,11 +144,13 @@ async function prepareUpload(userId: string, body: Record<string, unknown>) {
   const artistName = String(body.artist_name || '').trim()
   const title = String(body.title || '').trim()
   const bytes = Number(body.bytes)
+  const ext = parkineoTrackExtFromName(String(body.ext || body.filename || ''))
   if (body.confirm !== true) return fail(lang, 'confirm', 400)
   if (artistName.length < 2 || artistName.length > 60) return fail(lang, 'name', 400)
   if (title.length < 2 || title.length > 120) return fail(lang, 'title', 400)
+  if (!ext) return fail(lang, 'not_mp3', 400)
   if (!Number.isFinite(bytes) || bytes <= 0) return fail(lang, 'file', 400)
-  if (bytes > PARKINEO_TRACK_MAX_BYTES) return fail(lang, 'too_big', 400)
+  if (bytes > parkineoTrackMaxBytes(ext)) return fail(lang, 'too_big', 400)
   const svc = createServiceSupabase()
   const blocked = await contestGate(svc, userId, lang)
   if (blocked) return blocked
@@ -157,7 +163,7 @@ async function prepareUpload(userId: string, body: Record<string, unknown>) {
   if (pending) return fail(lang, 'pending_exists', 409)
 
   const id = crypto.randomUUID()
-  const path = parkineoTrackPath(userId, id)
+  const path = parkineoTrackPath(userId, id, ext)
   const { data, error } = await svc.storage.from(PARKINEO_TRACK_BUCKET).createSignedUploadUrl(path)
   if (error || !data?.signedUrl || !data.token) {
     return NextResponse.json({ error: error?.message || 'No se ha podido abrir la subida' }, { status: 502 })
@@ -191,23 +197,21 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
     .maybeSingle()
   if (pending) return fail(lang, 'pending_exists', 409)
 
-  const { data: file, error: downError } = await svc.storage.from(PARKINEO_TRACK_BUCKET).download(path)
-  if (downError || !file) {
-    return fail(lang, 'unreachable', 400)
+  const ext = parkineoTrackExtFromPath(path)
+  if (!ext) return fail(lang, 'not_mp3', 400)
+  const probed = await probeStoredTrack(svc, path, ext)
+  if (!probed.ok) {
+    if (probed.remove) await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
+    return fail(lang, probed.code, 400)
   }
-  if (file.size > PARKINEO_TRACK_MAX_BYTES) {
-    await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
-    return fail(lang, 'too_big', 400)
-  }
-  const buf = new Uint8Array(await file.arrayBuffer())
-  const seconds = mp3DurationSeconds(buf)
+  const seconds = probed.seconds
   const verdict = durationVerdict(seconds)
   if (verdict) {
     await svc.storage.from(PARKINEO_TRACK_BUCKET).remove([path])
     return fail(lang, verdict, 400)
   }
 
-  const id = path.split('/')[1]?.replace(/\.mp3$/i, '') || crypto.randomUUID()
+  const id = path.split('/')[1]?.replace(/\.(mp3|wav|m4a)$/i, '') || crypto.randomUUID()
   const slug = await uniqueSlug(svc, parkineoTrackSlug(artistName, title))
   const { data: row, error } = await svc
     .from('parkineo_tracks')
@@ -300,6 +304,58 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
   return done(true)
+}
+
+async function signedTrackUrl(
+  svc: ReturnType<typeof createServiceSupabase>,
+  path: string,
+): Promise<string | null> {
+  const { data, error } = await svc.storage.from(PARKINEO_TRACK_BUCKET).createSignedUrl(path, 60)
+  if (error || !data?.signedUrl) return null
+  if (data.signedUrl.startsWith('http')) return data.signedUrl
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '')}/storage/v1${data.signedUrl}`
+}
+
+async function fetchTrackRange(url: string, range?: string): Promise<{ buf: Uint8Array; size: number } | null> {
+  const res = await fetch(url, range ? { headers: { Range: range } } : undefined)
+  if (!res.ok && res.status !== 206) return null
+  const declared = Number(res.headers.get('content-length') || 0)
+  if (range && res.status !== 206 && declared > 8 * 1024 * 1024) return null
+  const buf = new Uint8Array(await res.arrayBuffer())
+  if (range && buf.length > 8 * 1024 * 1024) return null
+  const total = Number(res.headers.get('content-range')?.split('/')[1] || res.headers.get('content-length') || buf.length)
+  return { buf, size: Number.isFinite(total) && total > 0 ? total : buf.length }
+}
+
+async function probeStoredTrack(
+  svc: ReturnType<typeof createServiceSupabase>,
+  path: string,
+  ext: ParkineoTrackExt,
+): Promise<{ ok: true; seconds: number | null } | { ok: false; code: ParkineoTrackErrorCode; remove: boolean }> {
+  const url = await signedTrackUrl(svc, path)
+  if (!url) return { ok: false, code: 'unreachable', remove: false }
+
+  if (ext === 'mp3') {
+    const file = await fetchTrackRange(url)
+    if (!file) return { ok: false, code: 'unreachable', remove: false }
+    if (file.size > parkineoTrackMaxBytes(ext) || file.buf.length > parkineoTrackMaxBytes(ext)) {
+      return { ok: false, code: 'too_big', remove: true }
+    }
+    if (!parkineoTrackMagicOk(ext, file.buf)) return { ok: false, code: 'not_mp3', remove: true }
+    return { ok: true, seconds: parkineoTrackDurationSeconds(ext, file.buf, file.size) }
+  }
+
+  const head = await fetchTrackRange(url, 'bytes=0-262143')
+  if (!head) return { ok: false, code: 'unreachable', remove: false }
+  if (head.size > parkineoTrackMaxBytes(ext)) return { ok: false, code: 'too_big', remove: true }
+  if (!parkineoTrackMagicOk(ext, head.buf)) return { ok: false, code: 'not_mp3', remove: true }
+  let seconds = parkineoTrackDurationSeconds(ext, head.buf, head.size)
+  if (seconds == null && ext === 'm4a' && head.size > head.buf.length) {
+    const tailStart = Math.max(0, head.size - 2 * 1024 * 1024)
+    const tail = await fetchTrackRange(url, `bytes=${tailStart}-${head.size - 1}`)
+    if (tail) seconds = parkineoTrackDurationSeconds(ext, tail.buf, head.size)
+  }
+  return { ok: true, seconds }
 }
 
 async function uniqueSlug(

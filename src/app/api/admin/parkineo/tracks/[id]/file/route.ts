@@ -1,8 +1,8 @@
 /**
- * Descarga del MP3 de un tema de Parkineo, solo admin.
+ * Descarga del archivo original de un tema de Parkineo, solo admin.
  *
  * El archivo está en el bucket privado `parkineo-tracks`. Esta ruta no lo
- * copia (un tema puede pesar 25 MB y Vercel corta la respuesta a 4,5 MB):
+ * copia (un WAV puede pesar 250 MB y Vercel corta la respuesta a 4,5 MB):
  * comprueba la sesión de admin y redirige a una URL firmada corta con
  * `download`, para que el navegador lo guarde con artista y título.
  * Vale en cola, publicado o descartado: el panel lo baja para mandárselo
@@ -14,6 +14,7 @@ import { createServiceSupabase } from '@/lib/supabase-admin'
 import {
   PARKINEO_TRACK_BUCKET,
   parkineoTrackDownloadName,
+  parkineoTrackExtFromPath,
   parkineoTrackPathOwned,
 } from '@/lib/parkineo-tracks'
 
@@ -40,7 +41,11 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ id: str
     return NextResponse.json({ error: 'No está' }, { status: 404 })
   }
 
-  const filename = parkineoTrackDownloadName(track.artist_name, track.title)
+  const filename = parkineoTrackDownloadName(
+    track.artist_name,
+    track.title,
+    parkineoTrackExtFromPath(track.storage_path) || 'mp3',
+  )
   const signed = await svc.storage
     .from(PARKINEO_TRACK_BUCKET)
     .createSignedUrl(track.storage_path, TTL_SECONDS, { download: filename })

@@ -170,8 +170,8 @@ export function blobPrefetchSupported(): boolean {
   return blobPrefetchAllowed
 }
 
-/** Tope del archivo en memoria. Samples 2-5 MB; exclusivas enteras 6-8 MB. */
-const PREFETCH_MAX_BYTES = 24 * 1024 * 1024
+/** Tope del archivo en memoria. Samples 2-5 MB; exclusivas 6-8 MB; WAV del concurso ~40-60 MB. */
+const PREFETCH_MAX_BYTES = 64 * 1024 * 1024
 const PREFETCH_RETRY_MS = 20_000
 const PREFETCH_MAX_ATTEMPTS = 3
 
@@ -236,7 +236,8 @@ export function prefetchPreviewTrack(src: string | null | undefined): void {
       const raw = await res.blob()
       if (raw.size === 0 || raw.size > PREFETCH_MAX_BYTES) throw new Error(`size ${raw.size}`)
       if (inflight?.ctl !== ctl) return // mientras bajaba se pidió otra pista
-      const blob = raw.type ? raw : new Blob([raw], { type: 'audio/mpeg' })
+      const blobType = raw.type || (type.startsWith('audio/') ? type : '')
+      const blob = blobType ? new Blob([raw], { type: blobType }) : raw
       const url = URL.createObjectURL(blob)
       blobOrigin.set(url, src)
       prefetched = { src, url }

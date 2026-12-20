@@ -52,25 +52,25 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
     ? [
         { k: 'Premio', v: `Tres ganadores, todos por igual. Cada uno publica en uno de estos sellos: ${parkineoContestLabelsLine(true)}.` },
         { k: 'Quién', v: 'Productores de breakbeat que todavía no publican en un sello.' },
-        { k: 'Qué', v: 'Un tema inédito por productor y fase. MP3 de 1 a 15 minutos y 25 MB como mucho.' },
+        { k: 'Qué', v: 'Un tema inédito por productor y fase. MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual.' },
         { k: 'Precio', v: 'Gratis. Solo hace falta una cuenta en Optimal Breaks.' },
       ]
     : [
         { k: 'Prize', v: `Three winners, all equal. Each one is released on one of these labels: ${parkineoContestLabelsLine(false)}.` },
         { k: 'Who', v: 'Breakbeat producers who are not on a label yet.' },
-        { k: 'What', v: 'One unreleased track per producer and phase. MP3, 1 to 15 minutes and 25 MB at most.' },
+        { k: 'What', v: 'One unreleased track per producer and phase. MP3, WAV or M4A, 1 to 15 minutes. The WAV is stored as it is.' },
         { k: 'Cost', v: 'Free. You only need an Optimal Breaks account.' },
       ]
 
   const steps = es
     ? [
-        { n: '01', t: 'Mandas el tema', d: 'Subes el MP3 desde Parkineo con tu cuenta.' },
+        { n: '01', t: 'Mandas el tema', d: 'Subes el MP3, el WAV o el M4A desde Parkineo con tu cuenta.' },
         { n: '02', t: 'Lo escuchamos', d: 'Antes de publicarlo. Si no entra, puedes mandar otro en la misma fase.' },
         { n: '03', t: 'Vota el público', d: 'De media a cinco estrellas. El jurado suma su nota entera.' },
         { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Cada uno manda un tema nuevo: uno por fase.' },
       ]
     : [
-        { n: '01', t: 'You send the track', d: 'Upload the MP3 from Parkineo with your account.' },
+        { n: '01', t: 'You send the track', d: 'Upload the MP3, WAV or M4A from Parkineo with your account.' },
         { n: '02', t: 'We listen', d: 'Before it goes public. If it does not go in, you can send another in the same phase.' },
         { n: '03', t: 'The public votes', d: 'Half a star up to five. The jury adds its full rating.' },
         { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Each sends a new track: one per phase.' },
@@ -91,7 +91,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'El tema',
           rules: [
             'Producido por ti, de breakbeat e inédito: no puede haber salido en ningún sello ni como lanzamiento.',
-            'MP3 de 1 a 15 minutos, 25 MB como mucho. El archivo se sube en Parkineo.',
+            'MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual, sin convertirlo. MP3 25 MB, M4A 50 MB, WAV 250 MB. El archivo se sube en Parkineo.',
             'Un tema por productor y fase. Si no entra, se puede mandar otro en esa misma fase. Quien pasa manda un tema nuevo.',
             'Lo escuchamos antes de publicarlo. Podemos no publicarlo o quitarlo.',
           ],
@@ -136,7 +136,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'The track',
           rules: [
             'Produced by you, breakbeat and unreleased: it cannot have come out on any label or as a release.',
-            'MP3 from 1 to 15 minutes, 25 MB at most. The file is uploaded on Parkineo.',
+            'MP3, WAV or M4A from 1 to 15 minutes. The WAV is stored as it is, with no conversion. MP3 25 MB, M4A 50 MB, WAV 250 MB. The file is uploaded on Parkineo.',
             'One track per producer and phase. If it does not go in, another can be sent in that same phase. Whoever goes through sends a new track.',
             'We listen before it goes public. We may choose not to publish it, or take it down.',
           ],
