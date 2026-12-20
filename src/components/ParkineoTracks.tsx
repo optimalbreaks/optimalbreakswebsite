@@ -19,6 +19,16 @@ const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTr
 const BTN =
   'inline-block border-[3px] border-[var(--ink)] px-5 py-3 no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:-translate-x-[2px] hover:-translate-y-[2px] hover:shadow-[6px_6px_0_var(--ink)] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-x-0 disabled:hover:translate-y-0 disabled:hover:shadow-[4px_4px_0_var(--ink)]'
 
+/** iOS oculta los MP3 si el selector pide el MIME `audio/mpeg`. Solo la extensión. */
+const MP3_ACCEPT = '.mp3'
+
+function isMp3File(file: File | null): boolean {
+  if (!file) return false
+  if (file.name.toLowerCase().endsWith('.mp3')) return true
+  const type = (file.type || '').toLowerCase()
+  return type === 'audio/mpeg' || type === 'audio/mp3'
+}
+
 export const PARKINEO_QUEUE = 'parkineo'
 
 export function parkineoPreviewItem(
@@ -209,7 +219,7 @@ export default function ParkineoTracks({
     ? null
     : file.size > PARKINEO_TRACK_MAX_BYTES
       ? es ? 'Pesa más de 25 MB.' : 'It is over 25 MB.'
-      : !file.name.toLowerCase().endsWith('.mp3')
+      : !isMp3File(file)
         ? es ? 'Tiene que ser un .mp3.' : 'It has to be a .mp3.'
         : file.name
 
@@ -350,7 +360,7 @@ export default function ParkineoTracks({
                 className="border-4 border-[var(--ink)] bg-[var(--paper)] p-5 sm:p-7 shadow-[8px_8px_0_var(--ink)]"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (!busy && ready && file?.name.toLowerCase().endsWith('.mp3')) void submit()
+                  if (!busy && ready && isMp3File(file)) void submit()
                 }}
               >
                 <h3 className="m-0" style={{ ...DISPLAY, fontSize: '22px', lineHeight: 1.1 }}>
@@ -382,11 +392,16 @@ export default function ParkineoTracks({
                   MP3
                   <input
                     type="file"
-                    accept=".mp3,audio/mpeg"
+                    accept={MP3_ACCEPT}
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                     className="mt-1 block w-full"
                     style={{ ...MONO, fontSize: '14px', fontWeight: 400 }}
                   />
+                  <span className="mt-1 block font-normal">
+                    {es
+                      ? 'En el móvil, ábrelo desde Archivos. El nombre tiene que terminar en .mp3.'
+                      : 'On a phone, pick it from Files. The name has to end in .mp3.'}
+                  </span>
                   {fileHint ? <span className="mt-1 block font-normal">{fileHint}</span> : null}
                 </label>
                 <label className="mt-5 flex items-start gap-3 cursor-pointer" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
@@ -407,7 +422,7 @@ export default function ParkineoTracks({
                 ) : null}
                 <button
                   type="submit"
-                  disabled={busy || !ready || !file?.name.toLowerCase().endsWith('.mp3')}
+                  disabled={busy || !ready || !isMp3File(file)}
                   className={`${BTN} mt-5 w-full sm:w-auto bg-[var(--red)] text-white cursor-pointer`}
                   style={{ ...DISPLAY, letterSpacing: '1px' }}
                 >
