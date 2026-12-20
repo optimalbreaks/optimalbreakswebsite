@@ -17,6 +17,7 @@ import {
   PARKINEO_JURY_SEATS,
   formatParkineoPoints,
   parkineoContestJuryLine,
+  parkineoContestPhaseLabel,
   parkineoContestPhaseMeta,
   parkineoContestTotal,
   parkineoJurySeatLabel,
@@ -265,16 +266,27 @@ export default function ParkineoContestStandings({
   tracks,
   state,
   notes,
+  closedPhase,
 }: {
   lang: string
   tracks: ParkineoContestTrack[]
   state: ParkineoContestState
   notes: number
+  /** Tabla de una fase ya cerrada: mismas columnas, sin votar. Sin esto es la fase viva. */
+  closedPhase?: number
 }) {
   const es = lang === 'es'
   const { user } = useAuth()
-  const cut = parkineoContestPhaseMeta(state.phase).cut
-  const votingOpen = state.voting_open
+  const closed = closedPhase != null
+  const phase = closed ? closedPhase : state.phase
+  const cut = parkineoContestPhaseMeta(phase).cut
+  const votingOpen = !closed && state.voting_open
+  // En una fase cerrada manda quién pasó de verdad. Si ese dato no llega, los `cut` primeros.
+  const anyAdvanced = closed && tracks.some((track) => track.advanced)
+  const inCut = (track: ParkineoContestTrack, index: number) =>
+    anyAdvanced ? Boolean(track.advanced) : index < cut
+  const passedCount = tracks.filter(inCut).length
+  const queueKey = closed ? `${PARKINEO_QUEUE}-fase-${phase}` : PARKINEO_QUEUE
 
   const [owner, setOwner] = useState<string | null>(null)
   const [markedRaw, setMarked] = useState<Record<string, number>>(EMPTY_RATINGS)
@@ -294,7 +306,7 @@ export default function ParkineoContestStandings({
   const seat = mine ? voteSeat : null
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || closed) return
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
@@ -320,7 +332,7 @@ export default function ParkineoContestStandings({
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, closed])
 
   const queue = useMemo(
     () => tracks.map((track) => parkineoPreviewItem(
@@ -334,7 +346,7 @@ export default function ParkineoContestStandings({
   const liveOf = (track: ParkineoContestTrack) =>
     livePoints(track, fresh[track.id], marked[track.id] || 0, seat)
 
-  const allIn = tracks.length > 0 && tracks.length <= cut
+  const allIn = tracks.length > 0 && passedCount === tracks.length
 
   const showRating = (id: string, rating: number) =>
     setMarked((prev) => {
@@ -387,28 +399,41 @@ export default function ParkineoContestStandings({
 
   const loginHref = `/${lang}/login?next=${encodeURIComponent(`/${lang}/parkineo/concurso`)}`
 
+  const phaseName = `${es ? 'Fase' : 'Phase'} ${phase} · ${parkineoContestPhaseLabel(phase, es)}`
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
     { label: es ? 'Votos' : 'Votes', value: String(Math.max(0, notes + notesDelta)) },
-    { label: state.phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: state.phase === 5 ? '3' : cut },
+    closed
+      ? { label: es ? 'Pasaron' : 'Went through', value: passedCount }
+      : { label: phase === 5 ? (es ? 'Final' : 'Final') : es ? 'Pasan' : 'Go through', value: phase === 5 ? '3' : cut },
   ]
 
   return (
-    <section id="temas" className="scroll-mt-24 px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)]">
+    <section id={closed ? `fase-${phase}` : 'temas'} className="scroll-mt-24 px-4 sm:px-6 py-12 sm:py-16 border-b-[5px] border-[var(--ink)]">
       <div className="mx-auto max-w-[1280px]">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
+            <p
+              className={`m-0 mb-3 inline-block border-[3px] border-[var(--ink)] px-3 py-1 ${closed ? 'bg-[var(--paper-dark)]' : 'bg-[var(--yellow)]'}`}
+              style={{ ...MONO, fontSize: '12px', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}
+            >
+              {closed ? (es ? 'Fase cerrada' : 'Closed phase') : phaseName}
+            </p>
             <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 1, letterSpacing: '-1px' }}>
-              {es ? 'Clasificación' : 'Standings'}
+              {closed ? phaseName : es ? 'Clasificación' : 'Standings'}
             </h2>
             <p className="mt-3 mb-0 max-w-[680px]" style={{ ...MONO, fontSize: '15px', lineHeight: 1.6 }}>
-              {votingOpen
+              {closed
                 ? es
-                  ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
-                  : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
-                : es
-                  ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
-                  : 'Voting for this phase is closed. The table stays as it finished.'}
+                  ? `Esta fase terminó y ya no se vota. La tabla queda como acabó: ${passedCount === 1 ? 'pasó 1 tema' : `pasaron ${passedCount} temas`} a la siguiente.`
+                  : `This phase is over and voting is closed. The table stays as it finished: ${passedCount === 1 ? '1 track went' : `${passedCount} tracks went`} through to the next one.`
+                : votingOpen
+                  ? es
+                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
+                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
+                  : es
+                    ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
+                    : 'Voting for this phase is closed. The table stays as it finished.'}
             </p>
           </div>
           <dl className="m-0 grid grid-cols-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[4px_4px_0_var(--ink)]">
@@ -459,18 +484,23 @@ export default function ParkineoContestStandings({
                   />
                 ))}
                 <span className={`${TOTAL_CELL} items-end -my-3 pb-3 md:px-1 border-[var(--paper)]`} style={HEAD}>{es ? 'Total' : 'Total'}</span>
-                <span className="hidden md:block text-center" style={HEAD}>{es ? 'Puntuación' : 'Rating'}</span>
+                <span className="hidden md:block text-center" style={HEAD}>
+                  {closed ? (es ? 'Resultado' : 'Result') : es ? 'Puntuación' : 'Rating'}
+                </span>
               </div>
               <ol className="m-0 p-0 list-none">
                 {tracks.map((track, index) => {
                   const pos = track.rank || index + 1
-                  const inZone = index < cut
+                  const inZone = inCut(track, index)
                   const live = liveOf(track)
                   const leader = index === 0 && live.votes > 0
                   const rowTone = leader ? ROW_LEADER : inZone ? ROW_IN_CUT : 'bg-white'
                   const rating = marked[track.id] || 0
                   const own = ownIds.has(track.id)
-                  const showCutLine = index === cut - 1 && tracks.length > cut
+                  const nextTrack = tracks[index + 1]
+                  const showCutLine = anyAdvanced
+                    ? inZone && Boolean(nextTrack) && !tracks.slice(index + 1).some((row, i) => inCut(row, index + 1 + i))
+                    : index === cut - 1 && tracks.length > cut
                   return (
                     <li key={track.id} id={`tema-${track.slug}`} className="scroll-mt-24">
                       <div
@@ -491,7 +521,7 @@ export default function ParkineoContestStandings({
                             title={track.title}
                             artist={track.artist_name}
                             queue={queue}
-                            groupKey={PARKINEO_QUEUE}
+                            groupKey={queueKey}
                             className="flex h-7 w-7 md:h-9 md:w-9 lg:h-10 lg:w-10 items-center justify-center p-0"
                           />
                         </span>
@@ -513,7 +543,14 @@ export default function ParkineoContestStandings({
                           {formatParkineoPoints(live.votes)}
                         </span>
                         <div className={`${CELL.stars} flex items-center justify-center self-stretch`}>
-                          {user && own ? (
+                          {closed ? (
+                            <span
+                              className={`inline-block border-[3px] border-[var(--ink)] px-2 py-1 whitespace-nowrap ${inZone ? 'bg-[var(--acid)]' : 'bg-[var(--paper-dark)]'}`}
+                              style={{ ...MONO, fontWeight: 700, fontSize: '11px', letterSpacing: '1px', textTransform: 'uppercase' }}
+                            >
+                              {inZone ? (es ? 'Pasa' : 'Through') : es ? 'Fuera' : 'Out'}
+                            </span>
+                          ) : user && own ? (
                             <span
                               className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
                               style={{ ...MONO, fontWeight: 700, fontSize: '11px' }}
@@ -550,10 +587,16 @@ export default function ParkineoContestStandings({
                         <div
                           className="flex items-center gap-3 px-1.5 md:px-3 lg:px-4 py-1 bg-[var(--red)] text-white"
                           role="separator"
-                          aria-label={es ? `Línea de corte: pasan ${cut}` : `Cut line: ${cut} go through`}
+                          aria-label={
+                            closed
+                              ? (es ? `Línea de corte: pasaron ${passedCount}` : `Cut line: ${passedCount} went through`)
+                              : es ? `Línea de corte: pasan ${cut}` : `Cut line: ${cut} go through`
+                          }
                         >
                           <span style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
-                            {es ? `▲ Línea de corte · pasan ${cut}` : `▲ Cut line · ${cut} go through`}
+                            {closed
+                              ? (es ? `▲ Línea de corte · pasaron ${passedCount}` : `▲ Cut line · ${passedCount} went through`)
+                              : es ? `▲ Línea de corte · pasan ${cut}` : `▲ Cut line · ${cut} go through`}
                           </span>
                         </div>
                       ) : null}
@@ -570,11 +613,13 @@ export default function ParkineoContestStandings({
             <ul className="m-0 p-0 list-none flex flex-wrap gap-x-5 gap-y-2">
               <li className="flex items-center gap-2">
                 <span className={`inline-block h-4 w-4 border-2 border-[var(--ink)] ${ROW_LEADER}`} aria-hidden="true" />
-                {es ? 'Va primero' : 'Leading'}
+                {closed ? (es ? 'Quedó primero' : 'Finished first') : es ? 'Va primero' : 'Leading'}
               </li>
               <li className="flex items-center gap-2">
                 <span className={`inline-block h-4 w-4 border-2 border-[var(--ink)] ${ROW_IN_CUT}`} aria-hidden="true" />
-                {es ? `Dentro del corte (${cut})` : `Inside the cut (${cut})`}
+                {closed
+                  ? (es ? `Pasó el corte (${passedCount})` : `Went through (${passedCount})`)
+                  : es ? `Dentro del corte (${cut})` : `Inside the cut (${cut})`}
               </li>
               {allIn ? null : (
                 <li className="flex items-center gap-2">
@@ -584,14 +629,18 @@ export default function ParkineoContestStandings({
               )}
             </ul>
             <p className="m-0 sm:text-right">
-              {allIn
+              {allIn && !closed
                 ? es
                   ? `Ahora mismo hay ${tracks.length} ${tracks.length === 1 ? 'tema' : 'temas'} y caben ${cut}: todos están dentro del corte. `
                   : `There ${tracks.length === 1 ? 'is' : 'are'} ${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'} right now and ${cut} fit: all are inside the cut. `
                 : ''}
-              {es
-                ? `La tabla suma la media del público y las notas del jurado, y se actualiza cada pocos minutos.`
-                : `The table adds the public average and the jury ratings, and refreshes every few minutes.`}
+              {closed
+                ? es
+                  ? 'La tabla suma la media del público y las notas del jurado. Esta fase ya no cambia.'
+                  : 'The table adds the public average and the jury ratings. This phase no longer changes.'
+                : es
+                  ? `La tabla suma la media del público y las notas del jurado, y se actualiza cada pocos minutos.`
+                  : `The table adds the public average and the jury ratings, and refreshes every few minutes.`}
             </p>
           </div>
         ) : null}

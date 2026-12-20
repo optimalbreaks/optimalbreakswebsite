@@ -34,11 +34,20 @@ import {
 
 export type { ParkineoContestTrack }
 
+/** Tabla de una fase ya cerrada: queda como terminó y no se vota. */
+export type ParkineoContestPastPhase = {
+  phase: ParkineoContestPhase
+  tracks: ParkineoContestTrack[]
+  notes: number
+}
+
 export type ParkineoContestBoard = {
   state: ParkineoContestState
   tracks: ParkineoContestTrack[]
   /** Notas que cuentan en la fase viva: las del público y las del jurado. */
   notes: number
+  /** Fases cerradas con temas, de la más reciente a la más antigua. */
+  past: ParkineoContestPastPhase[]
 }
 
 function asPhase(value: number | null | undefined): ParkineoContestPhase {
@@ -135,12 +144,14 @@ export async function loadParkineoContestStateLive(): Promise<ParkineoContestSta
 async function loadBoardUncached(): Promise<ParkineoContestBoard> {
   const state = await loadParkineoContestState()
   const supabase = createCachedSupabase(300, [PUBLIC_PARKINEO_CACHE_TAG])
-  const tracks = await fetchAllPagesByCursor<ParkineoTrackPublic>((after, limit) => {
+  // La fase viva y las cerradas: un tema conserva la fase en la que compitió.
+  const all = await fetchAllPagesByCursor<ParkineoTrackPublic>((after, limit) => {
     let q = supabase
       .from('parkineo_tracks')
       .select(PARKINEO_TRACK_PUBLIC_COLUMNS)
       .eq('status', 'published')
-      .eq('contest_phase', state.phase)
+      .gte('contest_phase', 1)
+      .lte('contest_phase', state.phase)
       .order('id', { ascending: true })
       .limit(limit)
     if (after) q = q.gt('id', after)
@@ -148,6 +159,9 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
   }).catch(() => [] as ParkineoTrackPublic[])
 
   let scores: Record<string, ParkineoContestPoints> = {}
+  let ownerByTrack: Record<string, string> = {}
+  // Quién pasó a cada fase: `advancedTo[2]` son las cuentas que salieron de la fase 1.
+  const advancedTo: Record<number, Set<string>> = {}
   try {
     const svc = createServiceSupabase()
     const votes = await fetchAllPagesByCursor<{ id: string; track_id: string; user_id: string; rating: number }>((after, limit) => {
@@ -164,36 +178,61 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
         .from('parkineo_tracks')
         .select('id, user_id')
         .eq('status', 'published')
-        .eq('contest_phase', state.phase)
+        .gte('contest_phase', 1)
+        .lte('contest_phase', state.phase)
         .order('id', { ascending: true })
         .limit(limit)
       if (after) q = q.gt('id', after)
       return q
     })
-    const ownerByTrack = Object.fromEntries(owners.map((row) => [row.id, row.user_id]))
-    const ids = new Set(tracks.map((track) => track.id))
+    ownerByTrack = Object.fromEntries(owners.map((row) => [row.id, row.user_id]))
+    const ids = new Set(all.map((track) => track.id))
     scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap(), ids)
+    if (state.phase > 1) {
+      const { data: advances } = await svc.from('parkineo_contest_advances').select('user_id, phase')
+      for (const row of advances || []) {
+        if (!advancedTo[row.phase]) advancedTo[row.phase] = new Set()
+        advancedTo[row.phase].add(row.user_id)
+      }
+    }
   } catch {
     /* si el recuento falla, el tablero sale igual a 0 */
   }
 
   // El orden usa el número de notas del público como desempate; ese número no sale de aquí.
   // Sí sale la suma de la fase: notas del público más notas del jurado (casilla «Votos»).
-  const notes = tracks.reduce((sum, track) => {
-    const points = scores[track.id]
-    if (!points) return sum
-    const jury = PARKINEO_JURY_SEATS.filter((item) => points[`points_${item.seat}`] > 0).length
-    return sum + points.votes_users + jury
-  }, 0)
-  const ranked = [...tracks]
-    .map((track) => ({ track, points: scores[track.id] || emptyParkineoContestPoints() }))
-    .sort((a, b) => compareParkineoContestPoints(
-      { ...a.points, published_at: a.track.published_at, id: a.track.id },
-      { ...b.points, published_at: b.track.published_at, id: b.track.id },
-    ))
-    .map(({ track, points }, index) => ({ ...track, ...publicParkineoContestPoints(points), rank: index + 1 }))
+  const phaseBoard = (phase: number) => {
+    const tracks = all.filter((track) => track.contest_phase === phase)
+    const notes = tracks.reduce((sum, track) => {
+      const points = scores[track.id]
+      if (!points) return sum
+      const jury = PARKINEO_JURY_SEATS.filter((item) => points[`points_${item.seat}`] > 0).length
+      return sum + points.votes_users + jury
+    }, 0)
+    const passed = phase < state.phase ? advancedTo[phase + 1] : undefined
+    const ranked: ParkineoContestTrack[] = [...tracks]
+      .map((track) => ({ track, points: scores[track.id] || emptyParkineoContestPoints() }))
+      .sort((a, b) => compareParkineoContestPoints(
+        { ...a.points, published_at: a.track.published_at, id: a.track.id },
+        { ...b.points, published_at: b.track.published_at, id: b.track.id },
+      ))
+      .map(({ track, points }, index) => ({
+        ...track,
+        ...publicParkineoContestPoints(points),
+        rank: index + 1,
+        ...(phase < state.phase ? { advanced: Boolean(passed?.has(ownerByTrack[track.id])) } : {}),
+      }))
+    return { tracks: ranked, notes }
+  }
 
-  return { state, tracks: ranked, notes }
+  const live = phaseBoard(state.phase)
+  const past: ParkineoContestPastPhase[] = []
+  for (let phase = state.phase - 1; phase >= 1; phase--) {
+    const board = phaseBoard(phase)
+    if (board.tracks.length) past.push({ phase: asPhase(phase), ...board })
+  }
+
+  return { state, tracks: live.tracks, notes: live.notes, past }
 }
 
 /** Puntos vivos de un tema, tras guardar una nota. Sin el número de notas del público. */
@@ -214,7 +253,7 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v6'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v7'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

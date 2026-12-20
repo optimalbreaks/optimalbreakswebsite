@@ -133,6 +133,8 @@ export type ParkineoContestPublicPoints = Omit<ParkineoContestPoints, 'votes_use
 
 export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPublicPoints & {
   rank: number
+  /** Solo en una fase cerrada: el autor pasó a la siguiente. */
+  advanced?: boolean
 }
 
 export function publicParkineoContestPoints(points: ParkineoContestPoints): ParkineoContestPublicPoints {

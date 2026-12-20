@@ -121,6 +121,17 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
         </div>
       </section>
       <ParkineoContestStandings lang={lang} tracks={board.tracks} state={state} notes={board.notes} />
+      {/* Las fases cerradas quedan debajo, de la más reciente a la más antigua, con la misma tabla. */}
+      {board.past.map((past) => (
+        <ParkineoContestStandings
+          key={past.phase}
+          lang={lang}
+          tracks={past.tracks}
+          state={state}
+          notes={past.notes}
+          closedPhase={past.phase}
+        />
+      ))}
     </div>
   )
 }
