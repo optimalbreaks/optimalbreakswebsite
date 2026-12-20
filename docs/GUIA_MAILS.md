@@ -58,7 +58,7 @@ Primera campaña (26 ago 2026): **Mis Tracks / Top 100**. Audiencia = confirmado
 
 Segunda (31 oct 2026): **No seas lechón**. Audiencia = 123 cuentas con el correo confirmado (sin las de baja y sin los buzones editoriales). 123 enviados, 0 fallos al cerrar. Cada persona recibió temas del top que aún no tenía en Mis Tracks. OVH corta `contacto@` a **200 mensajes por hora** y la copia editorial cuenta el doble: la tanda se partió en tres (101, luego 16, luego 6) hasta vaciar la cola.
 
-Tercera, **sin enviar** (20 dic 2026): **concurso de productores** (Parkineo). Hay tres borradores en `/administrator/mailing`, los tres `libre` con audiencia «Cuentas confirmadas» (202 ese día) y probados solo en `contacto@`. Narciso elige uno; los otros dos se archivan.
+Tercera (20 dic 2026): **concurso de productores** (Parkineo). Se prepararon tres borradores en `/administrator/mailing`, los tres `libre` con audiencia «Cuentas confirmadas» (202 ese día) y probados solo en `contacto@`. Narciso eligió el 1 y los otros dos se archivaron. Lanzada a las 21:45 en tandas de 85 con 65 minutos entre una y otra (170 mensajes con la copia, por debajo del tope de OVH). Entre tandas la campaña queda en pausa: **no** pulsar «Reanudar» en el panel, que manda lo pendiente de golpe. Primera tanda: 86 enviados, 0 fallos. El recuento final se anota aquí al cerrar.
 
 | Borrador | Asunto | Qué enseña |
 |---|---|---|
