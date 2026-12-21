@@ -37,15 +37,18 @@ const HEAD_FACE = { ...MONO, fontWeight: 700, textTransform: 'uppercase' } as co
 // jurado (PARKINEO_JURY_SEATS) · total · puntuación. Por debajo la tabla cabe entera en
 // un móvil de 360 px sin desplazarse: la fila tiene dos líneas. Arriba, pos · tema · las
 // notas · total; debajo, el play (bajo la posición) y las estrellas (bajo las notas). El
-// tema y el total ocupan las dos líneas. Las celdas se colocan a mano en móvil (`CELL`)
+// el total ocupa las dos líneas; en móvil el productor baja a la segunda, junto al play,
+// para que el título tenga todo el ancho (21 dic 2026: «HELICOPTER» se partía en
+// «HELICOPT / ER»). Las celdas se colocan a mano en móvil (`CELL`)
 // y vuelven al orden natural en `md`. Con siete notas, en el móvil van más juntas.
 const ROW_GRID =
-  'grid gap-x-0.5 gap-y-2 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_repeat(7,24px)_40px] md:grid-cols-[36px_36px_minmax(0,1fr)_repeat(7,38px)_50px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_repeat(7,48px)_58px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_repeat(7,68px)_72px_176px]'
+  'grid gap-x-0.5 gap-y-1 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_repeat(7,24px)_40px] md:grid-cols-[36px_36px_minmax(0,1fr)_repeat(7,38px)_50px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_repeat(7,48px)_58px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_repeat(7,68px)_72px_176px]'
 
 const CELL = {
   pos: 'col-start-1 row-start-1 md:col-auto md:row-auto',
   play: 'col-start-1 row-start-2 md:col-auto md:row-auto',
-  title: 'col-start-2 row-start-1 row-span-2 md:col-auto md:row-auto',
+  title: 'col-start-2 row-start-1 self-center md:col-auto md:row-auto',
+  artist: 'col-start-2 row-start-2 self-center md:hidden',
   users: 'col-start-3 row-start-1 md:col-auto md:row-auto',
   jury: [
     'col-start-4 row-start-1 md:col-auto md:row-auto',
@@ -540,10 +543,13 @@ export default function ParkineoContestStandings({
                           <p className="m-0 line-clamp-3 break-words lg:truncate" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.6vw, 17px)', lineHeight: 1.2 }}>
                             {track.title}
                           </p>
-                          <p className="mt-1 mb-0 truncate" style={{ ...MONO, fontSize: '12px' }}>
+                          <p className="mt-1 mb-0 hidden truncate md:block" style={{ ...MONO, fontSize: '12px' }}>
                             {track.artist_name}
                           </p>
                         </div>
+                        <p className={`${CELL.artist} m-0 min-w-0 truncate`} style={{ ...MONO, fontSize: '12px' }}>
+                          {track.artist_name}
+                        </p>
                         <span className={`${CELL.users} ${SCORE_CELL}`} style={DISPLAY}>{scoreOrDash(live.points_users)}</span>
                         {PARKINEO_JURY_SEATS.map((item, seatIndex) => (
                           <span key={item.seat} className={`${CELL.jury[seatIndex] || ''} ${SCORE_CELL}`} style={DISPLAY}>
