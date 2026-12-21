@@ -47,8 +47,8 @@ const ROW_GRID =
 const CELL = {
   pos: 'col-start-1 row-start-1 md:col-auto md:row-auto',
   play: 'col-start-1 row-start-2 md:col-auto md:row-auto',
-  title: 'col-start-2 row-start-1 self-center md:col-auto md:row-auto',
-  artist: 'col-start-2 row-start-2 self-center md:hidden',
+  title: 'col-start-2 row-start-1 self-center pl-1 md:pl-0 md:col-auto md:row-auto',
+  artist: 'col-start-2 row-start-2 self-center pl-1 md:hidden',
   users: 'col-start-3 row-start-1 md:col-auto md:row-auto',
   jury: [
     'col-start-4 row-start-1 md:col-auto md:row-auto',
