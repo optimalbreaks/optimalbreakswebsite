@@ -276,7 +276,7 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v8'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v9'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

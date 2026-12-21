@@ -137,15 +137,23 @@ export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPublicPo
   advanced?: boolean
 }
 
+/** Asiento del jurado que ya puntuó, con la nota oculta al público. */
+export const PARKINEO_HIDDEN_JURY_SCORE = -1
+
+/**
+ * La nota de cada juez no sale de servidor (Narciso, 21 dic 2026): `-1` = ya
+ * puntuó (en la web, «?»), `0` = aún no (raya). El total sí la incluye.
+ */
 export function publicParkineoContestPoints(points: ParkineoContestPoints): ParkineoContestPublicPoints {
+  const hide = (value: number) => (value > 0 ? PARKINEO_HIDDEN_JURY_SCORE : 0)
   return {
     points_users: points.points_users,
-    points_optimal: points.points_optimal,
-    points_godino: points.points_godino,
-    points_janb: points.points_janb,
-    points_samay: points.points_samay,
-    points_frequency: points.points_frequency,
-    points_dkr: points.points_dkr,
+    points_optimal: hide(points.points_optimal),
+    points_godino: hide(points.points_godino),
+    points_janb: hide(points.points_janb),
+    points_samay: hide(points.points_samay),
+    points_frequency: hide(points.points_frequency),
+    points_dkr: hide(points.points_dkr),
     votes: points.votes,
   }
 }

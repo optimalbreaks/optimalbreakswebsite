@@ -20,7 +20,6 @@ import {
   parkineoContestJuryLine,
   parkineoContestPhaseLabel,
   parkineoContestPhaseMeta,
-  parkineoContestTotal,
   parkineoJurySeatLabel,
   type ParkineoContestPublicPoints,
   type ParkineoContestState,
@@ -237,8 +236,12 @@ function StarRating({
   )
 }
 
-/** La nota más baja es 0,5: un 0 en una columna es «todavía sin nota» y se pinta con raya. */
+/**
+ * La nota más baja es 0,5: un 0 en una columna es «todavía sin nota» y se pinta con raya.
+ * Un juez que ya puntuó llega como -1 (nota oculta) y se pinta «?».
+ */
 function scoreOrDash(value: number): string {
+  if (value < 0) return '?'
   return value > 0 ? formatParkineoPoints(value) : '–'
 }
 
@@ -247,7 +250,8 @@ const EMPTY_IDS: Set<string> = new Set()
 
 /**
  * Puntos que se pintan. `fresh` son los que devolvió el servidor al guardar la última
- * nota. Un cualificado ve su columna con la nota que acaba de pulsar, sin esperar.
+ * nota. Un juez ve su propia nota en su columna (el resto, «?»); el total llega del
+ * servidor, que es quien conoce las notas ocultas.
  */
 function livePoints(
   track: ParkineoContestTrack,
@@ -258,7 +262,6 @@ function livePoints(
   const base = fresh || track
   const next: ParkineoContestPublicPoints = { ...base, votes: base.votes }
   if (seat) next[`points_${seat}`] = Math.max(0, current)
-  next.votes = parkineoContestTotal(next)
   return next
 }
 
