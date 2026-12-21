@@ -29,8 +29,12 @@ HECHOS COMPROBADOS
 - First Contact: ESR733, 13 jun 2025. Urban Active, Follow Me, First Contact. 135–138 BPM.
 - Multiverse Part. 1: ESR797, 23 ene 2026. Mirror Singularity (135 BPM, re mayor) y Multiverse.
 - Multiverse Part. 2: ESR805, 27 feb 2026. Shards of Reality y Fractured Horizons.
-- Beatport clasifica los siete temas de los EP en Electro (Classic / Detroit / Modern), no en
-  Breaks. Por eso el pase diario de Breaks no los ha traído y la web no tiene ningún tema suyo.
+- Beatport clasifica los temas de los EP en Electro (Classic / Detroit / Modern), no en
+  Breaks. El pase diario de Breaks no los trae. El 21 dic 2026 se importó su discografía a
+  mano (el mismo script del archivo, --full): diez temas, cada uno en el lunes de su fecha.
+  2025 queda en el archivo, 2026 en New Releases y el EP del 8 ene 2027 entra como adelanto.
+  El undécimo que devolvió Beatport era el mismo corte repetido (el recopilatorio Nothing But)
+  y se saltó.
 - BeatStats, visto directamente (2026): Mirror Singularity puesto 18 (29 días, pico el 18 feb),
   Fractured Horizons 23 (29 días), Multiverse 45 (19 días), Shards of Reality 70 (9 días). Tres
   temas en lista el 6 mar 2026. En 2025: tres temas en el Top 100 y 43 días en lista.
