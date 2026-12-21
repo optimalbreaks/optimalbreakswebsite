@@ -14,6 +14,7 @@ import {
 import { madridCalendarDate, vinylRowDisplayScore, vinylTrackDedupKey } from '@/lib/share-track'
 import { SUPABASE_PAGE_SIZE, fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { normalizeArtistKey, slugLookupKeys } from '@/lib/artist-slug-map'
+import { waitUntil } from '@vercel/functions'
 import { isoCountryCodeFromCode } from '@/lib/seo'
 import { fallbackTrackCanonicalKey, normalizeTrackCanonicalUrl } from '@/lib/track-canonical-key'
 import {
@@ -465,17 +466,34 @@ function creditNames(artists: CreditList): string[] {
   return artists.map((a) => (a?.name || '').trim()).filter(Boolean)
 }
 
+/**
+ * Ocho tramos del id (uuid al azar: unas 3.600 filas cada uno). Cada tramo se lee por
+ * cursor, en serie; los ocho van a la vez. No es `range()`: cada página entra por la
+ * clave primaria en su sitio y no recorre las anteriores, así que el trabajo en la
+ * base es el mismo que en una sola fila de 60 páginas, en un octavo del tiempo.
+ */
+const VOTE_ID_SLICES = ['0', '2', '4', '6', '8', 'a', 'c', 'e'].map((hex, i, all) => ({
+  from: `${hex}0000000-0000-0000-0000-000000000000`,
+  to: all[i + 1] ? `${all[i + 1]}0000000-0000-0000-0000-000000000000` : null,
+}))
+
 async function buildVotePool(supabase: Sb): Promise<VoteEntry[]> {
-  // Todo por cursor y en serie dentro de cada tabla (nunca `range()` en paralelo).
-  const [featured, vinyl, artistRows, labelRows] = await Promise.all([
-    fetchAllPagesByCursor<PoolFeatured>((after, limit) => {
-      let q = supabase
-        .from('chart_featured_tracks')
-        .select('id, title, mix_name, artists, label, link_url, release_date, release_year, chart_editions!inner(week_date)')
-        .eq('chart_editions.is_published', true)
-      if (after) q = q.gt('id', after)
-      return q.order('id', { ascending: true }).limit(limit)
-    }, PAGE),
+  // Todo por cursor (nunca `range()`): la primera lectura tras un despliegue tardaba
+  // unos 10 s con las 60 páginas de tienda una detrás de otra.
+  const [featuredSlices, vinyl, artistRows, labelRows] = await Promise.all([
+    Promise.all(
+      VOTE_ID_SLICES.map(({ from, to }) =>
+        fetchAllPagesByCursor<PoolFeatured>((after, limit) => {
+          let q = supabase
+            .from('chart_featured_tracks')
+            .select('id, title, mix_name, artists, label, link_url, release_date, release_year, chart_editions!inner(week_date)')
+            .eq('chart_editions.is_published', true)
+          q = after ? q.gt('id', after) : q.gte('id', from)
+          if (to) q = q.lt('id', to)
+          return q.order('id', { ascending: true }).limit(limit)
+        }, PAGE),
+      ),
+    ),
     fetchAllPagesByCursor<PoolVinyl>((after, limit) => {
       let q = supabase
         .from('chart_vinyl_tracks')
@@ -496,6 +514,7 @@ async function buildVotePool(supabase: Sb): Promise<VoteEntry[]> {
     }, PAGE),
   ])
 
+  const featured = featuredSlices.flat()
   const artistScenes = sceneIndex(artistRows, false)
   const labelScenes = sceneIndex(labelRows, true)
   const artistCache = new Map<string, VoteScene[] | null>()
@@ -574,18 +593,37 @@ async function buildVotePool(supabase: Sb): Promise<VoteEntry[]> {
 }
 
 const VOTE_POOL_TTL_MS = 5 * 60 * 1000
-let votePoolMemo: { at: number; pool: Promise<VoteEntry[]> } | null = null
+let votePool: { at: number; entries: VoteEntry[] } | null = null
+let votePoolBuild: Promise<VoteEntry[]> | null = null
 
-function getVotePool(supabase: Sb): Promise<VoteEntry[]> {
-  const now = Date.now()
-  if (votePoolMemo && now - votePoolMemo.at < VOTE_POOL_TTL_MS) return votePoolMemo.pool
-  const pool = buildVotePool(supabase)
-  votePoolMemo = { at: now, pool }
-  // Una lectura fallida no se queda guardada: la siguiente petición lo reintenta.
-  pool.catch(() => {
-    if (votePoolMemo?.pool === pool) votePoolMemo = null
-  })
-  return pool
+function refreshVotePool(supabase: Sb): Promise<VoteEntry[]> {
+  if (!votePoolBuild) {
+    // Una lectura fallida no se queda guardada: la siguiente petición lo reintenta.
+    votePoolBuild = buildVotePool(supabase)
+      .then((entries) => {
+        votePool = { at: Date.now(), entries }
+        return entries
+      })
+      .finally(() => {
+        votePoolBuild = null
+      })
+  }
+  return votePoolBuild
+}
+
+/**
+ * Solo espera la primera petición de cada lambda. Después, un índice caducado se
+ * sirve tal cual y se rehace por detrás (21 dic 2026: a los 5 min el siguiente
+ * visitante volvía a esperar la lectura entera). Un tema nuevo tarda una petición
+ * más en salir; una fila borrada se salta al pedir las fichas.
+ */
+async function getVotePool(supabase: Sb): Promise<VoteEntry[]> {
+  const current = votePool
+  if (!current) return refreshVotePool(supabase)
+  if (Date.now() - current.at >= VOTE_POOL_TTL_MS) {
+    waitUntil(refreshVotePool(supabase).catch(() => current.entries))
+  }
+  return current.entries
 }
 
 /**

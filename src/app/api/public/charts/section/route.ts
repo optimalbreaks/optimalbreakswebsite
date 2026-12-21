@@ -18,7 +18,7 @@ import {
 import { VOTE_ERAS, VOTE_FORMATS, VOTE_SCENES } from '@/lib/saves-gate'
 
 export const dynamic = 'force-dynamic'
-// `kind=vote` en frío lee el catálogo entero por cursor (unas 60 páginas en serie).
+// `kind=vote` en frío lee el índice del catálogo entero por cursor (ocho tramos a la vez).
 export const maxDuration = 60
 
 const WEEK = /^\d{4}-\d{2}-\d{2}$/
