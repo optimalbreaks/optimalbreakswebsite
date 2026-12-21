@@ -68,6 +68,7 @@ Pedido de Narciso. Ventana **móvil**: la web está abierta mientras la cuenta t
 - Voto del concurso (`/api/parkineo/tracks`): la misma regla, `403 saves_required`. Las notas ya dadas se quedan y cuentan.
 - Agujero conocido, sin cerrar: quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento).
 - Código: `src/lib/saves-gate.ts` (`MIN_SAVES_TO_UNLOCK`, `SAVES_GATE_WINDOW_DAYS`), `src/components/SavesGate.tsx`, `CommunityMonthlyTop` (`pickMode`), `globals.css` (`ob-saves-locked` / `ob-saves-pick`).
+- Contador y franja en el menú «My Breaks» (21 dic 2026, `GET /api/vote-standing`): arriba del desplegable, los «+» de la cuenta en los 30 días (barra hasta 20 si no llega), su franja **Top 5 / 25 / 50 / 75 %** y cuántos le faltan para la siguiente. Una pastilla con el número va junto al botón. La base son **las cuentas con al menos un «+» en la ventana**, no todas las cuentas: el día del lanzamiento votaban 46 de 219 y, contando a todas, un solo voto daba Top 25 %. Umbrales ese día: Top 5 % ≥ 173, Top 25 % ≥ 20, Top 50 % ≥ 7, Top 75 % ≥ 2. Reparto leído por cursor y guardado 5 min en la lambda; el recuento propio, al momento. Al cliente solo van números de su cuenta, nunca puestos ni ids de otros.
 - **Prohibido** quitar la ventana de 30 días para volver a «20 de por vida», redirigir a la fuerza en vez de sombrear, enseñar puestos o recuentos en `/votatus20`, o borrar saves de nadie.
 ## Auditoría periódica de votos
 

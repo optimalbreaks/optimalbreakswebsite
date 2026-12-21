@@ -118,6 +118,71 @@ function HeaderLangMenu({ lang, pathname, variant }: { lang: Locale; pathname: s
   )
 }
 
+type VoteStanding = { count: number; min: number; days: number; tier: number | null; next: { tier: number; need: number } | null }
+const VOTE_STANDING_KEY = 'ob_vote_standing:'
+
+/** Votos de los últimos 30 días y franja frente al resto (/api/vote-standing). Se refresca al abrir el menú. */
+function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
+  const [data, setData] = useState<VoteStanding | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    if (!open) {
+      try {
+        const raw = window.sessionStorage.getItem(VOTE_STANDING_KEY + userId)
+        const cached = raw ? (JSON.parse(raw) as { at: number; v: VoteStanding }) : null
+        if (cached && Date.now() - cached.at < 2 * 60 * 1000) {
+          queueMicrotask(() => { if (!cancelled) setData(cached.v) })
+          return () => { cancelled = true }
+        }
+      } catch { /* sin storage */ }
+    }
+    fetch('/api/vote-standing', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v: VoteStanding | null) => {
+        if (cancelled || !v || typeof v.count !== 'number') return
+        setData(v)
+        try { window.sessionStorage.setItem(VOTE_STANDING_KEY + userId, JSON.stringify({ at: Date.now(), v })) } catch { /* */ }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [userId, open])
+  return data
+}
+
+function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
+  const short = s.count < s.min
+  const mono = { fontFamily: "'Courier Prime', monospace", fontWeight: 700 } as const
+  return (
+    <div role="none" className="px-4 py-3 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
+      <p className="m-0 uppercase opacity-70" style={{ ...mono, fontSize: '9px', letterSpacing: '2px' }}>
+        {es ? `Tus votos · últimos ${s.days} días` : `Your votes · last ${s.days} days`}
+      </p>
+      <p className="m-0 mt-1 flex items-baseline gap-2">
+        <span style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '26px', lineHeight: 1, color: short ? 'var(--red)' : 'var(--acid)' }}>{s.count}</span>
+        <span className="opacity-70" style={{ ...mono, fontSize: '11px' }}>
+          {short ? (es ? `de ${s.min} · te faltan ${s.min - s.count}` : `of ${s.min} · ${s.min - s.count} to go`) : (es ? 'canciones' : 'tracks')}
+        </span>
+      </p>
+      {short && (
+        <div className="mt-2 h-[6px] w-full bg-white/15" aria-hidden>
+          <div className="h-full bg-[var(--red)]" style={{ width: `${Math.round((s.count / s.min) * 100)}%` }} />
+        </div>
+      )}
+      <p className="m-0 mt-2 flex flex-wrap items-center gap-2" style={{ ...mono, fontSize: '10px', letterSpacing: '1px' }}>
+        {s.tier !== null ? (
+          <span className="bg-[var(--yellow)] px-2 py-0.5 text-[var(--ink)] uppercase">{es ? `Top ${s.tier} % votantes` : `Top ${s.tier}% voters`}</span>
+        ) : (
+          <span className="uppercase opacity-70">{es ? 'Aún fuera del Top 75 %' : 'Not in the top 75% yet'}</span>
+        )}
+        {s.next && (
+          <span className="opacity-80">
+            {es ? `Con ${s.next.need} más, Top ${s.next.tier} %` : `${s.next.need} more for top ${s.next.tier}%`}
+          </span>
+        )}
+      </p>
+    </div>
+  )
+}
 function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; variant: 'desktop' | 'mobile' }) {
   const [open, setOpen] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -126,6 +191,7 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
   const { signOut } = useAuth()
   const { isArtist, newCount } = useArtistBookingInbox()
   const es = lang === 'es'
+  const standing = useVoteStanding(user.id, open)
 
   useEffect(() => {
     let cancelled = false
@@ -168,8 +234,9 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
   const menuPanel = open && (
     <div
       role="menu"
-      className="absolute right-0 top-full min-w-[220px] bg-[var(--paper)] border-4 border-[var(--ink)] shadow-[4px_4px_0_var(--ink)] z-[200]"
+      className="absolute right-0 top-full min-w-[240px] bg-[var(--paper)] border-4 border-[var(--ink)] shadow-[4px_4px_0_var(--ink)] z-[200]"
     >
+      {standing && <VoteStandingBlock s={standing} es={es} />}
       {isAdmin && (
         <Link
           role="menuitem"
@@ -270,6 +337,15 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
           <span className="hidden xl:inline" style={{ color: 'var(--ink)', textTransform: 'uppercase' }}>
             MY BREAKS
           </span>
+          {standing && (
+            <span
+              className="px-1.5 py-0.5 border-2 border-[var(--ink)] leading-none"
+              style={{ background: standing.count < standing.min ? 'var(--red)' : 'var(--acid)', color: standing.count < standing.min ? '#fff' : 'var(--ink)', fontSize: '10px' }}
+              title={es ? `${standing.count} votos en los últimos ${standing.days} días` : `${standing.count} votes in the last ${standing.days} days`}
+            >
+              {standing.count}
+            </span>
+          )}
           <span className="hidden xl:inline text-[10px] opacity-60" aria-hidden>
             {open ? '▲' : '▼'}
           </span>
