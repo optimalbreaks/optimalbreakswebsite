@@ -118,8 +118,34 @@ function HeaderLangMenu({ lang, pathname, variant }: { lang: Locale; pathname: s
   )
 }
 
-type VoteStanding = { count: number; min: number; days: number; tier: number | null; next: { tier: number; need: number } | null }
+type VoteStanding = {
+  count: number
+  min: number
+  days: number
+  /** «+» que cuentan para la franja (tope de `cap` por día) y los que aún caben hoy. */
+  score: number
+  cap: number
+  todayLeft: number
+  tier: number | null
+  next: { tier: number; need: number } | null
+  /** Horas hasta bajar del mínimo si no vota más; null si ya está por debajo. */
+  dropInHours: number | null
+}
 const VOTE_STANDING_KEY = 'ob_vote_standing:'
+/** El aviso de caducidad sale la última semana. */
+const VOTE_DROP_NOTICE_HOURS = 7 * 24
+
+function voteDropSoon(s: VoteStanding): boolean {
+  return s.dropInHours !== null && s.dropInHours <= VOTE_DROP_NOTICE_HOURS
+}
+
+function voteDropText(s: VoteStanding, es: boolean): string {
+  const d = Math.floor((s.dropInHours ?? 0) / 24)
+  if (d < 1) return es ? `Si no votas, en menos de 24 h bajas de ${s.min}` : `Without new votes you drop below ${s.min} in under 24 h`
+  return es
+    ? `Si no votas, en ${d} ${d === 1 ? 'día' : 'días'} bajas de ${s.min}`
+    : `Without new votes you drop below ${s.min} in ${d} ${d === 1 ? 'day' : 'days'}`
+}
 
 /** Votos de los últimos 30 días y franja frente al resto (/api/vote-standing). Se refresca al abrir el menú. */
 function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
@@ -130,7 +156,7 @@ function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
       try {
         const raw = window.sessionStorage.getItem(VOTE_STANDING_KEY + userId)
         const cached = raw ? (JSON.parse(raw) as { at: number; v: VoteStanding }) : null
-        if (cached && Date.now() - cached.at < 2 * 60 * 1000) {
+        if (cached && typeof cached.v?.cap === 'number' && Date.now() - cached.at < 2 * 60 * 1000) {
           queueMicrotask(() => { if (!cancelled) setData(cached.v) })
           return () => { cancelled = true }
         }
@@ -139,7 +165,7 @@ function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
     fetch('/api/vote-standing', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((v: VoteStanding | null) => {
-        if (cancelled || !v || typeof v.count !== 'number') return
+        if (cancelled || !v || typeof v.count !== 'number' || typeof v.cap !== 'number') return
         setData(v)
         try { window.sessionStorage.setItem(VOTE_STANDING_KEY + userId, JSON.stringify({ at: Date.now(), v })) } catch { /* */ }
       })
@@ -168,6 +194,11 @@ function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
           <div className="h-full bg-[var(--red)]" style={{ width: `${Math.round((s.count / s.min) * 100)}%` }} />
         </div>
       )}
+      {voteDropSoon(s) && (
+        <p className="m-0 mt-2 text-[var(--yellow)]" style={{ ...mono, fontSize: '10px', letterSpacing: '1px' }}>
+          {voteDropText(s, es)}
+        </p>
+      )}
       <p className="m-0 mt-2 flex flex-wrap items-center gap-2" style={{ ...mono, fontSize: '10px', letterSpacing: '1px' }}>
         {s.tier !== null ? (
           <span className="bg-[var(--yellow)] px-2 py-0.5 text-[var(--ink)] uppercase">{es ? `Top ${s.tier} % votantes` : `Top ${s.tier}% voters`}</span>
@@ -176,9 +207,14 @@ function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
         )}
         {s.next && (
           <span className="opacity-80">
-            {es ? `Con ${s.next.need} más, Top ${s.next.tier} %` : `${s.next.need} more for top ${s.next.tier}%`}
+            {es ? `Te faltan ${s.next.need} para el Top ${s.next.tier} %` : `${s.next.need} more for top ${s.next.tier}%`}
           </span>
         )}
+      </p>
+      <p className="m-0 mt-1 opacity-70" style={{ ...mono, fontSize: '9px', letterSpacing: '0.5px', fontWeight: 400 }}>
+        {es
+          ? `Para la franja cuentan ${s.cap} votos al día · ${s.todayLeft > 0 ? `hoy te quedan ${s.todayLeft}` : 'los de hoy ya están, vuelve mañana'}`
+          : `${s.cap} votes a day count for your tier · ${s.todayLeft > 0 ? `${s.todayLeft} left today` : "today's are in, come back tomorrow"}`}
       </p>
     </div>
   )
@@ -192,6 +228,7 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
   const { isArtist, newCount } = useArtistBookingInbox()
   const es = lang === 'es'
   const standing = useVoteStanding(user.id, open)
+  const dropSoon = !!standing && voteDropSoon(standing)
 
   useEffect(() => {
     let cancelled = false
@@ -340,8 +377,8 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
           {standing && (
             <span
               className="px-1.5 py-0.5 border-2 border-[var(--ink)] leading-none"
-              style={{ background: standing.count < standing.min ? 'var(--red)' : 'var(--acid)', color: standing.count < standing.min ? '#fff' : 'var(--ink)', fontSize: '10px' }}
-              title={es ? `${standing.count} votos en los últimos ${standing.days} días` : `${standing.count} votes in the last ${standing.days} days`}
+              style={{ background: standing.count < standing.min ? 'var(--red)' : dropSoon ? 'var(--yellow)' : 'var(--acid)', color: standing.count < standing.min ? '#fff' : 'var(--ink)', fontSize: '10px' }}
+              title={`${es ? `${standing.count} votos en los últimos ${standing.days} días` : `${standing.count} votes in the last ${standing.days} days`}${dropSoon ? ` · ${voteDropText(standing, es)}` : ''}`}
             >
               {standing.count}
             </span>
@@ -370,6 +407,17 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
           {newCount > 0 && (
             <span className="absolute -top-1 -right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[var(--yellow)] text-[var(--ink)] border-2 border-[var(--ink)] flex items-center justify-center" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '8px', fontWeight: 700 }}>
               {newCount > 9 ? '9+' : newCount}
+            </span>
+          )}
+          {dropSoon && standing && (
+            <span
+              className="absolute -bottom-1 -right-1 w-[14px] h-[14px] rounded-full bg-[var(--yellow)] text-[var(--ink)] border-2 border-[var(--ink)] flex items-center justify-center"
+              style={{ fontFamily: "'Courier Prime', monospace", fontSize: '9px', fontWeight: 700, lineHeight: 1 }}
+              role="img"
+              title={voteDropText(standing, es)}
+              aria-label={voteDropText(standing, es)}
+            >
+              !
             </span>
           )}
         </span>
