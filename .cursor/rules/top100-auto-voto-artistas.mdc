@@ -57,6 +57,8 @@ Quién los sostiene **después** de las dos marcas (26 ago): no hay un cuarto fa
 
 ## Bloqueo: 20 temas guardados en los últimos 30 días (21 dic 2026)
 
+Documento completo para seguir este tema: **`docs/VOTA_TUS_20.md`**. Gamificación (contador y franjas en el menú): **`docs/VOTOS_GAMIFICACION.md`**.
+
 Pedido de Narciso. Ventana **móvil**: la web está abierta mientras la cuenta tenga **20 «+» con `created_at` de los últimos 30 días**. Si baja de 20, se vuelve a bloquear y tiene que ponerse al día. Sin exentos (admin y jurado incluidos). Al lanzarlo: 219 cuentas, 50 con 20 o más en total, **12** con 20 en 30 días; 38 perdieron el acceso. Narciso: «no pasa nada que se bloqueen».
 
 - Bloqueada: puede pasear por la web, pero toda página sale **sombreada** con un banner central («Vota tus 20 canciones», «Llevas N; te quedan M») que lleva a **`/[lang]/votatus20`**. El menú de arriba sigue funcionando. Abiertas: `/votatus20`, login, reset, auth y legales.
