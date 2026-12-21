@@ -271,7 +271,7 @@ const COPY: Record<ParkineoTrackLang, Record<ParkineoTrackErrorCode, string>> = 
 }
 
 // --------------------------------------------
-// Concurso de productores amateurs (Narciso, 19-dic-2026).
+// Concurso de productores (Narciso, 19-dic-2026).
 // Tres sellos, en orden alfabético: Dirty Kitchen Rave, Frequency Fusion y Samay Records.
 // Fases: entran y pasan 20 → 10 → 5 → 3 → final. Los tres finalistas son ganadores por igual:
 // no hay primer, segundo ni tercer premio; cada uno publica en un sello según el acuerdo entre ellos.

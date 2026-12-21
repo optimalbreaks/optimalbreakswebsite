@@ -20,10 +20,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
   const { lang } = await params
   const base = await staticPageMetadata(lang, '/parkineo/detalles-concurso', 'parkineo')
   const es = lang === 'es'
-  const title = es ? 'Bases del concurso de productores amateurs' : 'Rules of the amateur producers contest'
+  const title = es ? 'Bases del concurso de productores' : 'Rules of the producers contest'
   const description = es
-    ? `Bases del concurso de productores amateurs de Optimal Breaks: un tema por fase, de 20 a 10, 5 y 3, y una final con tres ganadores, todos por igual, en ${PARKINEO_CONTEST.label}.`
-    : `Rules of the Optimal Breaks amateur producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with three winners, all equal, on ${PARKINEO_CONTEST.label}.`
+    ? `Bases del concurso de productores de Optimal Breaks: un tema por fase, de 20 a 10, 5 y 3, y una final con tres ganadores, todos por igual, en ${PARKINEO_CONTEST.label}.`
+    : `Rules of the Optimal Breaks producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with three winners, all equal, on ${PARKINEO_CONTEST.label}.`
   const image = parkineoContestOgImage(lang)
   return {
     ...base,
@@ -197,8 +197,8 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
               </h1>
               <p className="mt-5 mb-0 max-w-[560px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
-                  ? 'Concurso de productores amateurs de Optimal Breaks. Todo lo que hay que saber antes de mandar un tema.'
-                  : 'The Optimal Breaks amateur producers contest. Everything to know before sending a track.'}
+                  ? 'Concurso de productores de Optimal Breaks. Todo lo que hay que saber antes de mandar un tema.'
+                  : 'The Optimal Breaks producers contest. Everything to know before sending a track.'}
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link href={`/${lang}/parkineo#tema`} className={`${BTN} bg-[var(--red)] text-white`} style={{ ...DISPLAY, fontSize: '13px' }}>

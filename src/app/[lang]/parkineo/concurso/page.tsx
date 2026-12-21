@@ -19,10 +19,10 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: Loc
   const { lang } = await params
   const base = await staticPageMetadata(lang, '/parkineo/concurso', 'parkineo')
   const es = lang === 'es'
-  const title = es ? 'Concurso de productores amateurs · Clasificación' : 'Amateur producers contest · Standings'
+  const title = es ? 'Concurso de productores · Clasificación' : 'Producers contest · Standings'
   const description = es
-    ? 'Clasificación en directo del concurso de productores amateurs de Optimal Breaks. Escucha los temas, vota con tu cuenta y mira quién pasa el corte.'
-    : 'Live standings of the Optimal Breaks amateur producers contest. Listen to the tracks, vote with your account and see who makes the cut.'
+    ? 'Clasificación en directo del concurso de productores de Optimal Breaks. Escucha los temas, vota con tu cuenta y mira quién pasa el corte.'
+    : 'Live standings of the Optimal Breaks producers contest. Listen to the tracks, vote with your account and see who makes the cut.'
   const image = parkineoContestOgImage(lang)
   return {
     ...base,
@@ -97,11 +97,9 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
                 {es ? `Fase ${state.phase} de ${total} · ${phaseLabel}` : `Phase ${state.phase} of ${total} · ${phaseLabel}`}
               </div>
               <h1 className="sec-title sec-title--compact">
-                {es ? 'Concurso' : 'Amateur'}
+                {es ? 'Concurso de' : 'Producers'}
                 <br />
-                <span className="hl">{es ? 'productores' : 'producers'}</span>
-                <br />
-                <span className="hl">{es ? 'amateurs' : 'contest'}</span>
+                <span className="hl">{es ? 'productores' : 'contest'}</span>
               </h1>
               <p className="mt-5 mb-0 max-w-[620px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es

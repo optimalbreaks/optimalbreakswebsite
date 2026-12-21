@@ -62,7 +62,7 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
                 style={{ ...DISPLAY, fontSize: '12px' }}
               >
                 <span className="sm:hidden">{es ? 'Concurso' : 'Contest'}</span>
-                <span className="hidden sm:inline">{es ? 'Concurso productores amateurs' : 'Amateur producers contest'}</span>
+                <span className="hidden sm:inline">{es ? 'Concurso de productores' : 'Producers contest'}</span>
               </a>
             </li>
             <li>
@@ -82,13 +82,10 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
         <div className="mx-auto max-w-[1280px] grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center">
           <div>
             <div className="sec-tag">{es ? 'Parkineo · concurso' : 'Parkineo · contest'}</div>
-            {/* Tres líneas: si «PRODUCTORES AMATEURS» se parte, el subrayado amarillo solo queda en la última. */}
             <h1 className="sec-title" style={{ fontSize: 'clamp(28px, 5vw, 68px)', hyphens: 'manual' }}>
-              {es ? 'CONCURSO' : 'AMATEUR'}
+              {es ? 'CONCURSO DE' : 'PRODUCERS'}
               <br />
-              <span className="hl">{es ? 'PRODUCTORES' : 'PRODUCERS'}</span>
-              <br />
-              <span className="hl">{es ? 'AMATEURS' : 'CONTEST'}</span>
+              <span className="hl">{es ? 'PRODUCTORES' : 'CONTEST'}</span>
             </h1>
             <p
               className="m-0 max-w-[620px]"

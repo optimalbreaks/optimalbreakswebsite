@@ -150,7 +150,7 @@ export function sectionOgImageAlt(key: SectionOgKey, lang: Locale): string {
 }
 
 /**
- * Concurso de productores amateurs (Parkineo): tarjeta 1200×630 por idioma.
+ * Concurso de productores (Parkineo): tarjeta 1200×630 por idioma.
  * Generación: `npm run og:concurso` (scripts/generar-og-concurso.mjs).
  * La usan /parkineo/concurso y /parkineo/detalles-concurso.
  */
@@ -163,7 +163,7 @@ export function parkineoContestOgImage(lang: Locale) {
     type: 'image/png',
     alt:
       lang === 'es'
-        ? 'Optimal Breaks — Concurso de productores amateurs: un tema por fase, de 20 a 10, 5 y 3, y final con tres ganadores, todos por igual, en Dirty Kitchen Rave, Frequency Fusion y Samay Records'
-        : 'Optimal Breaks — Amateur producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with three winners, all equal, on Dirty Kitchen Rave, Frequency Fusion and Samay Records',
+        ? 'Optimal Breaks — Concurso de productores: un tema por fase, de 20 a 10, 5 y 3, y final con tres ganadores, todos por igual, en Dirty Kitchen Rave, Frequency Fusion y Samay Records'
+        : 'Optimal Breaks — Producers contest: one track per phase, from 20 to 10, 5 and 3, then a final with three winners, all equal, on Dirty Kitchen Rave, Frequency Fusion and Samay Records',
   }
 }

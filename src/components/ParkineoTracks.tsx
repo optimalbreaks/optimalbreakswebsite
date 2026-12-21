@@ -247,17 +247,13 @@ export default function ParkineoTracks({
             <h2 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(26px, 4vw, 44px)', lineHeight: 0.95, letterSpacing: '-1px' }}>
               {es ? (
                 <>
-                  Concurso
+                  Concurso de
                   <br />
                   productores
-                  <br />
-                  amateurs
                 </>
               ) : (
                 <>
-                  Amateur
-                  <br />
-                  producers
+                  Producers
                   <br />
                   contest
                 </>
