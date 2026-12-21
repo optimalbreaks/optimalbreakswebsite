@@ -24,11 +24,26 @@ Documento para el chat que siga este tema. Léelo entero antes de tocar nada. La
 
 ## La página `/votatus20`
 
-- Es el Top 100 de temas (`CommunityMonthlyTop` con `pickMode`), en **orden aleatorio** con semilla por cuenta y bloque de 100 (`seededShuffle`): el orden no cambia al recargar ni al pulsar un «+».
-- **Sin puestos ni números**, y **sin los temas que la cuenta ya tiene guardados**.
-- «Cargar 100 canciones más» trae otros 100, también al azar (hasta `COMMUNITY_TOP_LOCKED_MAX`).
+Desde el 21 dic 2026 por la noche es **la urna**: todo el catálogo publicado, no el Top. Narciso: «quiero que sea totalmente libre, imparcial, y que no condicionemos de ninguna manera cómo se vota. Cogerlos del Top 100 ya está condicionando, y eso va a hacer que los votos se acaben sumando siempre en las mismas canciones». Hasta ese día salían las 300 más votadas barajadas.
+
+- **Qué entra:** todas las filas publicadas de `chart_featured_tracks` (tienda) y `chart_vinyl_tracks` (YouTube). 29.450 temas ese día, ya sin repetidos. Todo tiene audio: no hace falta filtro de «se puede escuchar».
+- **Orden aleatorio, fijo por cuenta** (`voteOrderKey(semilla, id)`, semilla = id de la cuenta): no cambia al recargar, al pulsar un «+» ni al tocar un filtro. Dos cuentas ven barajas distintas.
+- **Tandas de 50** (`VOTE_POOL_BATCH`) con «Cargar más canciones». **En una tanda no se repite artista** (remixers incluidos): Ondamike firma 1 de cada 21 temas y sin esto ocuparía la lista. Sus temas no se pierden, salen en tandas posteriores. Con el buscador en uso esa regla no se aplica: quien busca un artista quiere ver sus temas seguidos.
+- **Filtros, todos encendidos al entrar.** Apagar quita; nada viene preseleccionado.
+  - Época: 2026 · 2020–2025 · 2010–2019 · 2000–2009 · antes de 2000. Los 38 temas sin año solo salen con todas las épocas encendidas.
+  - Escena: España · Reino Unido · EE. UU. · Australia y NZ · Rusia y Este · Resto del mundo · Sin clasificar. Es el **país de la ficha del artista**; si ninguno de los acreditados tiene ficha, el del sello. Una colaboración cuenta en la escena de cada acreditado. `artists.country` mezcla códigos y nombres («UK», «Australia», «Ukraine»): `scenesFromCountry` entiende los dos.
+  - Formato: tienda (preview) · YouTube (tema entero).
+- **Buscador** por artista, sello o título. Todas las palabras tienen que estar. Busca dentro de lo que esté encendido.
+- **Sin puestos ni recuentos de votos**, y **sin los temas que la cuenta ya tiene guardados**. El número que se ve arriba es cuántas canciones hay con esos filtros, no votos.
+- **Una exclusiva o un adelanto es una fila más**: sin fondo amarillo, sin banner rojo, sin PLAY FULL y sin DESCARGAR (decisión de Narciso, para no empujar el voto). La exclusiva suena entera igual. Solo en esta página: en el resto de listas sigue como siempre.
 - `noindex`.
 - **`/topalltimes` no cambia.** No convertirlo en la página de votar.
+
+Cómo está hecho: `GET /api/public/charts/section?kind=vote&seed=&eras=&scenes=&formats=&q=&batch=` (respuesta `private, no-store`, porque depende de la cuenta). `loadVoteBatch` (`src/lib/charts-sections.ts`) guarda 5 min en la lambda un índice fino del catálogo (id, época, escenas, artistas, texto del buscador), leído **por cursor** con el cliente cacheado; filtra, ordena con la semilla, corta la tanda y solo entonces pide las fichas completas de esos 50. En frío tarda unos 10 s (60 páginas en serie); con el índice en memoria, 150 ms.
+
+Lo medido ese día, que es por lo que la lista es así: el puesto 100 del Top tenía 7 «+» y el 300, 4; en 30 días, 2.455 «+» de 50 cuentas sobre 1.797 temas, el 96 % en temas de 2020 en adelante. Por escena: España 10.746 temas, Reino Unido 8.335, EE. UU. 7.495, Australia 964, Resto del mundo 869, Rusia y Este 489, sin clasificar 2.116 (una colaboración cuenta en varias).
+
+**Pendiente, segunda entrega:** pestaña «Lo que ya has escuchado» (los temas que la cuenta ha oído y no tiene guardados). La urna es la pestaña principal.
 
 ## Cómo se calcula
 
@@ -45,6 +60,7 @@ Documento para el chat que siga este tema. Léelo entero antes de tocar nada. La
 | Bienvenida, sombreado, barra, celebración, aviso de invitado | `src/components/SavesGate.tsx` (montado en `src/app/[lang]/layout.tsx`) |
 | Recuento en el cliente | `useSavesGate`, `markSavesGateOpen` en `src/hooks/useUserData.ts` |
 | Página de votar | `src/app/[lang]/votatus20/page.tsx` → `CommunityMonthlyTop` (`pickMode`) |
+| Urna (tandas del catálogo) | `loadVoteBatch` en `src/lib/charts-sections.ts`; `kind=vote` en `src/app/api/public/charts/section/route.ts`; casillas y baraja en `src/lib/saves-gate.ts` (`VOTE_ERAS`, `VOTE_SCENES`, `VOTE_FORMATS`, `voteOrderKey`) |
 | Estilos | `src/app/globals.css` (`ob-saves-locked`, `ob-saves-pick`) |
 | Regla del concurso | `src/app/api/parkineo/tracks/route.ts` |
 | Vista admin | `/administrator/users`, columna **Ult. 30**: verde con 20 o más, rojo por debajo |
@@ -62,6 +78,8 @@ Para volver a medir: leer `saved_chart_tracks` con `created_at` de los últimos 
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
 - Un tema que sale del catálogo y queda huérfano sigue contando en la ventana mientras su fila exista.
+- Un artista fichado puede buscarse en la urna y votarse. Esos «+» no suben su tema ni su nombre (regla `top100-auto-voto-artistas`), pero sí le abren la web. Sin cerrar.
+- La escena «España» no separa Andalucía de Canarias ni del resto. Si Narciso lo pide, haría falta un dato que hoy las fichas no tienen.
 - Pendientes de otras conversaciones, no de esta: correo de aviso a quien se bloquea, y el correo de adelanto.
 
 ## Prohibido
@@ -69,6 +87,7 @@ Para volver a medir: leer `saved_chart_tracks` con `created_at` de los últimos 
 - Quitar la ventana de 30 días para volver a «20 de por vida».
 - Redirigir a la fuerza en vez de sombrear.
 - Enseñar puestos o recuentos en `/votatus20`.
+- Volver a sacar la lista de `/votatus20` del Top 100 o de cualquier orden por votos, por escuchas o por fecha. Tampoco dejar un filtro apagado de entrada, ni destacar una fila sobre otra.
 - Borrar saves de nadie, ni poner `is_tracks_public = false` como parche.
 - Eximir a nadie (admin, jurado) sin que lo pida Narciso.
 

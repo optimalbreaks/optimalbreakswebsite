@@ -317,20 +317,20 @@ export default function SavesGate({ lang }: { lang: Locale }) {
           </p>
           <p className="mt-2" style={{ ...MONO, fontSize: '14px', lineHeight: 1.5 }}>
             {es
-              ? `Por ahora tienes una funcionalidad limitada. Para desbloquearla y usar la web a tu antojo y libre albedrío, elige al menos ${min} canciones para tu lista entre las 100 más votadas de nuestra web. Para que siga abierta, ten siempre ${min} canciones votadas en los últimos ${days} días.`
-              : `For now your access is limited. To unlock it and use the site as you please, pick at least ${min} tracks for your list from the 100 most voted on our site. To keep it open, always have ${min} tracks voted in the last ${days} days.`}
+              ? `Por ahora tienes una funcionalidad limitada. Para desbloquearla y usar la web a tu antojo y libre albedrío, elige al menos ${min} canciones para tu lista entre todas las que hay en nuestra web. Para que siga abierta, ten siempre ${min} canciones votadas en los últimos ${days} días.`
+              : `For now your access is limited. To unlock it and use the site as you please, pick at least ${min} tracks for your list from everything on our site. To keep it open, always have ${min} tracks voted in the last ${days} days.`}
           </p>
           <ol className="mt-4 grid gap-2 pl-0" style={{ ...MONO, fontSize: '13px', lineHeight: 1.4, listStyle: 'none' }}>
             {(es
               ? [
                   'Dale al play y escucha.',
                   `Pulsa + en las que te gusten. Arriba llevas la cuenta hasta ${min}.`,
-                  'Si entre las 100 no encuentras las tuyas, al final de la lista puedes cargar 100 más.',
+                  'Salen al azar, sin ranking. Si no encuentras las tuyas, búscalas por artista, sello o título, o carga más al final de la lista.',
                 ]
               : [
                   'Press play and listen.',
                   `Hit + on the ones you like. The counter at the top runs up to ${min}.`,
-                  'If you can’t find yours among the 100, you can load 100 more at the end of the list.',
+                  'They come up at random, with no ranking. If you can’t find yours, search by artist, label or title, or load more at the end of the list.',
                 ]
             ).map((line, i) => (
               <li key={i} className="flex items-start gap-2.5">

@@ -15,7 +15,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Locale } from '@/lib/i18n-config'
 import { usePreviewAudioGated } from '@/hooks/useGatedDeckAudio'
 import type { PreviewTrack, PreviewShareData } from '@/components/DeckAudioProvider'
@@ -29,7 +29,16 @@ import LoadingBreaks from '@/components/LoadingBreaks'
 import VideoShareButtons from '@/components/VideoShareButtons'
 import { useAuth } from '@/components/AuthProvider'
 import { savedRowsMatcher, useSavedChartTracks, useSavesGate } from '@/hooks/useUserData'
-import { seededShuffle, guestPlaybackDenied } from '@/lib/saves-gate'
+import {
+  VOTE_ERAS,
+  VOTE_FORMATS,
+  VOTE_SCENES,
+  guestPlaybackDenied,
+  type VoteEra,
+  type VoteFormat,
+  type VoteScene,
+} from '@/lib/saves-gate'
+import { isSoundCloudTrackEmbedUrl } from '@/components/SoundCloudVisualEmbed'
 import { aiShareCaption, buildPageVideoCaption, type SharePlatform } from '@/lib/share-caption'
 import type { ReelFormat } from '@/lib/reel-renderer'
 import TrackShareButton, { BandcampLinkButton, BeatportLinkButton, SpotifyLinkButton, TidalLinkButton } from '@/components/TrackShareButton'
@@ -66,8 +75,6 @@ import { catalogLockScreenFields } from '@/lib/now-playing-session'
 import type { SavedChartTrackSnapshot } from '@/types/database'
 
 const COMMUNITY_TOP_LIMIT = 100
-/** Tope de la cuenta bloqueada (menos de 20 temas): 100, luego 100 más y otros 100. */
-const COMMUNITY_TOP_LOCKED_MAX = 300
 /** Primer vistazo del tablero de artistas; el resto hasta 50 va tras «Cargar más». */
 const ARTISTS_VISIBLE_INITIAL = 10
 
@@ -159,10 +166,111 @@ interface Props {
   lang: Locale
   dict: any
   /**
-   * Página /votatus20: la misma lista en orden aleatorio, sin puestos, sin artistas ni
-   * países y sin los temas que la cuenta ya tenía al entrar. Con «cargar 100 más».
+   * Página /votatus20: la urna. No es el Top: sale todo el catálogo por tandas, en orden
+   * aleatorio, con filtros de época, escena y formato y un buscador. Sin puestos, sin
+   * recuentos, sin artistas ni países y sin los temas que la cuenta ya tenía al entrar.
    */
   pickMode?: boolean
+}
+
+/** Respuesta de `/api/public/charts/section?kind=vote`. */
+interface VoteBatchResponse {
+  tracks: CommunityTopTrack[]
+  total: number
+  hasMore: boolean
+}
+
+const VOTE_TOTALS = { saves: 0, unique_tracks: 0, unique_users: 0 }
+
+const VOTE_ERA_LABELS: Record<VoteEra, { es: string; en: string }> = {
+  '2026': { es: '2026', en: '2026' },
+  '2020': { es: '2020–2025', en: '2020–2025' },
+  '2010': { es: '2010–2019', en: '2010–2019' },
+  '2000': { es: '2000–2009', en: '2000–2009' },
+  old: { es: 'Antes de 2000', en: 'Before 2000' },
+}
+
+const VOTE_SCENE_LABELS: Record<VoteScene, { es: string; en: string }> = {
+  es: { es: 'España', en: 'Spain' },
+  uk: { es: 'Reino Unido', en: 'UK' },
+  us: { es: 'EE. UU.', en: 'USA' },
+  au: { es: 'Australia y NZ', en: 'Australia & NZ' },
+  east: { es: 'Rusia y Este', en: 'Russia & East' },
+  world: { es: 'Resto del mundo', en: 'Rest of the world' },
+  none: { es: 'Sin clasificar', en: 'Unclassified' },
+}
+
+const VOTE_FORMAT_LABELS: Record<VoteFormat, { es: string; en: string }> = {
+  store: { es: 'Tienda (preview)', en: 'Store (preview)' },
+  youtube: { es: 'YouTube (tema entero)', en: 'YouTube (full track)' },
+}
+
+/** Grupo de casillas de la urna. Todas encendidas al entrar: el filtro quita, no propone. */
+function VoteChips<T extends string>({
+  legend,
+  all,
+  on,
+  labels,
+  lang,
+  quick = true,
+  onChange,
+}: {
+  legend: string
+  all: readonly T[]
+  on: T[]
+  labels: Record<T, { es: string; en: string }>
+  lang: Locale
+  /** Atajos «todas · ninguna» (con dos casillas no hacen falta). */
+  quick?: boolean
+  onChange: (next: T[]) => void
+}) {
+  const es = lang === 'es'
+  const quickClass =
+    'cursor-pointer border-0 bg-transparent p-0 text-[10px] font-bold underline text-[var(--ink)]/60 hover:text-[var(--red)] touch-manipulation'
+  return (
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className="mb-1.5 flex w-full flex-wrap items-baseline gap-x-2 p-0 text-[10px] font-black uppercase tracking-[2px] text-[var(--ink)]">
+        <span>{legend}</span>
+        {quick ? (
+          <span className="flex items-baseline gap-1.5 normal-case tracking-normal">
+            <button type="button" className={quickClass} onClick={() => onChange([...all])}>
+              {es ? 'todas' : 'all'}
+            </button>
+            <span className="text-[var(--ink)]/30" aria-hidden>·</span>
+            <button type="button" className={quickClass} onClick={() => onChange([])}>
+              {es ? 'ninguna' : 'none'}
+            </button>
+          </span>
+        ) : null}
+      </legend>
+      <div className="flex flex-wrap gap-1.5">
+        {all.map((value) => {
+          const active = on.includes(value)
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onChange(all.filter((v) => (v === value ? !active : on.includes(v))))}
+              className={`min-h-[36px] cursor-pointer border-2 border-[var(--ink)] px-2.5 py-1 text-[11px] font-black tracking-wide transition-colors touch-manipulation select-none
+                ${active ? 'bg-[var(--ink)] text-[var(--paper)]' : 'bg-transparent text-[var(--ink)]/45 line-through hover:text-[var(--ink)]'}`}
+            >
+              {labels[value][es ? 'es' : 'en']}
+            </button>
+          )
+        })}
+      </div>
+    </fieldset>
+  )
+}
+
+/** Tema que solo está en SoundCloud: suena por el widget, en la misma barra de abajo. */
+function soundCloudPlaybackUrl(t: CommunityTopTrack): string | null {
+  if ((t.platform || '').toLowerCase() !== 'soundcloud') return null
+  const sample = (t.sample_url || '').trim()
+  if (/api\.soundcloud\.com\/tracks\//i.test(sample)) return sample
+  const link = (t.external_url || '').trim()
+  return link && isSoundCloudTrackEmbedUrl(link) ? link : null
 }
 
 function previewAudioSrc(sampleUrl: string, kind: PlaybackKind, externalUrl: string | null): string {
@@ -344,46 +452,101 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
     })
   }, [])
 
+  // /votatus20: la urna. Todo encendido al entrar; apagar una casilla quita esa parte del
+  // catálogo. Lo que se pide al servidor va con la cuenta como semilla (su baraja es fija).
+  const [voteEras, setVoteEras] = useState<VoteEra[]>(() => [...VOTE_ERAS])
+  const [voteScenes, setVoteScenes] = useState<VoteScene[]>(() => [...VOTE_SCENES])
+  const [voteFormats, setVoteFormats] = useState<VoteFormat[]>(() => [...VOTE_FORMATS])
+  const [voteSearch, setVoteSearch] = useState('')
+  const [voteQuery, setVoteQuery] = useState('')
+  const [voteTotal, setVoteTotal] = useState<number | null>(null)
+  const [voteHasMore, setVoteHasMore] = useState(false)
+  const [voteNextBatch, setVoteNextBatch] = useState(1)
+  /** Cada consulta nueva invalida las respuestas que aún estén en camino. */
+  const fetchTicket = useRef(0)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVoteQuery(voteSearch.trim()), 350)
+    return () => window.clearTimeout(timer)
+  }, [voteSearch])
+
+  /** Un grupo sin ninguna casilla no deja nada que enseñar: no se pregunta al servidor. */
+  const voteNothing = voteEras.length === 0 || voteScenes.length === 0 || voteFormats.length === 0
+  const voteParams = useMemo(() => {
+    const params = new URLSearchParams({ kind: 'vote', seed: gateUserId || 'anon' })
+    if (voteEras.length < VOTE_ERAS.length) params.set('eras', voteEras.join(','))
+    if (voteScenes.length < VOTE_SCENES.length) params.set('scenes', voteScenes.join(','))
+    if (voteFormats.length < VOTE_FORMATS.length) params.set('formats', voteFormats.join(','))
+    if (voteQuery) params.set('q', voteQuery)
+    return params.toString()
+  }, [gateUserId, voteEras, voteScenes, voteFormats, voteQuery])
+
   const fetchData = useCallback(async () => {
+    const ticket = ++fetchTicket.current
     setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/public/charts/community-monthly?limit=${COMMUNITY_TOP_LIMIT}`, { cache: 'no-store' })
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}))
-        throw new Error(j.error || `HTTP ${res.status}`)
+      let json: ApiResponse
+      if (pickMode) {
+        let batch: VoteBatchResponse = { tracks: [], total: 0, hasMore: false }
+        if (!voteNothing) {
+          const res = await fetch(`/api/public/charts/section?${voteParams}&batch=0`, { cache: 'no-store' })
+          if (!res.ok) throw new Error(`HTTP ${res.status}`)
+          batch = (await res.json()) as VoteBatchResponse
+        }
+        if (ticket !== fetchTicket.current) return
+        setVoteTotal(batch.total)
+        setVoteHasMore(batch.hasMore)
+        setVoteNextBatch(1)
+        json = { scope: 'all_time', totals: VOTE_TOTALS, top_tracks: batch.tracks }
+      } else {
+        const res = await fetch(`/api/public/charts/community-monthly?limit=${COMMUNITY_TOP_LIMIT}`, { cache: 'no-store' })
+        if (!res.ok) {
+          const j = await res.json().catch(() => ({}))
+          throw new Error(j.error || `HTTP ${res.status}`)
+        }
+        json = (await res.json()) as ApiResponse
+        if (ticket !== fetchTicket.current) return
       }
-      const json = (await res.json()) as ApiResponse
       setData(json)
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      if (ticket === fetchTicket.current) setError(e instanceof Error ? e.message : String(e))
     } finally {
-      setLoading(false)
+      if (ticket === fetchTicket.current) setLoading(false)
     }
-  }, [])
+  }, [pickMode, voteNothing, voteParams])
 
   useEffect(() => {
+    // La urna espera a saber quién es la cuenta: su baraja depende de ella.
+    if (pickMode && authLoading) return
     fetchData()
-  }, [fetchData])
+  }, [fetchData, pickMode, authLoading])
 
-  // «Cargar 100 más» de la cuenta bloqueada: la lista de arriba no se desmonta ni se mueve.
-  const [topLimit, setTopLimit] = useState(COMMUNITY_TOP_LIMIT)
+  // «Cargar más» de la urna: la tanda siguiente se añade debajo; lo de arriba no se mueve.
   const [loadingMore, setLoadingMore] = useState(false)
   const loadMoreTracks = useCallback(async () => {
-    const next = Math.min(COMMUNITY_TOP_LOCKED_MAX, topLimit + COMMUNITY_TOP_LIMIT)
-    if (next === topLimit) return
+    const ticket = fetchTicket.current
     setLoadingMore(true)
     try {
-      const res = await fetch(`/api/public/charts/community-monthly?limit=${next}`, { cache: 'no-store' })
+      const res = await fetch(`/api/public/charts/section?${voteParams}&batch=${voteNextBatch}`, { cache: 'no-store' })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      setData((await res.json()) as ApiResponse)
-      setTopLimit(next)
+      const batch = (await res.json()) as VoteBatchResponse
+      // Si mientras tanto cambió un filtro, esta tanda ya no es de la lista que se ve.
+      if (ticket !== fetchTicket.current) return
+      setData((prev) => {
+        if (!prev) return prev
+        const have = new Set(prev.top_tracks.map((t) => t.canonical_key))
+        return { ...prev, top_tracks: [...prev.top_tracks, ...batch.tracks.filter((t) => !have.has(t.canonical_key))] }
+      })
+      setVoteTotal(batch.total)
+      setVoteHasMore(batch.hasMore)
+      setVoteNextBatch((n) => n + 1)
     } catch {
       /* se queda con lo que había; el botón sigue ahí para reintentar */
     } finally {
       setLoadingMore(false)
     }
-  }, [topLimit])
+  }, [voteParams, voteNextBatch])
 
   useEffect(() => {
     const onRemoved = (event: Event) => {
@@ -529,26 +692,31 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
   // Cola del reproductor global: solo samples Beatport/Bandcamp (<audio>).
   // Vinilos YouTube: ▶ en fila abre embed inline (como /mixes), no entran en PLAY ALL.
   const previewItem = useCallback((t: CommunityTopTrack, rowKey: string): PreviewTrack | null => {
-      const src = t.full_audio_url
-        ? t.full_audio_url
-        : t.playback_kind === 'bandcamp' && t.external_url
-          ? previewAudioSrc('', t.playback_kind, t.external_url)
-          : t.sample_url
-            ? previewAudioSrc(t.sample_url, t.playback_kind, t.external_url)
-            : ''
-      if (!src) return null
+      // Un tema solo-SoundCloud no tiene archivo: su `sample_url` es la URL del widget.
+      const soundCloudUrl = t.full_audio_url ? null : soundCloudPlaybackUrl(t)
+      const src = soundCloudUrl
+        ? ''
+        : t.full_audio_url
+          ? t.full_audio_url
+          : t.playback_kind === 'bandcamp' && t.external_url
+            ? previewAudioSrc('', t.playback_kind, t.external_url)
+            : t.sample_url
+              ? previewAudioSrc(t.sample_url, t.playback_kind, t.external_url)
+              : ''
+      if (!src && !soundCloudUrl) return null
       return {
         rowKey,
         src,
+        soundCloudUrl,
         title: t.title,
         artist: t.artists,
         artworkUrl: t.artwork_url || null,
         ...catalogLockScreenFields(t.mix_name, t.label),
         domId: rowKey,
-        // Vuelta al origen desde el mini reproductor: el Top 100 público.
+        // Vuelta al origen desde el mini reproductor: el Top 100 público (o la urna).
         // Las filas se montan al terminar el fetch; el reproductor reintenta
         // el scroll hasta encontrarlas.
-        originPath: `/${lang}/topalltimes`,
+        originPath: pickMode ? `/${lang}/votatus20` : `/${lang}/topalltimes`,
         save: t.primary.source === 'beatport_top' && t.external_url
           ? {
               mode: 'url',
@@ -565,42 +733,32 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             },
         share: shareForCommunityTop(t),
       }
-  }, [shareForCommunityTop, lang])
+  }, [shareForCommunityTop, lang, pickMode])
 
-  // /votatus20 (bloqueo hasta 20 temas, src/lib/saves-gate.ts): la lista va barajada
-  // (orden fijo por cuenta), para que los «+» obligados no se queden todos en los
-  // primeros puestos. El número de puesto no se enseña y lo que la cuenta ya tenía
-  // guardado al entrar no sale.
-  const topTracks = data?.top_tracks
-  // Se baraja por tramos de 100: al cargar 100 más, los de arriba no cambian de sitio.
+  // /votatus20 (bloqueo hasta 20 temas, src/lib/saves-gate.ts): las tandas llegan ya
+  // barajadas del servidor (orden fijo por cuenta, sin repetir artista dentro de la
+  // tanda). Aquí solo se quita lo que la cuenta ya tenía guardado al entrar.
   // En /topalltimes la lista es el Top 100 de siempre.
+  const topTracks = data?.top_tracks
   const trackRows = useMemo<CommunityTopTrack[]>(() => {
     if (!topTracks) return []
     if (!pickMode) return topTracks.slice(0, COMMUNITY_TOP_LIMIT)
-    const seed = gateUserId || 'anon'
     const had = gateUserId && pickBaseline?.userId === gateUserId ? savedRowsMatcher(pickBaseline.rows) : null
-    const out: CommunityTopTrack[] = []
-    for (let i = 0; i < topTracks.length; i += COMMUNITY_TOP_LIMIT) {
-      const block = seededShuffle(topTracks.slice(i, i + COMMUNITY_TOP_LIMIT), `${seed}:${i / COMMUNITY_TOP_LIMIT}`)
-      for (const t of block) {
-        if (
-          had &&
-          had({
-            source: t.primary.source,
-            id: t.primary.id,
-            url: t.external_url,
-            snapshot: { title: t.title, mix_name: t.mix_name, artists: t.artists },
-          })
-        ) {
-          continue
-        }
-        out.push(t)
-      }
-    }
-    return out
+    if (!had) return topTracks
+    return topTracks.filter(
+      (t) =>
+        !had({
+          source: t.primary.source,
+          id: t.primary.id,
+          url: t.external_url,
+          snapshot: { title: t.title, mix_name: t.mix_name, artists: t.artists },
+        }),
+    )
   }, [topTracks, pickMode, gateUserId, pickBaseline])
-  const canLoadMoreTracks =
-    pickMode && !pickPending && !!topTracks && topTracks.length >= topLimit && topLimit < COMMUNITY_TOP_LOCKED_MAX
+  const canLoadMoreTracks = pickMode && !pickPending && voteHasMore
+  /** Cambiar un filtro no desmonta la lista: se atenúa hasta que llega la nueva. */
+  const refreshing = pickMode && loading && !!topTracks?.length
+  const blocking = loading && !refreshing
 
   const previewBundle = useMemo<PreviewTrack[]>(() => {
     const out: PreviewTrack[] = []
@@ -1139,7 +1297,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
           className="text-3xl sm:text-5xl lg:text-6xl font-black leading-[0.95] mb-3"
           style={{ fontFamily: "'Unbounded', sans-serif", color: 'var(--ink)' }}
         >
-          {pickMode ? (lang === 'es' ? 'Las más votadas' : 'The most voted') : cm.title || 'Top histórico'}
+          {pickMode ? (lang === 'es' ? 'Todo el catálogo' : 'The whole catalogue') : cm.title || 'Top histórico'}
         </h2>
         <p
           className="text-sm sm:text-base text-[var(--ink)]/60"
@@ -1147,13 +1305,66 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
         >
           {pickMode
             ? lang === 'es'
-              ? `Dale al play, escucha y pulsa + en las que te gusten. Van en orden aleatorio, sin puestos${gateUserId ? ', y solo salen las que aún no tienes' : ''}.`
-              : `Press play, listen and hit + on the ones you like. They come in random order, with no positions${gateUserId ? ', and only the ones you don’t have yet' : ''}.`
+              ? `Aquí no hay ranking: sale todo lo que hay en la web, en orden aleatorio, sin puestos ni recuentos. Busca lo tuyo o quita épocas y escenas, dale al play y pulsa + en las que te gusten${gateUserId ? '. Solo salen las que aún no tienes' : ''}.`
+              : `There is no ranking here: everything on the site comes up in random order, with no positions and no counts. Search for what you like or switch off eras and scenes, press play and hit + on the ones you like${gateUserId ? '. Only the ones you don’t have yet show up' : ''}.`
             : cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'}
         </p>
       </header>
 
       <div className="border-[3px] border-[var(--ink)] bg-[var(--paper)] overflow-hidden mx-2 sm:mx-0">
+        {pickMode ? (
+          <div
+            className="flex flex-col gap-3 border-b-4 border-[var(--ink)] bg-[var(--paper)] px-3 py-3 sm:px-4 sm:py-4"
+            style={{ fontFamily: "'Courier Prime', monospace" }}
+          >
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-black uppercase tracking-[2px] text-[var(--ink)]">
+                {lang === 'es' ? 'Buscar' : 'Search'}
+              </span>
+              <input
+                type="search"
+                value={voteSearch}
+                onChange={(e) => setVoteSearch(e.target.value)}
+                maxLength={80}
+                enterKeyHint="search"
+                autoComplete="off"
+                placeholder={lang === 'es' ? 'Artista, sello o título' : 'Artist, label or title'}
+                className="min-h-[44px] w-full border-[3px] border-[var(--ink)] bg-[var(--paper)] px-3 text-base font-bold text-[var(--ink)] placeholder:text-[var(--ink)]/40 focus:outline-none focus:bg-[var(--yellow)]/20"
+                style={{ fontFamily: "'Courier Prime', monospace" }}
+              />
+            </label>
+            <VoteChips
+              legend={lang === 'es' ? 'Época' : 'Era'}
+              all={VOTE_ERAS}
+              on={voteEras}
+              labels={VOTE_ERA_LABELS}
+              lang={lang}
+              onChange={setVoteEras}
+            />
+            <VoteChips
+              legend={lang === 'es' ? 'Escena' : 'Scene'}
+              all={VOTE_SCENES}
+              on={voteScenes}
+              labels={VOTE_SCENE_LABELS}
+              lang={lang}
+              onChange={setVoteScenes}
+            />
+            <VoteChips
+              legend={lang === 'es' ? 'Formato' : 'Format'}
+              all={VOTE_FORMATS}
+              on={voteFormats}
+              labels={VOTE_FORMAT_LABELS}
+              lang={lang}
+              quick={false}
+              onChange={setVoteFormats}
+            />
+            <p className="m-0 text-[11px] leading-snug text-[var(--ink)]/55">
+              {lang === 'es'
+                ? 'Al entrar está todo encendido. La escena es el país del artista (o de su sello). En cada tanda no se repite artista.'
+                : 'Everything is on when you arrive. The scene is the country of the artist (or of the label). No artist repeats within a batch.'}
+            </p>
+          </div>
+        ) : null}
         <div
           className="flex flex-wrap items-center gap-2 sm:gap-3 px-3 py-3 sm:px-4 sm:py-3.5 border-b-4 border-[var(--ink)] bg-[var(--paper-dark)]"
           style={{ fontFamily: "'Courier Prime', monospace" }}
@@ -1161,9 +1372,11 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
           <span className="text-xs sm:text-sm font-bold tracking-wide text-[var(--ink)] flex-1 min-w-[10rem]">
             {pickMode ? (
               <span className="font-black uppercase">
-                {loading || pickPending
+                {loading || pickPending || voteTotal === null
                   ? lang === 'es' ? 'Orden aleatorio' : 'Random order'
-                  : lang === 'es' ? `${trackRows.length} canciones · orden aleatorio` : `${trackRows.length} tracks · random order`}
+                  : lang === 'es'
+                    ? `${voteTotal.toLocaleString('es-ES')} canciones · orden aleatorio`
+                    : `${voteTotal.toLocaleString('en-GB')} tracks · random order`}
               </span>
             ) : (
               <>{cm.scope_label || 'Histórico'}: <span className="font-black uppercase">{cm.all_time || 'Todo el tiempo'}</span></>
@@ -1231,7 +1444,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
           )}
         </div>
 
-        {(loading || (pickPending && !error)) && (
+        {(blocking || (pickPending && !error)) && (
           <LoadingBreaks
             es={lang === 'es'}
             title={
@@ -1239,30 +1452,55 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
                 ? lang === 'es' ? 'Cargando las canciones' : 'Loading the tracks'
                 : lang === 'es' ? 'Cargando el top histórico' : 'Loading the all-time top'
             }
-            subtitle={lang === 'es' ? 'Contando los saves de toda la comunidad' : 'Counting saves across the community'}
+            subtitle={
+              pickMode
+                ? lang === 'es' ? 'Barajando todo el catálogo' : 'Shuffling the whole catalogue'
+                : lang === 'es' ? 'Contando los saves de toda la comunidad' : 'Counting saves across the community'
+            }
           />
         )}
 
         {!loading && error && (
           <div className="p-8 text-center text-sm text-[var(--red)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
-            {(cm.error || 'No se pudo cargar el top') + ': ' + error}
+            {pickMode
+              ? (lang === 'es' ? 'No se pudieron cargar las canciones' : 'The tracks could not be loaded') + ': ' + error
+              : (cm.error || 'No se pudo cargar el top') + ': ' + error}
           </div>
         )}
 
         {!loading && !error && data && data.top_tracks.length === 0 && (
-          <div className="p-8 text-center text-sm text-[var(--ink)]/50" style={{ fontFamily: "'Courier Prime', monospace" }}>
-            {cm.empty || 'Aún no hay saves en la comunidad. Añade tus primeros temas a Mis Tracks y vuelve.'}
-          </div>
+          pickMode ? (
+            <div className="p-8 text-center text-sm font-bold text-[var(--ink)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
+              {voteNothing
+                ? lang === 'es'
+                  ? 'Has apagado un grupo entero. Enciende al menos una época, una escena y un formato.'
+                  : 'You have switched a whole group off. Turn on at least one era, one scene and one format.'
+                : voteQuery
+                  ? lang === 'es'
+                    ? `No hay nada con «${voteQuery}» en lo que tienes encendido. Prueba otra forma de escribirlo o enciende más casillas.`
+                    : `Nothing matches “${voteQuery}” in what you have switched on. Try another spelling or turn more boxes on.`
+                  : lang === 'es'
+                    ? 'No hay canciones con esa combinación. Enciende más casillas.'
+                    : 'No tracks with that combination. Turn more boxes on.'}
+            </div>
+          ) : (
+            <div className="p-8 text-center text-sm text-[var(--ink)]/50" style={{ fontFamily: "'Courier Prime', monospace" }}>
+              {cm.empty || 'Aún no hay saves en la comunidad. Añade tus primeros temas a Mis Tracks y vuelve.'}
+            </div>
+          )
         )}
 
-        {!loading && !pickPending && !error && data && data.top_tracks.length > 0 && trackRows.length === 0 && (
+        {!blocking && !pickPending && !error && data && data.top_tracks.length > 0 && trackRows.length === 0 && (
           <div className="p-8 text-center text-sm font-bold text-[var(--ink)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
             {lang === 'es' ? 'Ya tienes guardadas todas las de esta tanda.' : 'You already have every track in this batch.'}
           </div>
         )}
 
-        {!loading && !pickPending && !error && data && trackRows.length > 0 && (
-          <div className="divide-y-2 divide-[var(--ink)]">
+        {!blocking && !pickPending && !error && data && trackRows.length > 0 && (
+          <div
+            className={`divide-y-2 divide-[var(--ink)] transition-opacity ${refreshing ? 'opacity-40' : ''}`}
+            aria-busy={refreshing || undefined}
+          >
             {trackRows.map((t) => {
               const rowKey = `community-top-${t.canonical_key}`
               const isActive = activeRowKey === rowKey
@@ -1294,6 +1532,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
               const ctaLabel = (() => {
                 if (t.primary.source === 'vinyl') return c.vinyl_open_youtube || 'YOUTUBE'
                 if (t.playback_kind === 'bandcamp') return c.picks_open_bandcamp || 'BANDCAMP'
+                if ((t.platform || '').toLowerCase() === 'soundcloud') return c.picks_open_soundcloud || 'SOUNDCLOUD'
                 return 'BEATPORT'
               })()
 
@@ -1302,7 +1541,9 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
                 : t.external_url
 
               const releaseDisp = formatTrackReleaseDisplay(t.release_date, t.year)
-              const hasFull = !!(t.full_audio_url || '').trim()
+              // En la urna una exclusiva es una fila más (decisión de Narciso, 21 dic 2026): sin
+              // amarillo, sin banner y sin botón distinto, para no empujar el voto. Suena entera igual.
+              const hasFull = !pickMode && !!(t.full_audio_url || '').trim()
 
               return (
                 <div
@@ -1360,7 +1601,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
                           {hasFull ? fullPlayLabel(isActive, isPausedHere) : isActive && !isPausedHere ? '❚❚' : '▶'}
                         </button>
                       )}
-                      <GiftDownloadLink lang={lang} fullAudioUrl={t.full_audio_url} />
+                      {pickMode ? null : <GiftDownloadLink lang={lang} fullAudioUrl={t.full_audio_url} />}
                       {ytId && (
                         <button
                           type="button"
@@ -1511,8 +1752,8 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
           <div className="border-t-4 border-[var(--ink)] bg-[var(--paper-dark)] px-3 py-4 sm:px-5 text-center">
             <p className="m-0 mb-3 text-[12px] sm:text-[13px] font-bold text-[var(--ink)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
               {lang === 'es'
-                ? '¿No encuentras las tuyas entre estas? Hay más.'
-                : 'Can’t find yours among these? There are more.'}
+                ? '¿No encuentras las tuyas entre estas? Hay más, o búscalas arriba por artista, sello o título.'
+                : 'Can’t find yours among these? There are more, or search above by artist, label or title.'}
             </p>
             <button
               type="button"
@@ -1523,7 +1764,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             >
               {loadingMore
                 ? (lang === 'es' ? 'Cargando…' : 'Loading…')
-                : (lang === 'es' ? 'Cargar 100 canciones más' : 'Load 100 more tracks')}
+                : (lang === 'es' ? 'Cargar más canciones' : 'Load more tracks')}
             </button>
           </div>
         ) : null}

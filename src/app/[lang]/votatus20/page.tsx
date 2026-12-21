@@ -3,8 +3,10 @@
 // ----------------------------------------------
 // La página donde una cuenta con menos de 20 temas en Mis Tracks elige los que
 // le faltan (bloqueo: src/lib/saves-gate.ts, barra y avisos: SavesGate).
-// Es la lista de las más votadas en orden aleatorio, sin puestos y sin los
-// temas que esa cuenta ya tiene. /topalltimes no cambia.
+// Es la urna: todo el catálogo publicado (tienda y YouTube) en orden aleatorio,
+// por tandas, con filtros de época, escena y formato y un buscador. Sin puestos,
+// sin recuentos y sin los temas que esa cuenta ya tiene. No sale del Top: elegir
+// entre las más votadas amontonaba los votos en las mismas. /topalltimes no cambia.
 // ============================================
 
 import type { Metadata } from 'next'
