@@ -11,6 +11,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
@@ -406,8 +407,6 @@ export default function ParkineoContestStandings({
     }
   }
 
-  const loginHref = `/${lang}/login?next=${encodeURIComponent(`/${lang}/parkineo/concurso`)}`
-
   const phaseName = `${es ? 'Fase' : 'Phase'} ${phase} · ${parkineoContestPhaseLabel(phase, es)}`
   const stats = [
     { label: es ? 'Temas' : 'Tracks', value: tracks.length },
@@ -583,9 +582,10 @@ export default function ParkineoContestStandings({
                               onPick={(next) => void rateTrack(track.id, next)}
                             />
                           ) : votingOpen ? (
-                            <Link
-                              href={loginHref}
-                              className="inline-flex self-start no-underline"
+                            <button
+                              type="button"
+                              onClick={() => guestPlaybackDenied('contest')}
+                              className="inline-flex self-start cursor-pointer border-0 bg-transparent p-0"
                               title={es ? 'Entra para puntuar' : 'Sign in to rate'}
                             >
                               <StarRating
@@ -594,7 +594,7 @@ export default function ParkineoContestStandings({
                                 es={es}
                                 label={es ? `Entra para puntuar ${track.title}` : `Sign in to rate ${track.title}`}
                               />
-                            </Link>
+                            </button>
                           ) : (
                             <span style={{ ...DISPLAY, fontSize: '16px' }}>{formatParkineoPoints(live.votes)}</span>
                           )}

@@ -483,6 +483,7 @@ export function GuestPlayNotice({ lang }: { lang: Locale }) {
   const { user, loading } = useAuth()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState<'play' | 'contest'>('play')
   const es = lang === 'es'
 
   useEffect(() => {
@@ -490,7 +491,10 @@ export function GuestPlayNotice({ lang }: { lang: Locale }) {
   }, [user, loading])
 
   useEffect(() => {
-    const onDenied = () => setOpen(true)
+    const onDenied = (e: Event) => {
+      setKind((e as CustomEvent<string>).detail === 'contest' ? 'contest' : 'play')
+      setOpen(true)
+    }
     window.addEventListener(GUEST_PLAY_EVENT, onDenied)
     return () => window.removeEventListener(GUEST_PLAY_EVENT, onDenied)
   }, [])
@@ -534,17 +538,27 @@ export function GuestPlayNotice({ lang }: { lang: Locale }) {
           className="m-0 uppercase"
           style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '17px', lineHeight: 1.3, letterSpacing: '-0.3px' }}
         >
-          {es ? 'Entra para escuchar' : 'Sign in to listen'}
+          {kind === 'contest'
+            ? (es ? 'Entra para participar en el concurso' : 'Sign in to join the contest')
+            : (es ? 'Entra para escuchar' : 'Sign in to listen')}
         </p>
         <p className="m-0 mt-3 text-white/90" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '13px', lineHeight: 1.5 }}>
-          {es
-            ? 'Lo sentimos, pero al no estar logueado no puedes reproducir esta canción.'
-            : 'Sorry, you need to be signed in to play this track.'}
+          {kind === 'contest'
+            ? (es
+              ? 'Lo sentimos, pero al no estar logueado no puedes votar en el concurso.'
+              : 'Sorry, you need to be signed in to vote in the contest.')
+            : (es
+              ? 'Lo sentimos, pero al no estar logueado no puedes reproducir esta canción.'
+              : 'Sorry, you need to be signed in to play this track.')}
         </p>
         <p className="m-0 mt-2 text-white/90" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '13px', lineHeight: 1.5 }}>
-          {es
-            ? 'La aplicación es gratuita: con registrarte y entrar podrás escuchar todos los temas sin restricción.'
-            : 'The app is free: sign up and sign in to listen to every track without limits.'}
+          {kind === 'contest'
+            ? (es
+              ? 'La aplicación es gratuita: con registrarte y entrar podrás puntuar los temas del concurso.'
+              : 'The app is free: sign up and sign in to rate the contest tracks.')
+            : (es
+              ? 'La aplicación es gratuita: con registrarte y entrar podrás escuchar todos los temas sin restricción.'
+              : 'The app is free: sign up and sign in to listen to every track without limits.')}
         </p>
         <Link
           href={loginHref}

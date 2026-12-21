@@ -16,7 +16,7 @@ Narciso lo ha pedido expresamente (sep 2026, tras repetirlo varias veces): el ag
 
 ## Sí (y obligatorio antes del push)
 
-- **Verificación estática**: `npx tsc --noEmit`, lints de los archivos tocados y `npm run build`. Eso no es "probar en local", es no romper el deploy.
+- **Verificación estática**: `npx tsc --noEmit` y lints de los archivos tocados. **No** lanzar `npm run build` (Narciso, 21 dic 2026: tarda 5 min y le desespera). El build lo hace Vercel al hacer push a `main`; si falla, se ve allí y se arregla.
 - Leer código, logs o datos para diagnosticar: sin límite.
 - Probar contra la **web pública** (`https://www.optimalbreaks.com`) con el navegador si hace falta reproducir un bug ya desplegado.
 - Commit + push directo al terminar (remoto = cuenta **optimalbreaks**; avisar antes del push por si pide permiso, regla `github-avisar-cuenta`).

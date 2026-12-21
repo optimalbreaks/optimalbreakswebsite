@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin-auth'
 import { buildLastActivityAtByUserId } from '@/lib/admin-user-last-activity'
 import { createServiceSupabase } from '@/lib/supabase-admin'
+import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
+import { savesGateWindowStartIso } from '@/lib/saves-gate'
 import { uniqueSavedTrackKey } from '@/lib/track-canonical-key'
 import type { ChartTrackSource } from '@/types/database'
 
@@ -17,6 +19,7 @@ const SORT_KEYS = [
   'favorites_count',
   'mixes_count',
   'tracks_count',
+  'recent_saves_count',
   'last_activity_at',
 ] as const
 
@@ -49,8 +52,10 @@ function isProfileSort(key: SortKey): key is 'display_name' | 'username' | 'role
   return key === 'display_name' || key === 'username' || key === 'role'
 }
 
-function isCountSort(key: SortKey): key is 'favorites_count' | 'mixes_count' | 'tracks_count' {
-  return key === 'favorites_count' || key === 'mixes_count' || key === 'tracks_count'
+function isCountSort(
+  key: SortKey,
+): key is 'favorites_count' | 'mixes_count' | 'tracks_count' | 'recent_saves_count' {
+  return key === 'favorites_count' || key === 'mixes_count' || key === 'tracks_count' || key === 'recent_saves_count'
 }
 
 function cmpStr(a: string | null | undefined, b: string | null | undefined, asc: boolean): number {
@@ -196,6 +201,21 @@ async function tallyUniqueTracksByUserId(
   return out
 }
 
+/** «+» de los últimos 30 días (filas crudas, la misma cuenta que el bloqueo de `saves-gate`). */
+async function tallyRecentSavesByUserId(sb: ServiceClient, userIds?: string[]): Promise<CountMap> {
+  if (userIds && userIds.length === 0) return {}
+  const since = savesGateWindowStartIso()
+  const rows = await fetchAllPagesByCursor<{ id: string; user_id: string }>((after, limit) => {
+    let q = sb.from('saved_chart_tracks').select('id, user_id').gte('created_at', since)
+    if (userIds) q = q.in('user_id', userIds)
+    if (after) q = q.gt('id', after)
+    return q.order('id').limit(limit)
+  })
+  const out: CountMap = {}
+  for (const r of rows) out[r.user_id] = (out[r.user_id] ?? 0) + 1
+  return out
+}
+
 async function tallyAllByUserId(
   sb: ServiceClient,
   table: 'favorite_artists' | 'favorite_labels' | 'favorite_events' | 'saved_mixes',
@@ -223,24 +243,26 @@ async function buildEngagementCounts(
   sb: ServiceClient,
   userIds: string[],
   opts: { allRows?: boolean } = {},
-): Promise<Record<string, { favorites: number; mixes: number; tracks: number }>> {
+): Promise<Record<string, { favorites: number; mixes: number; tracks: number; recent: number }>> {
   if (userIds.length === 0) return {}
   const tally = opts.allRows
     ? (table: Parameters<typeof tallyAllByUserId>[1]) => tallyAllByUserId(sb, table)
     : (table: Parameters<typeof tallyByUserId>[1]) => tallyByUserId(sb, table, userIds)
-  const [favA, favL, favE, mixes, tracks] = await Promise.all([
+  const [favA, favL, favE, mixes, tracks, recent] = await Promise.all([
     tally('favorite_artists'),
     tally('favorite_labels'),
     tally('favorite_events'),
     tally('saved_mixes'),
     tallyUniqueTracksByUserId(sb, opts.allRows ? undefined : userIds),
+    tallyRecentSavesByUserId(sb, opts.allRows ? undefined : userIds),
   ])
-  const out: Record<string, { favorites: number; mixes: number; tracks: number }> = {}
+  const out: Record<string, { favorites: number; mixes: number; tracks: number; recent: number }> = {}
   for (const id of userIds) {
     out[id] = {
       favorites: (favA[id] ?? 0) + (favL[id] ?? 0) + (favE[id] ?? 0),
       mixes: mixes[id] ?? 0,
       tracks: tracks[id] ?? 0,
+      recent: recent[id] ?? 0,
     }
   }
   return out
@@ -350,6 +372,7 @@ async function attachEngagement(sb: ServiceClient, rows: BaseRow[]) {
     favorites_count: counts[r.id]?.favorites ?? 0,
     mixes_count: counts[r.id]?.mixes ?? 0,
     tracks_count: counts[r.id]?.tracks ?? 0,
+    recent_saves_count: counts[r.id]?.recent ?? 0,
     last_activity_at: lastActivity[r.id] ?? null,
     ...markFields(r.id, artistLevels, labelMarks, familyMarks),
   }))
@@ -623,7 +646,13 @@ export async function GET(request: NextRequest) {
         allRows: !search && ids.length > 80,
       })
       const countField =
-        order === 'favorites_count' ? 'favorites' : order === 'mixes_count' ? 'mixes' : 'tracks'
+        order === 'favorites_count'
+          ? 'favorites'
+          : order === 'mixes_count'
+            ? 'mixes'
+            : order === 'recent_saves_count'
+              ? 'recent'
+              : 'tracks'
       const sorted = [...profiles].sort((a, b) =>
         cmpNum(counts[a.id]?.[countField] ?? 0, counts[b.id]?.[countField] ?? 0, ascending),
       )
@@ -643,6 +672,7 @@ export async function GET(request: NextRequest) {
         favorites_count: counts[r.id]?.favorites ?? 0,
         mixes_count: counts[r.id]?.mixes ?? 0,
         tracks_count: counts[r.id]?.tracks ?? 0,
+        recent_saves_count: counts[r.id]?.recent ?? 0,
         last_activity_at: lastActivity[r.id] ?? null,
         ...markFields(r.id, artistLevels, labelMarks, familyMarks),
       }))
@@ -688,6 +718,7 @@ export async function GET(request: NextRequest) {
         favorites_count: pageCounts[r.id]?.favorites ?? 0,
         mixes_count: pageCounts[r.id]?.mixes ?? 0,
         tracks_count: pageCounts[r.id]?.tracks ?? 0,
+        recent_saves_count: pageCounts[r.id]?.recent ?? 0,
         last_activity_at: lastActivity[r.id] ?? null,
         ...markFields(r.id, artistLevels, labelMarks, familyMarks),
       }))

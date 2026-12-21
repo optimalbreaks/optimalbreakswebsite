@@ -145,6 +145,8 @@ export type AdminUserRow = {
   mixes_count: number
   /** Canciones únicas en My Tracks (misma pista desde varias listas = 1). */
   tracks_count: number
+  /** «+» de los últimos 30 días (bloqueo de saves-gate). */
+  recent_saves_count: number
   /** user = normal · marked = fichaje editorial · claimed = reclamó ficha */
   artist_level?: AdminArtistLevel
   /** Fichaje editorial de sello (no acredita el roster de ese sello en el Top de artistas). */

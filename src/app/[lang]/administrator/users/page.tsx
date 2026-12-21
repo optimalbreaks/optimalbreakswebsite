@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { adminListUsers, type AdminUserRow } from '@/lib/admin-api'
 import AdminTable from '@/components/admin/AdminTable'
 import AdminUserEngagementDrawer from '@/components/admin/AdminUserEngagementDrawer'
+import { MIN_SAVES_TO_UNLOCK } from '@/lib/saves-gate'
 
 type DrawerTab = 'favorites' | 'mixes' | 'tracks'
 
@@ -261,6 +262,27 @@ export default function AdminUsersPage() {
       ),
     },
     {
+      key: 'recent_saves_count',
+      label: 'Ult. 30',
+      sortDefault: 'desc' as const,
+      render: (_: unknown, row: AdminUserRow) => (
+        <span
+          title="Votos («+») en los últimos 30 días"
+          style={{
+            fontWeight: 700,
+            color:
+              row.recent_saves_count >= MIN_SAVES_TO_UNLOCK
+                ? 'var(--acid)'
+                : row.recent_saves_count > 0
+                  ? 'var(--red)'
+                  : undefined,
+          }}
+        >
+          {row.recent_saves_count ?? 0}
+        </span>
+      ),
+    },
+    {
       key: 'last_activity_at',
       label: 'Última actividad',
       sortDefault: 'desc' as const,
@@ -291,6 +313,8 @@ export default function AdminUsersPage() {
         <strong>Familiar</strong> = cuenta del círculo de un artista ya fichado o reclamado
         (primo, pareja). Sus «+» no suman a <em>ese</em> nombre en el Top de artistas ni suben
         esa canción en el Top 100; los créditos de otros en el mismo tema sí. Mis Tracks no cambia.{' '}
+        <strong>Ult. 30</strong> = «+» de los últimos 30 días, contados como en el bloqueo:
+        verde con 20 o más, rojo por debajo.{' '}
         <strong>Última actividad</strong> = la fecha más reciente entre inicio de sesión, edición de
         perfil y acciones en el sitio (favoritos, tracks guardados, mixes, valoraciones, etc.).
       </p>

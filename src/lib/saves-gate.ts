@@ -59,12 +59,14 @@ function hasSupabaseSessionCookie(): boolean {
   }
 }
 
+export type GuestNoticeKind = 'play' | 'contest'
+
 /** `true` = no hay sesión: no se reproduce y sale el aviso. Llamar dentro del clic. */
-export function guestPlaybackDenied(): boolean {
+export function guestPlaybackDenied(kind: GuestNoticeKind = 'play'): boolean {
   if (typeof window === 'undefined') return false
   const guest = guestKnown ?? !hasSupabaseSessionCookie()
   if (!guest) return false
-  window.dispatchEvent(new Event(GUEST_PLAY_EVENT))
+  window.dispatchEvent(new CustomEvent<GuestNoticeKind>(GUEST_PLAY_EVENT, { detail: kind }))
   return true
 }
 
