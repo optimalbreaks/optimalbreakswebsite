@@ -496,6 +496,7 @@ export type ChartTrackSource = 'chart' | 'featured' | 'vinyl' | 'beatport_top'
 
 import type { SavedChartTrackSnapshot } from '@/types/database'
 import { trackSaveIdentityKey } from '@/lib/track-canonical-key'
+import { MIN_SAVES_TO_UNLOCK, SAVES_GATE_WINDOW_DAYS } from '@/lib/saves-gate'
 
 export interface SavedChartTrackRef {
   track_source: ChartTrackSource
@@ -565,6 +566,34 @@ let savedDerivedCache: SavedDerived | null = null
 
 function deriveSaved(rows: SavedChartTrackRef[]): SavedDerived {
   if (savedDerivedCache && savedDerivedCache.rows === rows) return savedDerivedCache
+  savedDerivedCache = buildSavedDerived(rows)
+  return savedDerivedCache
+}
+
+/**
+ * ¿Está este tema en `rows`? Mismo criterio que el «+»: la fila, la URL de tienda
+ * o título + mix + artistas. Sirve para comparar con una foto de la biblioteca
+ * (la lista de /votatus20 esconde lo que la cuenta ya tenía al entrar).
+ */
+export function savedRowsMatcher(rows: SavedChartTrackRef[]) {
+  const d = buildSavedDerived(rows)
+  return (t: {
+    source?: ChartTrackSource
+    id?: string
+    url?: string | null
+    snapshot?: SavedChartTrackSnapshot | null
+  }): boolean => {
+    if (t.source && t.id && d.keySet.has(makeKey(t.source, t.id))) return true
+    for (const u of [t.url, t.snapshot?.beatport_url]) {
+      const k = normalizeCanonicalUrl(u)
+      if (k && d.urlSet.has(k)) return true
+    }
+    const want = trackSaveIdentityKey(t.snapshot?.title, t.snapshot?.mix_name, t.snapshot?.artists)
+    return !!want && d.identitySet.has(want)
+  }
+}
+
+function buildSavedDerived(rows: SavedChartTrackRef[]): SavedDerived {
   const keySet = new Set<string>()
   const urlSet = new Set<string>()
   const identitySet = new Set<string>()
@@ -579,8 +608,7 @@ function deriveSaved(rows: SavedChartTrackRef[]): SavedDerived {
       if (id) identitySet.add(id)
     }
   }
-  savedDerivedCache = { rows, keySet, urlSet, identitySet }
-  return savedDerivedCache
+  return { rows, keySet, urlSet, identitySet }
 }
 
 // Una sola lectura de la biblioteca, compartida por todos los botones +.
@@ -1018,6 +1046,154 @@ export function useSavedChartTracks() {
 }
 
 export type SavedChartTrackGroupRef = { source: ChartTrackSource; id: string }
+
+// =============================================
+// BLOQUEO: 20 TEMAS GUARDADOS EN LOS ÚLTIMOS 30 DÍAS (21 dic 2026)
+// Ventana móvil: la web está abierta mientras la cuenta tenga al menos
+// MIN_SAVES_TO_UNLOCK «+» con fecha de los últimos SAVES_GATE_WINDOW_DAYS días.
+// Si no, la web se sombrea y hay que ponerse al día en /votatus20.
+// Arranque: una lectura del 20.º «+» más reciente (no baja la biblioteca: este
+// hook vive en el layout). Si cae dentro de la ventana, la cuenta queda abierta
+// hasta que ese «+» cumpla 30 días; esa hora se apunta en este dispositivo y
+// hasta entonces no se vuelve a preguntar. Si no, un HEAD cuenta los de la
+// ventana. Si la lectura falla, no se bloquea. El contador vivo sale del store
+// de saves en cuanto un «+» de la página lo ha cargado.
+// =============================================
+const SAVES_GATE_OPEN_KEY = 'ob_saves_gate_open:'
+const SAVES_GATE_WINDOW_MS = SAVES_GATE_WINDOW_DAYS * 24 * 60 * 60 * 1000
+/** `count: null` = sin bloqueo (al día, o no se pudo leer). */
+let savesGateBase: { userId: string; count: number | null } | null = null
+let savesGateFlight: { userId: string; promise: Promise<void> } | null = null
+const savesGateListeners = new Set<() => void>()
+
+/** Fecha de un «+»; el que aún no ha vuelto del servidor cuenta como ahora. */
+function saveTimeMs(row: SavedChartTrackRef, now: number): number {
+  const ms = row.created_at ? Date.parse(row.created_at) : NaN
+  return Number.isFinite(ms) ? ms : now
+}
+
+function savesInWindow(rows: SavedChartTrackRef[]): number {
+  const now = Date.now()
+  const cutoff = now - SAVES_GATE_WINDOW_MS
+  let n = 0
+  for (const r of rows) if (saveTimeMs(r, now) >= cutoff) n += 1
+  return n
+}
+
+/** Hasta cuándo sigue abierta con estos «+»: el 20.º más reciente + 30 días. */
+function openUntilFromRows(rows: SavedChartTrackRef[], now: number): number | null {
+  if (rows.length < MIN_SAVES_TO_UNLOCK) return null
+  const times = rows.map((r) => saveTimeMs(r, now)).sort((x, y) => y - x)
+  return times[MIN_SAVES_TO_UNLOCK - 1] + SAVES_GATE_WINDOW_MS
+}
+
+function savesGateOpenUntil(userId: string): number {
+  try {
+    const v = Number(window.localStorage.getItem(SAVES_GATE_OPEN_KEY + userId))
+    return Number.isFinite(v) ? v : 0
+  } catch {
+    return 0
+  }
+}
+
+function rememberOpenUntil(userId: string, until: number | null) {
+  try {
+    if (until && until > Date.now()) window.localStorage.setItem(SAVES_GATE_OPEN_KEY + userId, String(until))
+    else window.localStorage.removeItem(SAVES_GATE_OPEN_KEY + userId)
+  } catch {
+    /* modo privado / sin storage */
+  }
+}
+
+/** La cuenta está al día: se abre y se apunta hasta cuándo (si el store de saves ya está leído). */
+export function markSavesGateOpen(userId: string) {
+  if (savedChartTracksUserId === userId) {
+    rememberOpenUntil(userId, openUntilFromRows(savedChartTracksCache, Date.now()))
+  }
+  savesGateBase = { userId, count: null }
+  savesGateListeners.forEach((l) => l())
+}
+
+async function loadSavesGateBase(userId: string): Promise<void> {
+  if (savesGateBase?.userId === userId) return
+  if (savesGateFlight?.userId === userId) return savesGateFlight.promise
+  const promise = (async () => {
+    let count: number | null = null
+    const now = Date.now()
+    if (savesGateOpenUntil(userId) <= now) {
+      try {
+        const nth = await supabase
+          .from('saved_chart_tracks')
+          .select('created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+          .range(MIN_SAVES_TO_UNLOCK - 1, MIN_SAVES_TO_UNLOCK - 1)
+        if (!nth.error) {
+          const at = Date.parse(((nth.data as { created_at?: string }[] | null)?.[0]?.created_at) || '')
+          if (Number.isFinite(at) && at + SAVES_GATE_WINDOW_MS > now) {
+            rememberOpenUntil(userId, at + SAVES_GATE_WINDOW_MS)
+          } else {
+            rememberOpenUntil(userId, null)
+            const res = await supabase
+              .from('saved_chart_tracks')
+              .select('track_id', { count: 'exact', head: true })
+              .eq('user_id', userId)
+              .gte('created_at', new Date(now - SAVES_GATE_WINDOW_MS).toISOString())
+            if (!res.error && typeof res.count === 'number') count = res.count
+          }
+        }
+      } catch {
+        /* sin red: no se bloquea */
+      }
+    }
+    savesGateBase = { userId, count: count !== null && count >= MIN_SAVES_TO_UNLOCK ? null : count }
+    savesGateListeners.forEach((l) => l())
+  })()
+  const flight = { userId, promise }
+  savesGateFlight = flight
+  try {
+    await promise
+  } finally {
+    if (savesGateFlight === flight) savesGateFlight = null
+  }
+}
+export function useSavesGate() {
+  const { user } = useAuth()
+  const userId = user?.id ?? null
+  const [, setTick] = useState(0)
+
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1)
+    savesGateListeners.add(bump)
+    savedChartTracksListeners.add(bump)
+    return () => {
+      savesGateListeners.delete(bump)
+      savedChartTracksListeners.delete(bump)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (userId) void loadSavesGateBase(userId)
+  }, [userId])
+
+  const base = userId && savesGateBase?.userId === userId ? savesGateBase.count : null
+  const storeReady = !!userId && savedChartTracksUserId === userId
+  const count = base === null ? 0 : storeReady ? savesInWindow(savedChartTracksCache) : base
+  const locked = base !== null && count < MIN_SAVES_TO_UNLOCK
+  /** Acaba de llegar al mínimo en esta sesión (estaba bloqueada al cargar). */
+  const reached = base !== null && count >= MIN_SAVES_TO_UNLOCK
+
+  return {
+    userId,
+    locked,
+    reached,
+    count,
+    /** La biblioteca de esta cuenta ya está leída (hay un «+» en la página). */
+    storeReady,
+    min: MIN_SAVES_TO_UNLOCK,
+    remaining: Math.max(0, MIN_SAVES_TO_UNLOCK - count),
+  }
+}
 
 // =============================================
 // USER PROFILE

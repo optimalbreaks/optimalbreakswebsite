@@ -101,7 +101,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Votación y corte',
           rules: [
-            'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Quien tiene un tema en el concurso no vota.',
+            'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota.',
             `La columna de usuarios es la media de las notas del público. ${parkineoContestJuryLine(true)} suman su nota entera. El total es esa media más las ${PARKINEO_JURY_SEATS.length} notas del jurado.`,
             'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 3. Luego hay una final con tres ganadores, todos por igual.',
           ],
@@ -147,7 +147,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'voto',
           title: 'Voting and the cut',
           rules: [
-            'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Contestants do not vote.',
+            'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Voting needs 20 tracks saved in the last 30 days. Contestants do not vote.',
             `The users column is the average of the public ratings. ${parkineoContestJuryLine(false)} add their full rating. The total is that average plus the ${PARKINEO_JURY_SEATS.length} jury ratings.`,
             'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 3. Then there is a final with three winners, all equal.',
           ],

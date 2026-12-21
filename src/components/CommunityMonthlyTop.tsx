@@ -28,6 +28,8 @@ import SaveTrackButton from '@/components/SaveTrackButton'
 import LoadingBreaks from '@/components/LoadingBreaks'
 import VideoShareButtons from '@/components/VideoShareButtons'
 import { useAuth } from '@/components/AuthProvider'
+import { savedRowsMatcher, useSavedChartTracks, useSavesGate } from '@/hooks/useUserData'
+import { seededShuffle } from '@/lib/saves-gate'
 import { aiShareCaption, buildPageVideoCaption, type SharePlatform } from '@/lib/share-caption'
 import type { ReelFormat } from '@/lib/reel-renderer'
 import TrackShareButton, { BandcampLinkButton, BeatportLinkButton, SpotifyLinkButton, TidalLinkButton } from '@/components/TrackShareButton'
@@ -64,6 +66,8 @@ import { catalogLockScreenFields } from '@/lib/now-playing-session'
 import type { SavedChartTrackSnapshot } from '@/types/database'
 
 const COMMUNITY_TOP_LIMIT = 100
+/** Tope de la cuenta bloqueada (menos de 20 temas): 100, luego 100 más y otros 100. */
+const COMMUNITY_TOP_LOCKED_MAX = 300
 /** Primer vistazo del tablero de artistas; el resto hasta 50 va tras «Cargar más». */
 const ARTISTS_VISIBLE_INITIAL = 10
 
@@ -154,6 +158,11 @@ function freezeStamp(iso: string, lang: Locale): string {
 interface Props {
   lang: Locale
   dict: any
+  /**
+   * Página /votatus20: la misma lista en orden aleatorio, sin puestos, sin artistas ni
+   * países y sin los temas que la cuenta ya tenía al entrar. Con «cargar 100 más».
+   */
+  pickMode?: boolean
 }
 
 function previewAudioSrc(sampleUrl: string, kind: PlaybackKind, externalUrl: string | null): string {
@@ -290,10 +299,21 @@ function RankOrderBadge({ rank }: { rank: number }) {
   )
 }
 
-export default function CommunityMonthlyTop({ lang, dict }: Props) {
+export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Props) {
   const c = dict.charts
   const cm = c.community_monthly || {}
-  const { isAdmin } = useAuth()
+  const { isAdmin, loading: authLoading } = useAuth()
+  const { userId: gateUserId, storeReady: savedStoreReady } = useSavesGate()
+  const { saved: savedRows } = useSavedChartTracks()
+
+  // /votatus20: foto de la biblioteca al entrar. Lo que ya estaba guardado no sale en la
+  // lista; lo que se guarda aquí se queda a la vista con su ✓ (se puede deshacer).
+  const [pickBaseline, setPickBaseline] = useState<{ userId: string; rows: typeof savedRows } | null>(null)
+  if (pickMode && gateUserId && savedStoreReady && pickBaseline?.userId !== gateUserId) {
+    setPickBaseline({ userId: gateUserId, rows: savedRows })
+  }
+  /** Con sesión, la lista espera a saber qué tiene ya la cuenta (si no, las filas saldrían y se irían). */
+  const pickPending = pickMode && (authLoading || (!!gateUserId && pickBaseline?.userId !== gateUserId))
 
   const [data, setData] = useState<ApiResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -344,6 +364,25 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  // «Cargar 100 más» de la cuenta bloqueada: la lista de arriba no se desmonta ni se mueve.
+  const [topLimit, setTopLimit] = useState(COMMUNITY_TOP_LIMIT)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const loadMoreTracks = useCallback(async () => {
+    const next = Math.min(COMMUNITY_TOP_LOCKED_MAX, topLimit + COMMUNITY_TOP_LIMIT)
+    if (next === topLimit) return
+    setLoadingMore(true)
+    try {
+      const res = await fetch(`/api/public/charts/community-monthly?limit=${next}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setData((await res.json()) as ApiResponse)
+      setTopLimit(next)
+    } catch {
+      /* se queda con lo que había; el botón sigue ahí para reintentar */
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [topLimit])
 
   useEffect(() => {
     const onRemoved = (event: Event) => {
@@ -527,14 +566,49 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
       }
   }, [shareForCommunityTop, lang])
 
+  // /votatus20 (bloqueo hasta 20 temas, src/lib/saves-gate.ts): la lista va barajada
+  // (orden fijo por cuenta), para que los «+» obligados no se queden todos en los
+  // primeros puestos. El número de puesto no se enseña y lo que la cuenta ya tenía
+  // guardado al entrar no sale.
+  const topTracks = data?.top_tracks
+  // Se baraja por tramos de 100: al cargar 100 más, los de arriba no cambian de sitio.
+  // En /topalltimes la lista es el Top 100 de siempre.
+  const trackRows = useMemo<CommunityTopTrack[]>(() => {
+    if (!topTracks) return []
+    if (!pickMode) return topTracks.slice(0, COMMUNITY_TOP_LIMIT)
+    const seed = gateUserId || 'anon'
+    const had = gateUserId && pickBaseline?.userId === gateUserId ? savedRowsMatcher(pickBaseline.rows) : null
+    const out: CommunityTopTrack[] = []
+    for (let i = 0; i < topTracks.length; i += COMMUNITY_TOP_LIMIT) {
+      const block = seededShuffle(topTracks.slice(i, i + COMMUNITY_TOP_LIMIT), `${seed}:${i / COMMUNITY_TOP_LIMIT}`)
+      for (const t of block) {
+        if (
+          had &&
+          had({
+            source: t.primary.source,
+            id: t.primary.id,
+            url: t.external_url,
+            snapshot: { title: t.title, mix_name: t.mix_name, artists: t.artists },
+          })
+        ) {
+          continue
+        }
+        out.push(t)
+      }
+    }
+    return out
+  }, [topTracks, pickMode, gateUserId, pickBaseline])
+  const canLoadMoreTracks =
+    pickMode && !pickPending && !!topTracks && topTracks.length >= topLimit && topLimit < COMMUNITY_TOP_LOCKED_MAX
+
   const previewBundle = useMemo<PreviewTrack[]>(() => {
     const out: PreviewTrack[] = []
-    for (const t of data?.top_tracks ?? []) {
+    for (const t of trackRows) {
       const item = previewItem(t, `community-top-${t.canonical_key}`)
       if (item) out.push(item)
     }
     return out
-  }, [data, previewItem])
+  }, [trackRows, previewItem])
 
   /** Cola del top de artistas: sus 3 temas, artista tras artista. */
   const artistBundle = useMemo<PreviewTrack[]>(() => {
@@ -1037,7 +1111,7 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
 
   return (
     <>
-      {data?.frozen ? (
+      {data?.frozen && !pickMode ? (
         <p
           className="mx-2 sm:mx-0 mb-8 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 text-[12px] sm:text-[13px] font-bold text-[var(--ink)]"
           style={{ fontFamily: "'Courier Prime', monospace" }}
@@ -1048,9 +1122,9 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
         </p>
       ) : null}
 
-      {artistsBlock}
+      {pickMode ? null : artistsBlock}
 
-      {countriesBlock}
+      {pickMode ? null : countriesBlock}
 
       <section id="community-top" className="mb-12 sm:mb-16 scroll-mt-24">
       <header className="px-4 sm:px-0 mb-6 sm:mb-8">
@@ -1058,19 +1132,23 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
           className="inline-block px-2 py-1 text-[10px] font-black tracking-[4px] bg-[var(--acid)] text-[var(--ink)] border-2 border-[var(--ink)] mb-3"
           style={{ fontFamily: "'Courier Prime', monospace" }}
         >
-          {cm.kicker || 'TOP HISTÓRICO'}
+          {pickMode ? (lang === 'es' ? 'VOTA TUS 20' : 'VOTE YOUR 20') : cm.kicker || 'TOP HISTÓRICO'}
         </span>
         <h2
           className="text-3xl sm:text-5xl lg:text-6xl font-black leading-[0.95] mb-3"
           style={{ fontFamily: "'Unbounded', sans-serif", color: 'var(--ink)' }}
         >
-          {cm.title || 'Top histórico'}
+          {pickMode ? (lang === 'es' ? 'Las más votadas' : 'The most voted') : cm.title || 'Top histórico'}
         </h2>
         <p
           className="text-sm sm:text-base text-[var(--ink)]/60"
           style={{ fontFamily: "'Courier Prime', monospace" }}
         >
-          {cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'}
+          {pickMode
+            ? lang === 'es'
+              ? `Dale al play, escucha y pulsa + en las que te gusten. Van en orden aleatorio, sin puestos${gateUserId ? ', y solo salen las que aún no tienes' : ''}.`
+              : `Press play, listen and hit + on the ones you like. They come in random order, with no positions${gateUserId ? ', and only the ones you don’t have yet' : ''}.`
+            : cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'}
         </p>
       </header>
 
@@ -1080,9 +1158,17 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
           style={{ fontFamily: "'Courier Prime', monospace" }}
         >
           <span className="text-xs sm:text-sm font-bold tracking-wide text-[var(--ink)] flex-1 min-w-[10rem]">
-            {cm.scope_label || 'Histórico'}: <span className="font-black uppercase">{cm.all_time || 'Todo el tiempo'}</span>
+            {pickMode ? (
+              <span className="font-black uppercase">
+                {loading || pickPending
+                  ? lang === 'es' ? 'Orden aleatorio' : 'Random order'
+                  : lang === 'es' ? `${trackRows.length} canciones · orden aleatorio` : `${trackRows.length} tracks · random order`}
+              </span>
+            ) : (
+              <>{cm.scope_label || 'Histórico'}: <span className="font-black uppercase">{cm.all_time || 'Todo el tiempo'}</span></>
+            )}
           </span>
-          {data && data.totals.saves > 0 && (
+          {!pickMode && data && data.totals.saves > 0 && (
             <span className="text-[10px] sm:text-xs text-[var(--ink)]/60 font-bold tabular-nums">
               {(cm.summary || '{tracks} temas · {users} fans · {saves} saves')
                 .replace('{tracks}', String(data.totals.unique_tracks))
@@ -1129,7 +1215,7 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
               </>
             )
           )}
-          {isAdmin && data && data.top_tracks.length > 0 && (
+          {isAdmin && !pickMode && data && data.top_tracks.length > 0 && (
             <span className="inline-flex items-center gap-2">
               <VideoShareButtons
                 lang={lang}
@@ -1144,10 +1230,14 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
           )}
         </div>
 
-        {loading && (
+        {(loading || (pickPending && !error)) && (
           <LoadingBreaks
             es={lang === 'es'}
-            title={lang === 'es' ? 'Cargando el top histórico' : 'Loading the all-time top'}
+            title={
+              pickMode
+                ? lang === 'es' ? 'Cargando las canciones' : 'Loading the tracks'
+                : lang === 'es' ? 'Cargando el top histórico' : 'Loading the all-time top'
+            }
             subtitle={lang === 'es' ? 'Contando los saves de toda la comunidad' : 'Counting saves across the community'}
           />
         )}
@@ -1164,9 +1254,15 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
           </div>
         )}
 
-        {!loading && !error && data && data.top_tracks.length > 0 && (
+        {!loading && !pickPending && !error && data && data.top_tracks.length > 0 && trackRows.length === 0 && (
+          <div className="p-8 text-center text-sm font-bold text-[var(--ink)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
+            {lang === 'es' ? 'Ya tienes guardadas todas las de esta tanda.' : 'You already have every track in this batch.'}
+          </div>
+        )}
+
+        {!loading && !pickPending && !error && data && trackRows.length > 0 && (
           <div className="divide-y-2 divide-[var(--ink)]">
-            {data.top_tracks.map((t) => {
+            {trackRows.map((t) => {
               const rowKey = `community-top-${t.canonical_key}`
               const isActive = activeRowKey === rowKey
               const isPausedHere = isActive && !previewPlaying
@@ -1216,8 +1312,11 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
                 >
                   {hasFull ? <ExclusiveFullBanner lang={lang} /> : null}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-                      <RankOrderBadge rank={t.rank} />
+                    {/* min-w: el crédito no cede todo el hueco a la barra. En /topalltimes
+                        (max-w-4xl) PLAY FULL + Bandcamp + IG/R/F lo dejaban en ~49 px. */}
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 sm:min-w-[22rem]">
+                      {/* Con el bloqueo la lista va barajada: el puesto no se enseña, para no dar pistas. */}
+                      {pickMode ? null : <RankOrderBadge rank={t.rank} />}
 
                       {t.artwork_url ? (
                         <div className="shrink-0 w-14 h-14 sm:w-20 sm:h-20 border-[3px] border-[var(--ink)] overflow-hidden bg-[var(--paper-dark)] relative">
@@ -1406,6 +1505,27 @@ export default function CommunityMonthlyTop({ lang, dict }: Props) {
             })}
           </div>
         )}
+
+        {!loading && !error && canLoadMoreTracks ? (
+          <div className="border-t-4 border-[var(--ink)] bg-[var(--paper-dark)] px-3 py-4 sm:px-5 text-center">
+            <p className="m-0 mb-3 text-[12px] sm:text-[13px] font-bold text-[var(--ink)]" style={{ fontFamily: "'Courier Prime', monospace" }}>
+              {lang === 'es'
+                ? '¿No encuentras las tuyas entre estas? Hay más.'
+                : 'Can’t find yours among these? There are more.'}
+            </p>
+            <button
+              type="button"
+              onClick={loadMoreTracks}
+              disabled={loadingMore}
+              className="inline-flex min-h-[44px] items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-5 text-[var(--ink)] shadow-[4px_4px_0_var(--ink)] hover:bg-[var(--acid)] disabled:opacity-60 cursor-pointer touch-manipulation"
+              style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '12px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
+            >
+              {loadingMore
+                ? (lang === 'es' ? 'Cargando…' : 'Loading…')
+                : (lang === 'es' ? 'Cargar 100 canciones más' : 'Load 100 more tracks')}
+            </button>
+          </div>
+        ) : null}
       </div>
     </section>
     </>

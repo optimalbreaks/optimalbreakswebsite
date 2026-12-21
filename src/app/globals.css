@@ -80,8 +80,14 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-self: center;
-    flex-shrink: 0;
+    /* Encoge y parte línea. Con shrink 0 la barra (~560 px con IG/R/F y
+       PLAY FULL) se queda entera y el crédito, con flex-basis 0, cae a
+       ~49 px: el nombre se lee letra a letra. */
+    flex-shrink: 1;
     gap: 0.5rem;
+  }
+  .track-action-bar > * {
+    flex-shrink: 0;
   }
 }
 
@@ -201,6 +207,40 @@ body::before {
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* === Bloqueo: 20 temas guardados en 30 días (SavesGate, src/lib/saves-gate.ts) ===
+   SavesGate pone en <body> `ob-saves-locked` mientras la cuenta no llega al mínimo
+   y `ob-saves-pick` cuando además está en la página de votar (/votatus20). */
+/* El chat de captura y la red de artistas flotan por encima del sombreado: fuera hasta desbloquear. */
+body.ob-saves-locked .ob-admin-chat-fab {
+  display: none !important;
+}
+body.ob-saves-pick [data-saves-gate-hide] {
+  display: none !important;
+}
+body.ob-saves-pick [data-saves-gate-dim] {
+  opacity: 0.25;
+  filter: grayscale(1);
+  pointer-events: none;
+  user-select: none;
+}
+/* Los enlaces de la lista a otras páginas de la web no se pulsan: solo play, «+» y tiendas. */
+body.ob-saves-pick #community-top a[href^="/"] {
+  pointer-events: none;
+}
+
+/* El «+» sin pulsar destaca: es lo único que hay que hacer en esa pantalla. */
+body.ob-saves-pick #community-top .track-action-bar button[aria-label="Guardar en Mis Tracks"],
+body.ob-saves-pick #community-top .track-action-bar button[aria-label="Save to My Tracks"] {
+  background: var(--yellow);
+  /* Anillo hacia dentro: la fila móvil recorta lo que sobresale (overflow-x: auto). */
+  box-shadow: inset 0 0 0 3px var(--red);
+}
+
+@keyframes ob-saves-confetti {
+  from { transform: translateY(-12vh) rotate(0deg); opacity: 1; }
+  to { transform: translateY(112vh) rotate(720deg); opacity: 0.9; }
 }
 
 /* === Utility Classes === */

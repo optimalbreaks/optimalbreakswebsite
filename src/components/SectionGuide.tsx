@@ -120,7 +120,7 @@ export default function SectionGuideBar({ lang }: { lang: Locale }) {
   const t = GUIDE_COPY[lang]
 
   return (
-    <section aria-label={t.kicker} className="relative z-[1] border-b-[3px] border-[var(--ink)] bg-[var(--yellow)]">
+    <section data-saves-gate-hide aria-label={t.kicker} className="relative z-[1] border-b-[3px] border-[var(--ink)] bg-[var(--yellow)]">
       <div className="mx-auto max-w-[1100px] px-4 sm:px-6 py-3">
         <div className="flex items-center gap-3 sm:gap-4">
           <button

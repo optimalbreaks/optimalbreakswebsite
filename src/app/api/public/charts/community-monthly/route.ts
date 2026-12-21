@@ -11,7 +11,7 @@
 //
 // Uso: GET /api/public/charts/community-monthly[?limit=N][&view=artists][&cached=1][&since=YYYY-MM-DD&until=YYYY-MM-DD]
 //
-//   - limit: opcional, 5–100 (default 40) — solo afecta top_tracks.
+//   - limit: opcional, 5–300 (default 40) — solo afecta top_tracks. Con los tops congelados, 100 como mucho.
 //   - since/until: solo cuentan los «+» de esas fechas (Madrid, ambos días
 //     incluidos), con las mismas reglas. Lo usa el artículo quincenal del blog
 //     (`generar-blog-agente.mjs --quincena`). Sin ellos, all-time.
@@ -440,7 +440,9 @@ function beatportShareOriginFromSavedRow(s: SavedRow): BeatportShareOrigin | nul
 
 function topParams(url: URL) {
   return {
-    limit: Math.min(100, Math.max(5, Number(url.searchParams.get('limit')) || 40)),
+    // Hasta 300: la cuenta bloqueada (menos de 20 temas, src/lib/saves-gate.ts) puede
+    // cargar 100 más y otros 100 si en el Top 100 no encuentra sus 20. El Top 100 pide 100.
+    limit: Math.min(300, Math.max(5, Number(url.searchParams.get('limit')) || 40)),
     // `view=artists` (Top 10 de la home): mismo ranking de créditos, sin la lista
     // de temas. `cached=1` lo guarda en CDN. El Top 100 no pasa ninguno de los dos.
     artistsOnly: url.searchParams.get('view') === 'artists',
@@ -482,9 +484,33 @@ export async function GET(request: NextRequest) {
       const { limit, artistsOnly, artistsLimit, cdnCache } = topParams(url)
       const top = snap.data
       const frozen = { at: snap.capturedAt, until: freeze.until }
+      // La foto guarda 100 temas. Quien pide más (la cuenta bloqueada que carga 100 más,
+      // src/lib/saves-gate.ts) recibe los 100 de la foto, intactos, y detrás los que siguen
+      // en directo sin repetir ninguno. Esa lista no enseña puestos ni recuentos.
+      let tracks = top.top_tracks.slice(0, limit)
+      if (!artistsOnly && limit > 100 && limit > tracks.length) {
+        try {
+          const liveRes = await computeCommunityTop(new URL(`${url.origin}${url.pathname}?limit=300`))
+          if (liveRes.ok) {
+            const live = (await liveRes.json()) as FrozenTop
+            const keyOf = (t: unknown) => String((t as { canonical_key?: string } | null)?.canonical_key || '')
+            const seen = new Set(tracks.map(keyOf))
+            tracks = [...tracks]
+            for (const t of live.top_tracks) {
+              if (tracks.length >= limit) break
+              const key = keyOf(t)
+              if (!key || seen.has(key)) continue
+              seen.add(key)
+              tracks.push(t)
+            }
+          }
+        } catch (err) {
+          console.warn('[community-monthly] más allá de la foto', err instanceof Error ? err.message : err)
+        }
+      }
       const body = artistsOnly
         ? { scope: top.scope, totals: { saves: 0, unique_tracks: 0, unique_users: 0 }, top_tracks: [], top_artists: top.top_artists.slice(0, 10), top_countries: [], frozen }
-        : { ...top, top_tracks: top.top_tracks.slice(0, limit), top_artists: top.top_artists.slice(0, artistsLimit), frozen }
+        : { ...top, top_tracks: tracks, top_artists: top.top_artists.slice(0, artistsLimit), frozen }
       return NextResponse.json(body, cdnCache ? { headers: CDN_CACHE_HEADERS } : undefined)
     } catch (err) {
       console.warn('[community-monthly] foto', err instanceof Error ? err.message : err)

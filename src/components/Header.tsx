@@ -713,7 +713,7 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
   const top = dict?.nav?.top100 || 'Top histórico'
   const contest = dict?.nav?.concurso || (lang === 'es' ? 'Concurso' : 'Contest')
   return (
-    <div className={`border-b-4 border-[var(--ink)] ${contestOn ? 'bg-[var(--red)] text-white' : 'bg-[var(--yellow)]'}`}>
+    <div data-saves-gate-hide className={`border-b-4 border-[var(--ink)] ${contestOn ? 'bg-[var(--red)] text-white' : 'bg-[var(--yellow)]'}`}>
       <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p className="m-0 min-w-0" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 'clamp(13px, 2.4vw, 16px)', lineHeight: 1.15, textTransform: 'uppercase', letterSpacing: '-0.3px' }}>
           <span className={`mr-2 ${contestOn ? 'text-[var(--yellow)]' : 'text-[var(--red)]'}`} style={{ fontFamily: "'Courier Prime', monospace", fontSize: '11px', letterSpacing: '2px' }}>

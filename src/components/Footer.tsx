@@ -133,7 +133,7 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
   const siteKeys = SITE_KEYS.filter((key) => key !== 'concurso' || PARKINEO_CONTEST_PROMO)
 
   return (
-    <footer className="relative z-[1] border-t-4 border-[var(--ink)] bg-[var(--paper)]">
+    <footer data-saves-gate-dim className="relative z-[1] border-t-4 border-[var(--ink)] bg-[var(--paper)]">
       {doors?.line || contestOn ? (
         <div className="border-b-4 border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
           <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-7">

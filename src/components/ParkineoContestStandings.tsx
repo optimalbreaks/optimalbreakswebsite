@@ -381,7 +381,7 @@ export default function ParkineoContestStandings({
           body: JSON.stringify({ action: 'vote', id, rating: next }),
         })
         const json: { code?: string; points?: ParkineoContestPublicPoints | null } = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(json.code === 'self_vote' || json.code === 'contestant_vote' ? json.code : String(res.status))
+        if (!res.ok) throw new Error(json.code === 'self_vote' || json.code === 'contestant_vote' || json.code === 'saves_required' ? json.code : String(res.status))
         savedRef.current[id] = next
         if (before === 0 && next > 0) setNotesDelta((n) => n + 1)
         if (before > 0 && next === 0) setNotesDelta((n) => n - 1)
@@ -397,7 +397,9 @@ export default function ParkineoContestStandings({
           ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
           : err instanceof Error && err.message === 'contestant_vote'
             ? (es ? 'Quien tiene un tema en el concurso no vota.' : 'Contestants do not vote.')
-            : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
+            : err instanceof Error && err.message === 'saves_required'
+              ? (es ? 'Para votar hacen falta 20 temas guardados en los últimos 30 días.' : 'You need 20 tracks saved in the last 30 days to vote.')
+              : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
       )
     } finally {
       savingRef.current[id] = false
@@ -436,8 +438,8 @@ export default function ParkineoContestStandings({
                   : `This phase is over and voting is closed. The table stays as it finished: ${passedCount === 1 ? '1 track went' : `${passedCount} tracks went`} through to the next one.`
                 : votingOpen
                   ? es
-                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
-                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Contestants do not vote. When the phase closes, the top ${cut} go through.`
+                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
+                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Voting needs 20 tracks saved in the last 30 days. Contestants do not vote. When the phase closes, the top ${cut} go through.`
                   : es
                     ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                     : 'Voting for this phase is closed. The table stays as it finished.'}
