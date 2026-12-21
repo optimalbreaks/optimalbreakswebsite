@@ -1,8 +1,8 @@
 /**
  * Dos pases, cada día, en GitHub Actions. No recorre todos los artistas de la web.
- * 12:05 (pg_cron, migración 090): enlaces del chat y listado de Breaks.
+ * 9:00 (pg_cron, migración 121): enlaces del chat y listado de Breaks.
  *   Lo que no es de los 140 queda pendiente; un crédito de esos 140 se publica.
- * 13:00 (pg_cron, migración 108, `artistsOnly`): fichas de los 140, cualquier género.
+ * 9:30 (pg_cron, migración 121, `artistsOnly`): fichas de los 140, cualquier género.
  *   Un tema que sale el mismo día, sin adelanto, entra ese día.
  * Un id de Beatport que ya está en el catálogo, en la cola o en el paso 2 no se vuelve a meter.
  * Tampoco la misma canción (título + versión + artistas) resubida con otro id.
@@ -124,7 +124,7 @@ export async function hasOkImportRunToday(): Promise<boolean> {
   return hasOkRunToday([null, 'breaks', 'full'])
 }
 
-/** Las fichas de los 140 de hoy ya se leyeron. El listado de las 12:05 no cuenta. */
+/** Las fichas de los 140 de hoy ya se leyeron. El listado de las 9:00 no cuenta. */
 export async function hasOkArtistsRunToday(): Promise<boolean> {
   return hasOkRunToday(['artists', 'full'])
 }
@@ -264,7 +264,7 @@ export function madridHour(): number {
   return Number(h)
 }
 
-/** Antes de las 12:05 el pase de hoy todavía no ha leído. A las 12:05 ya ha salido el segundo aviso. */
+/** Antes de las 9:00 el pase de hoy todavía no ha leído. A las 9:00 ya ha salido el aviso. */
 export function chatLinkPassWhen(d = new Date()): 'hoy' | 'mañana' {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Madrid',
@@ -273,8 +273,7 @@ export function chatLinkPassWhen(d = new Date()): 'hoy' | 'mañana' {
     hourCycle: 'h23',
   }).formatToParts(d)
   const hour = Number(parts.find((p) => p.type === 'hour')?.value)
-  const minute = Number(parts.find((p) => p.type === 'minute')?.value)
-  if (hour < 12 || (hour === 12 && minute < 5)) return 'hoy'
+  if (hour < 9) return 'hoy'
   return 'mañana'
 }
 
@@ -1007,12 +1006,12 @@ export async function runBeatportGenreImport(opts: {
   budgetMs?: number
   /**
    * Leer las fichas de los 140 primeros además del listado de Breaks.
-   * El cron de las 12:05 no lo pone: esas fichas van en el pase de las 13:00.
+   * El cron de las 9:00 no lo pone: esas fichas van en el pase de las 9:30.
    */
   artists?: boolean
   /**
    * Solo las fichas de los 140. Sin listado de Breaks y sin enlaces del chat.
-   * Es el pase de las 13:00 (10 nov 2026): un tema que sale el mismo día, sin adelanto, entra ese día.
+   * Es el pase de las 9:30 (antes 13:00): un tema que sale el mismo día, sin adelanto, entra ese día.
    */
   artistsOnly?: boolean
   /** Solo estas fichas de Beatport (id numérico). No lee el listado de Breaks. */
@@ -1036,7 +1035,7 @@ export async function runBeatportGenreImport(opts: {
   const outOfTime = () => opts.budgetMs != null && Date.now() - startedAt > opts.budgetMs
   const sb = createServiceSupabase()
   const empty = { seen: 0, queued: 0, auto_approved: 0, skipped_known: 0 }
-  // El listado de las 12:05 trae el día en Madrid y los adelantos (fecha futura).
+  // El listado de las 9:00 trae el día en Madrid y los adelantos (fecha futura).
   // artistSince no abre el pasado de ese listado: es de las fichas.
   const genreFrom = madridToday()
   const doGenre = !artistsOnly && madridToday() >= BEATPORT_IMPORT_FROM
@@ -1082,7 +1081,7 @@ export async function runBeatportGenreImport(opts: {
       ? `Pase de fichas de los ${FOLLOW_BOARD_LIMIT} primeros (sin listado de Breaks).`
       : readArtists
         ? `Pase con listado de Breaks y fichas de los ${FOLLOW_BOARD_LIMIT} primeros.`
-        : `Pase con el listado de Breaks. Las fichas de los ${FOLLOW_BOARD_LIMIT} primeros van a las 13:00.`)
+        : `Pase con el listado de Breaks. Las fichas de los ${FOLLOW_BOARD_LIMIT} primeros van a las 9:30.`)
     if (BEATPORT_PAGE_PAUSE_MS > 0) {
       say(`Pausa de ${BEATPORT_PAGE_PAUSE_MS / 1000} s entre páginas de Beatport.`)
     }
@@ -1225,7 +1224,7 @@ export async function runBeatportGenreImport(opts: {
         }
         await persistFresh('Breaks')
       }
-      if (!readArtists) say(`Fichas de los ${FOLLOW_BOARD_LIMIT} primeros: van en el pase de las 13:00.`)
+      if (!readArtists) say(`Fichas de los ${FOLLOW_BOARD_LIMIT} primeros: van en el pase de las 9:30.`)
       if (artistFrom && readArtists && !outOfTime() && partial !== STOPPED_BY_EDITOR) {
         const followedAll = await followedBeatportArtists(sb, rankKeys)
         const followed = onlyArtistIds.length

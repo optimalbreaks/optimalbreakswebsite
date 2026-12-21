@@ -1,23 +1,24 @@
-# Fichas de los 140 — 13:00 hora de Madrid, cada día.
+# Fichas de los 140 — 9:30 hora de Madrid, cada día.
 #
-# El pase de las 12:05 (beatport-daily.yml) es el listado de Breaks.
+# El pase de las 9:00 (beatport-daily.yml) es el listado de Breaks.
 # Este lee las páginas de artista de los 140 primeros, cualquier género,
 # y publica lo nuevo. Un tema que sale el mismo día, sin adelanto, entra hoy.
 # Chrome en GitHub, no en Vercel: ~15 min y la función de Vercel muere a los 300 s.
 #
-# El aviso lo da pg_cron (migración 108): workflow_dispatch, sin --force.
-# 13:00 Madrid = 11:00 UTC en verano, 12:00 UTC en invierno.
+# El aviso lo da pg_cron (migración 121): workflow_dispatch, sin --force.
+# 9:30 Madrid = 7:30 UTC en verano, 8:30 UTC en invierno.
 # El otro horario ve las fichas del día ya leídas y no escribe fila.
+# Hora adelantada el 21 dic 2026 (antes 13:00): tener el día listo a la hora del gimnasio.
 name: Fichas Beatport de los 140
 
 on:
   schedule:
-    - cron: '0 11 * * *'
-    - cron: '0 12 * * *'
+    - cron: '30 7 * * *'
+    - cron: '30 8 * * *'
   workflow_dispatch:
     inputs:
       force:
-        description: 'Lanzarlo aunque no sea la 1 en Madrid'
+        description: 'Lanzarlo aunque no sean las 9 en Madrid'
         type: boolean
         default: true
 

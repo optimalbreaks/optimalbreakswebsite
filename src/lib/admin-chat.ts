@@ -1622,7 +1622,7 @@ type QueueRow = {
 }
 
 /**
- * El pase de las 12:05 deja en `chart_import_queue` los lanzamientos del día que
+ * El pase de las 9:00 deja en `chart_import_queue` los lanzamientos del día que
  * aún no están en New Releases. El chat tiene que ver esa fila antes de abrir Beatport.
  */
 async function findQueuedRelease(fact: {
@@ -2853,7 +2853,7 @@ async function importNewReleasesAction(
     return { type: 'new_release', ok: false, summary: 'Sin URLs Beatport' }
   }
   const filed = await enqueueBeatportChatLinks(urls_text)
-  const when = filed.when === 'hoy' ? 'entra hoy a las 12:05' : 'entra mañana a las 12:05'
+  const when = filed.when === 'hoy' ? 'entra hoy a las 9:00' : 'entra mañana a las 9:00'
   const parts: string[] = []
   if (filed.queued.length) parts.push(`COLA ${filed.queued.join(' ')}`)
   if (filed.waiting.length) parts.push(`ESPERA ${filed.waiting.join(' ')}`)

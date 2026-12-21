@@ -706,7 +706,7 @@ export default function AdminImportsPage() {
     <div>
       <h1 className="admin-page-title">Imports</h1>
       <p className="text-sm text-[var(--ink)]/60 -mt-4 mb-6 max-w-2xl" style={mono}>
-        Cada día a las 12:05 el listado de Breaks trae solo los temas de hoy, y los adelantos. Si la página viene llena, sigue con la siguiente; en cuanto ya mezcla días anteriores, entran solo los de hoy y para. Lo que no está en el catálogo ni en la cola se queda aquí: incluir o descartar. Los 140 primeros van a las 13:00.
+        Cada día a las 9:00 el listado de Breaks trae solo los temas de hoy, y los adelantos. Si la página viene llena, sigue con la siguiente; en cuanto ya mezcla días anteriores, entran solo los de hoy y para. Lo que no está en el catálogo ni en la cola se queda aquí: incluir o descartar. Los 140 primeros van a las 9:30.
       </p>
 
       <div className="flex flex-wrap items-center gap-3 mb-6">

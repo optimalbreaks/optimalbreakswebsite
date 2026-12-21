@@ -118,7 +118,7 @@ export type ChartImportRunRow = {
   auto_approved: number
   skipped_known: number
   error: string | null
-  /** breaks = listado de las 12:05; artists = fichas de los 140 a las 13:00; full = las dos. Null = pase anterior a la columna. */
+  /** breaks = listado de las 9:00; artists = fichas de los 140 a las 9:30; full = las dos. Null = pase anterior a la columna. */
   scope?: string | null
 }
 

@@ -1,8 +1,8 @@
 /**
- * Dos pases, los dos cada día.
- *   12:05 Madrid — listado de Breaks (y los enlaces del chat). pg_cron, migración 090.
- *   13:00 Madrid — fichas de los 140 primeros, cualquier género. `--artists-only`.
- *     pg_cron, migración 108. Un tema que sale hoy, sin adelanto, entra hoy.
+ * Dos pases, los dos cada día (desde 21 dic 2026).
+ *   9:00 Madrid — listado de Breaks (y los enlaces del chat). pg_cron, migración 121.
+ *   9:30 Madrid — fichas de los 140 primeros, cualquier género. `--artists-only`.
+ *     pg_cron, migración 121. Un tema que sale hoy, sin adelanto, entra hoy.
  * El schedule de GitHub es el repuesto: si llega tarde y el pase de ese tipo no está, entra igual.
  *   npx tsx scripts/beatport-daily-import.ts
  *   npx tsx scripts/beatport-daily-import.ts --force
@@ -38,7 +38,7 @@ async function main() {
   const force = process.argv.includes('--force')
   const idsArgEarly = process.argv.some((a) => a.startsWith('--artist-ids='))
   const artistsOnly = process.argv.includes('--artists-only') || idsArgEarly
-  // `--artists` lee las dos vías ahora (listado y fichas). El cron de las 12:05 no lo pone.
+  // `--artists` lee las dos vías ahora (listado y fichas). El cron de las 9:00 no lo pone.
   const artists = process.argv.includes('--artists') ? true : undefined
   const sinceArg = process.argv.find((a) => a.startsWith('--artist-since='))
   const artistSince = sinceArg?.split('=')[1]
@@ -50,23 +50,27 @@ async function main() {
     .map((id) => id.replace(/\D/g, ''))
     .filter(Boolean)
   const hour = madridHour()
+  /** Hora de Madrid del listado de Breaks (pg_cron 9:00). */
+  const breaksHour = 9
+  /** Hora de Madrid de las fichas (pg_cron 9:30 → la puerta mira la hora entera). */
+  const artistsHour = 9
 
   if (artistsOnly) {
-    // 13:00 Madrid. El otro aviso UTC (verano/invierno) no repite las fichas.
-    // Si llega antes de la 1, sale sin fila. Si llega tarde y hoy no hay pase de fichas, entra.
-    if (!force && hour !== 13) {
+    // 9:30 Madrid. El otro aviso UTC (verano/invierno) no repite las fichas.
+    // Si llega antes de las 9, sale sin fila. Si llega tarde y hoy no hay pase de fichas, entra.
+    if (!force && hour !== artistsHour) {
       const done = await hasOkArtistsRunToday()
       if (done) {
-        console.log('Fuera de la 1 en Madrid y las fichas de hoy ya están leídas. No se repite.')
+        console.log('Fuera de las 9 en Madrid y las fichas de hoy ya están leídas. No se repite.')
         return
       }
-      if (hour < 13) {
-        console.log('Aún no es la 1 en Madrid. Las fichas de los 140 se leen a la 1.')
+      if (hour < artistsHour) {
+        console.log('Aún no son las 9 en Madrid. Las fichas de los 140 se leen a las 9:30.')
         return
       }
       console.log('El aviso de las fichas ha llegado tarde y hoy no hay pase de artistas. Se lanza ahora.')
     }
-    if (!force && hour === 13 && await hasOkArtistsRunToday()) {
+    if (!force && hour === artistsHour && await hasOkArtistsRunToday()) {
       console.log('Las fichas de hoy ya están leídas. No se repite.')
       return
     }
@@ -83,16 +87,16 @@ async function main() {
   }
 
   // GitHub retrasa el cron (el 9 oct el de las 11:05 UTC arrancó a las 19:25).
-  // Si ya no son las 12 y hoy no hay pase de Breaks, se lanza igual: si no, el día se pierde.
-  // La otra hora UTC (verano/invierno) no repite el pase cuando el de las 12 ya terminó.
-  // Un pase solo de fichas (13:00) no cuenta como el listado de las 12.
-  if (!force && hour !== 12) {
+  // Si ya no son las 9 y hoy no hay pase de Breaks, se lanza igual: si no, el día se pierde.
+  // La otra hora UTC (verano/invierno) no repite el pase cuando el de las 9 ya terminó.
+  // Un pase solo de fichas (9:30) no cuenta como el listado de las 9.
+  if (!force && hour !== breaksHour) {
     const done = await hasOkImportRunToday()
     if (done) {
-      console.log('Fuera de las 12 en Madrid y el pase de hoy ya está hecho. No se repite.')
+      console.log('Fuera de las 9 en Madrid y el pase de hoy ya está hecho. No se repite.')
       return
     }
-    console.log('El horario de GitHub ha llegado fuera de las 12 en Madrid y hoy no hay pase. Se lanza ahora.')
+    console.log('El horario de GitHub ha llegado fuera de las 9 en Madrid y hoy no hay pase. Se lanza ahora.')
   }
   const result = await runBeatportGenreImport({
     trigger: force ? 'manual' : 'cron',
