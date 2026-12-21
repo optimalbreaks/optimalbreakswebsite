@@ -16,7 +16,7 @@ import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
   PARKINEO_JURY_SEATS,
-  formatParkineoPoints, formatParkineoAverage, PARKINEO_SCORE_COLUMNS,
+  formatParkineoPoints, formatParkineoAverage, PARKINEO_SCORE_COLUMNS, PARKINEO_HIDDEN_JURY_SCORE,
   parkineoContestJuryLine,
   parkineoContestPhaseLabel,
   parkineoContestPhaseMeta,
@@ -250,8 +250,8 @@ const EMPTY_IDS: Set<string> = new Set()
 
 /**
  * Puntos que se pintan. `fresh` son los que devolvió el servidor al guardar la última
- * nota. Un juez ve su propia nota en su columna (el resto, «?»); el total llega del
- * servidor, que es quien conoce las notas ocultas.
+ * nota. Un juez ve su columna como el público («?» o raya, al momento): su nota ya
+ * está en las estrellas. El total llega del servidor, que conoce las notas ocultas.
  */
 function livePoints(
   track: ParkineoContestTrack,
@@ -261,7 +261,7 @@ function livePoints(
 ): ParkineoContestPublicPoints {
   const base = fresh || track
   const next: ParkineoContestPublicPoints = { ...base, votes: base.votes }
-  if (seat) next[`points_${seat}`] = Math.max(0, current)
+  if (seat) next[`points_${seat}`] = current > 0 ? PARKINEO_HIDDEN_JURY_SCORE : 0
   return next
 }
 
