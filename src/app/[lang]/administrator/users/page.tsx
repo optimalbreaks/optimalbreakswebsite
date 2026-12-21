@@ -267,16 +267,17 @@ export default function AdminUsersPage() {
       sortDefault: 'desc' as const,
       render: (_: unknown, row: AdminUserRow) => (
         <span
-          title="Votos («+») en los últimos 30 días"
-          style={{
-            fontWeight: 700,
-            color:
-              row.recent_saves_count >= MIN_SAVES_TO_UNLOCK
-                ? 'var(--acid)'
-                : row.recent_saves_count > 0
-                  ? 'var(--red)'
-                  : undefined,
-          }}
+          title={
+            (row.recent_saves_count ?? 0) >= MIN_SAVES_TO_UNLOCK
+              ? 'Abierta: 20 o más votos en los últimos 30 días'
+              : 'Bloqueada: menos de 20 votos en los últimos 30 días'
+          }
+          className="inline-block min-w-[44px] px-2 py-1 text-center border-2"
+          style={
+            (row.recent_saves_count ?? 0) >= MIN_SAVES_TO_UNLOCK
+              ? { fontWeight: 700, background: 'rgba(141,182,0,0.25)', borderColor: 'var(--acid)', color: '#3d5200' }
+              : { fontWeight: 700, background: 'rgba(214,40,40,0.15)', borderColor: 'var(--red)', color: 'var(--red)' }
+          }
         >
           {row.recent_saves_count ?? 0}
         </span>
@@ -314,7 +315,7 @@ export default function AdminUsersPage() {
         (primo, pareja). Sus «+» no suman a <em>ese</em> nombre en el Top de artistas ni suben
         esa canción en el Top 100; los créditos de otros en el mismo tema sí. Mis Tracks no cambia.{' '}
         <strong>Ult. 30</strong> = «+» de los últimos 30 días, contados como en el bloqueo:
-        verde con 20 o más, rojo por debajo.{' '}
+        verde con 20 o más (abierta), rojo por debajo (bloqueada).{' '}
         <strong>Última actividad</strong> = la fecha más reciente entre inicio de sesión, edición de
         perfil y acciones en el sitio (favoritos, tracks guardados, mixes, valoraciones, etc.).
       </p>
