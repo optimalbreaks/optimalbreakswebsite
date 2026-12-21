@@ -1211,6 +1211,7 @@ Files under `supabase/migrations/` (apply in lexical order). **Many migrations e
 | `115_parkineo_contest_jury.sql` | **Parkineo contest jury:** `parkineo_contest_jury` seats for Optimal Breaks, Godino, Samay Records and Frequency Fusion. |
 | `116_parkineo_star_ratings.sql` | **Parkineo contest stars:** `parkineo_track_votes.rating` from 0.5 to 5 in half-star steps. Public column is the average; jury ratings add in full. |
 | `117_parkineo_jury_dkr_janb.sql` | **Parkineo contest jury:** two more seats, Jan-B (bound to the account that claimed `/artists/jan-b`) and Dirty Kitchen Rave (unbound). Phase 4 now leaves 3. |
+| `122_parkineo_contestants_no_vote.sql` | **Parkineo contest:** an account with a published contest track does not vote, and its saved ratings do not count. Jury seats still vote. Ratings are kept, not deleted. |
 
 ---
 

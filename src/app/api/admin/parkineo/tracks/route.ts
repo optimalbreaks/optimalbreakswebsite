@@ -15,6 +15,7 @@ import {
 } from '@/lib/parkineo-tracks'
 import {
   loadParkineoContestStateLive,
+  loadParkineoContestantIds,
   loadParkineoJuryMap,
   scoreParkineoContestVotes,
 } from '@/lib/parkineo-contest-board'
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     return q
   })
   const ownerByTrack = Object.fromEntries(rows.map((row) => [row.id, row.user_id]))
-  const scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap())
+  const scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap(), undefined, await loadParkineoContestantIds())
 
   const ids = Array.from(new Set(rows.map((r) => r.user_id)))
   const names: Record<string, { display_name: string | null; username: string | null; email: string | null }> = {}
@@ -321,6 +322,7 @@ async function updateContest(body: { action?: string; submissions_open?: boolean
     ownerByTrack,
     await loadParkineoJuryMap(),
     new Set((published || []).map((row) => row.id)),
+    await loadParkineoContestantIds(),
   )
 
   const cut = parkineoContestPhaseMeta(state.phase).cut

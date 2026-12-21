@@ -112,12 +112,15 @@ export async function GET() {
     const rating = parseParkineoRating(row.rating)
     if (rating) ratings[row.track_id] = rating
   }
+  // Quien tiene un tema publicado en el concurso no vota, salvo que sea jurado.
+  const contestant = !jury[auth.userId] && (data || []).some((row) => row.status === 'published' && row.contest_phase != null)
   return NextResponse.json({
     data: data || [],
     votes: Object.keys(ratings),
     ratings,
     contest: { ...state, advanced },
     voteSeat: jury[auth.userId] || null,
+    contestant,
   })
 }
 
@@ -264,6 +267,19 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
 
   if (track.user_id === userId) {
     return NextResponse.json({ error: 'No puedes votar tu propio tema', code: 'self_vote' }, { status: 403 })
+  }
+  const jury = await loadParkineoJuryMap()
+  if (!jury[userId]) {
+    const { data: entered } = await svc
+      .from('parkineo_tracks')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'published')
+      .gte('contest_phase', 1)
+      .limit(1)
+    if (entered && entered.length > 0) {
+      return NextResponse.json({ error: 'Quien concursa no vota', code: 'contestant_vote' }, { status: 403 })
+    }
   }
 
   const { data: existing } = await svc

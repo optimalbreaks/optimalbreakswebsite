@@ -95,11 +95,32 @@ export async function loadParkineoJuryMap(): Promise<ParkineoJuryMap> {
   }
 }
 
+/**
+ * Cuentas con un tema publicado en el concurso (fase 1 a 5, viva o cerrada).
+ * No votan y sus notas no cuentan (Narciso, 21 dic 2026). El jurado sí vota.
+ */
+export async function loadParkineoContestantIds(): Promise<Set<string>> {
+  const svc = createServiceSupabase()
+  const rows = await fetchAllPagesByCursor<{ id: string; user_id: string }>((after, limit) => {
+    let q = svc
+      .from('parkineo_tracks')
+      .select('id, user_id')
+      .eq('status', 'published')
+      .gte('contest_phase', 1)
+      .order('id', { ascending: true })
+      .limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
+  return new Set(rows.map((row) => row.user_id))
+}
+
 export function scoreParkineoContestVotes(
   votes: { track_id: string; user_id: string; rating?: number | string | null }[],
   ownerByTrack: Record<string, string>,
   jury: ParkineoJuryMap,
   trackIds?: Set<string>,
+  contestants?: Set<string>,
 ): Record<string, ParkineoContestPoints> {
   const scores: Record<string, ParkineoContestPoints> = {}
   const publicSum: Record<string, number> = {}
@@ -110,6 +131,8 @@ export function scoreParkineoContestVotes(
   for (const vote of votes) {
     if (trackIds && !trackIds.has(vote.track_id)) continue
     if (ownerByTrack[vote.track_id] === vote.user_id) continue
+    // Un concursante no puntúa a los demás. Su nota guardada no entra en la media.
+    if (contestants?.has(vote.user_id) && !jury[vote.user_id]) continue
     const rating = parseParkineoRating(vote.rating ?? 5)
     if (!rating) continue
     const row = bump(vote.track_id)
@@ -187,7 +210,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     })
     ownerByTrack = Object.fromEntries(owners.map((row) => [row.id, row.user_id]))
     const ids = new Set(all.map((track) => track.id))
-    scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap(), ids)
+    scores = scoreParkineoContestVotes(votes, ownerByTrack, await loadParkineoJuryMap(), ids, await loadParkineoContestantIds())
     if (state.phase > 1) {
       const { data: advances } = await svc.from('parkineo_contest_advances').select('user_id, phase')
       for (const row of advances || []) {
@@ -248,12 +271,12 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
     if (after) q = q.gt('id', after)
     return q
   })
-  const scores = scoreParkineoContestVotes(votes, { [trackId]: ownerId }, await loadParkineoJuryMap())
+  const scores = scoreParkineoContestVotes(votes, { [trackId]: ownerId }, await loadParkineoJuryMap(), undefined, await loadParkineoContestantIds())
   return publicParkineoContestPoints(scores[trackId] || emptyParkineoContestPoints())
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v7'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v8'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()

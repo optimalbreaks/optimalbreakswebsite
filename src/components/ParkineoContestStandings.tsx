@@ -298,19 +298,22 @@ export default function ParkineoContestStandings({
   const savingRef = useRef<Record<string, boolean>>({})
   const [ownIds, setOwnIds] = useState<Set<string>>(EMPTY_IDS)
   const [voteSeat, setVoteSeat] = useState<ParkineoJurySeat | null>(null)
+  // Concursante con tema en la lista: no vota (el jurado sí, aunque compita).
+  const [contestantRaw, setContestant] = useState(false)
   // Notas propias guardadas desde que cargó la página: la casilla «Votos» las suma sin esperar a la caché.
   const [notesDelta, setNotesDelta] = useState(0)
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
   const marked = mine ? markedRaw : EMPTY_RATINGS
   const seat = mine ? voteSeat : null
+  const contestant = mine && contestantRaw
 
   useEffect(() => {
     if (!userId || closed) return
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null }) => {
+      .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null; contestant?: boolean }) => {
         if (cancelled) return
         const ratings = json.ratings || {}
         savedRef.current = { ...ratings }
@@ -319,6 +322,7 @@ export default function ParkineoContestStandings({
         setMarked({ ...ratings })
         setOwnIds(new Set((json.data || []).map((row) => row.id)))
         setVoteSeat(json.voteSeat || null)
+        setContestant(Boolean(json.contestant))
       })
       .catch(() => {
         if (cancelled) return
@@ -328,6 +332,7 @@ export default function ParkineoContestStandings({
         setMarked(EMPTY_RATINGS)
         setOwnIds(EMPTY_IDS)
         setVoteSeat(null)
+        setContestant(false)
       })
     return () => {
       cancelled = true
@@ -359,7 +364,7 @@ export default function ParkineoContestStandings({
   // Un clic nunca se pierde: si llega mientras se guarda el anterior, queda como la
   // nota deseada y se manda al terminar. Gana siempre el último clic.
   const rateTrack = async (id: string, rating: number) => {
-    if (!user || !mine || ownIds.has(id) || !votingOpen) return
+    if (!user || !mine || contestant || ownIds.has(id) || !votingOpen) return
     setVoteError(null)
     wantedRef.current[id] = rating
     showRating(id, rating)
@@ -376,7 +381,7 @@ export default function ParkineoContestStandings({
           body: JSON.stringify({ action: 'vote', id, rating: next }),
         })
         const json: { code?: string; points?: ParkineoContestPublicPoints | null } = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(json.code === 'self_vote' ? 'self_vote' : String(res.status))
+        if (!res.ok) throw new Error(json.code === 'self_vote' || json.code === 'contestant_vote' ? json.code : String(res.status))
         savedRef.current[id] = next
         if (before === 0 && next > 0) setNotesDelta((n) => n + 1)
         if (before > 0 && next === 0) setNotesDelta((n) => n - 1)
@@ -390,7 +395,9 @@ export default function ParkineoContestStandings({
       setVoteError(
         err instanceof Error && err.message === 'self_vote'
           ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
-          : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
+          : err instanceof Error && err.message === 'contestant_vote'
+            ? (es ? 'Quien tiene un tema en el concurso no vota.' : 'Contestants do not vote.')
+            : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
       )
     } finally {
       savingRef.current[id] = false
@@ -429,8 +436,8 @@ export default function ParkineoContestStandings({
                   : `This phase is over and voting is closed. The table stays as it finished: ${passedCount === 1 ? '1 track went' : `${passedCount} tracks went`} through to the next one.`
                 : votingOpen
                   ? es
-                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Nadie vota su propio tema. Al cerrar la fase pasan los ${cut} primeros.`
-                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Nobody votes for their own track. When the phase closes, the top ${cut} go through.`
+                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} suman su nota entera. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
+                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} add their full rating. Contestants do not vote. When the phase closes, the top ${cut} go through.`
                   : es
                     ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                     : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -556,6 +563,14 @@ export default function ParkineoContestStandings({
                               style={{ ...MONO, fontWeight: 700, fontSize: '11px' }}
                             >
                               {es ? 'Tu tema' : 'Your track'}
+                            </span>
+                          ) : user && contestant ? (
+                            <span
+                              className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-2 py-1 whitespace-nowrap"
+                              style={{ ...MONO, fontWeight: 700, fontSize: '11px' }}
+                              title={es ? 'Quien tiene un tema en el concurso no vota' : 'Contestants do not vote'}
+                            >
+                              {es ? 'No votas' : 'No vote'}
                             </span>
                           ) : user ? (
                             <StarRating
