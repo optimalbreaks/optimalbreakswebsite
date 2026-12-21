@@ -66,13 +66,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
     ? [
         { n: '01', t: 'Mandas el tema', d: 'Subes el MP3, el WAV o el M4A desde Parkineo con tu cuenta.' },
         { n: '02', t: 'Lo escuchamos', d: 'Antes de publicarlo. Si no entra, puedes mandar otro en la misma fase.' },
-        { n: '03', t: 'Vota el público', d: 'De media a cinco estrellas. El jurado suma su nota entera.' },
+        { n: '03', t: 'Vota el público', d: 'De media a cinco estrellas. Cada juez pesa lo mismo que el público.' },
         { n: '04', t: 'Corte', d: 'Al cerrar la fase pasan los primeros. Cada uno manda un tema nuevo: uno por fase.' },
       ]
     : [
         { n: '01', t: 'You send the track', d: 'Upload the MP3, WAV or M4A from Parkineo with your account.' },
         { n: '02', t: 'We listen', d: 'Before it goes public. If it does not go in, you can send another in the same phase.' },
-        { n: '03', t: 'The public votes', d: 'Half a star up to five. The jury adds its full rating.' },
+        { n: '03', t: 'The public votes', d: 'Half a star up to five. Each judge weighs the same as the public.' },
         { n: '04', t: 'The cut', d: 'When the phase closes, the top tracks go through. Each sends a new track: one per phase.' },
       ]
 
@@ -102,7 +102,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'Votación y corte',
           rules: [
             'Vota el público con su cuenta: de media estrella a cinco, de mitad en mitad. Una nota por tema y cuenta. Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota.',
-            `La columna de usuarios es la media de las notas del público. ${parkineoContestJuryLine(true)} suman su nota entera. El total es esa media más las ${PARKINEO_JURY_SEATS.length} notas del jurado.`,
+            `La columna de usuarios es la media de las notas del público. ${parkineoContestJuryLine(true)} ponen su nota, que pesa lo mismo que la del público. El total es la media sobre 5 de esas ${PARKINEO_JURY_SEATS.length + 1} columnas: quien aún no ha puntuado un tema cuenta 0.`,
             'Entran y pasan 20. De 20 quedan 10, de 10 quedan 5, de 5 quedan 3. Luego hay una final con tres ganadores, todos por igual.',
           ],
         },
@@ -148,7 +148,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           title: 'Voting and the cut',
           rules: [
             'The public votes with their account: from half a star to five, in half-star steps. One rating per track and account. Voting needs 20 tracks saved in the last 30 days. Contestants do not vote.',
-            `The users column is the average of the public ratings. ${parkineoContestJuryLine(false)} add their full rating. The total is that average plus the ${PARKINEO_JURY_SEATS.length} jury ratings.`,
+            `The users column is the average of the public ratings. ${parkineoContestJuryLine(false)} give their rating, which weighs the same as the public. The total is the average out of 5 of those ${PARKINEO_JURY_SEATS.length + 1} columns: anyone who has not rated a track yet counts as 0.`,
             'Anyone can enter and 20 go through. From 20 remain 10, from 10 remain 5, from 5 remain 3. Then there is a final with three winners, all equal.',
           ],
         },

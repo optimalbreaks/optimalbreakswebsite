@@ -190,6 +190,18 @@ export function parkineoContestTotal(points: Omit<ParkineoContestPoints, 'votes'
   return roundParkineoPoints(points.points_users + jury)
 }
 
+/** Columnas que puntúan: el público y cada asiento del jurado. */
+export const PARKINEO_SCORE_COLUMNS = PARKINEO_JURY_SEATS.length + 1
+
+/**
+ * Lo que se enseña en TOTAL: la media sobre 5 de todas las columnas (un «–» cuenta 0).
+ * El orden y los empates siguen saliendo de la suma exacta (`votes`); dos
+ * decimales para que dos puestos distintos no se lean empatados.
+ */
+export function formatParkineoAverage(total: number): string {
+  return String(Math.round((total / PARKINEO_SCORE_COLUMNS) * 100) / 100)
+}
+
 export function parkineoJurySeatLabel(seat: ParkineoJurySeat, es: boolean, short = false): string {
   const row = PARKINEO_JURY_SEATS.find((item) => item.seat === seat) || PARKINEO_JURY_SEATS[0]
   if (short) return es ? row.shortEs : row.shortEn

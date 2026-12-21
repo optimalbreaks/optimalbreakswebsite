@@ -12,7 +12,7 @@ import {
   PARKINEO_CONTEST_LAST_PHASE,
   parkineoContestPhaseMeta,
   parkineoJurySeatLabel,
-  formatParkineoPoints,
+  formatParkineoPoints, formatParkineoAverage,
   PARKINEO_JURY_SEATS,
   type ParkineoContestState,
   type ParkineoJurySeat,
@@ -430,7 +430,7 @@ export default function ContestAdminPage() {
                           </span>
                         ))}
                         <span className="text-center text-[15px] xl:text-[17px]" style={{ ...DISPLAY, fontWeight: 900 }}>
-                          {formatParkineoPoints(track.votes || 0)}
+                          {formatParkineoAverage(track.votes || 0)}
                         </span>
                         <button
                           type="button"
@@ -644,7 +644,7 @@ export default function ContestAdminPage() {
                   <p className={LABEL} style={MONO}>Pasan a la fase {livePhase + 1} · {passing.length}</p>
                   <ol className="mt-1 mb-0 list-decimal pl-6 text-[13px] leading-relaxed" style={MONO}>
                     {passing.map((row) => (
-                      <li key={row.id}>{row.artist_name} — {row.title} ({formatParkineoPoints(row.votes || 0)})</li>
+                      <li key={row.id}>{row.artist_name} — {row.title} ({formatParkineoAverage(row.votes || 0)})</li>
                     ))}
                   </ol>
                 </div>
@@ -655,7 +655,7 @@ export default function ContestAdminPage() {
                   ) : (
                     <ol className="mt-1 mb-0 list-decimal pl-6 text-[13px] leading-relaxed" start={passing.length + 1} style={MONO}>
                       {staying.map((row) => (
-                        <li key={row.id}>{row.artist_name} — {row.title} ({formatParkineoPoints(row.votes || 0)})</li>
+                        <li key={row.id}>{row.artist_name} — {row.title} ({formatParkineoAverage(row.votes || 0)})</li>
                       ))}
                     </ol>
                   )}
