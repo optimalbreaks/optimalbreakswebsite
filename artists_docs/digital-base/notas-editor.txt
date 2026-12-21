@@ -3,9 +3,14 @@ Digital Base — ficha rehecha el 21 dic 2026
 Slug: digital-base · Beatport: https://www.beatport.com/artist/digital-base/50949 (id 50949)
 Categoría: andalusian · País: ES · Era: 1990s-present
 
+BIOGRAFÍA PUBLICADA (21 dic 2026, noche, pedido de Narciso)
+La biografía de la ficha es exclusivamente el texto que mandó el artista: literal en inglés y
+traducido al español, en tres párrafos. No se reescribe, no se corrige y no se le añade nada.
+Lo de abajo (fechas que no cuadran, «pionero», Liquid Breaks, Top 100) queda solo como archivo
+interno. No vuelve a la ficha salvo que Narciso lo pida.
+
 FUENTES, POR ORDEN
-1. Texto que mandó el artista (21 dic 2026, en inglés). Manda en lo biográfico. No se copia:
-   lo tiene en Beatport, SoundCloud y otras webs.
+1. Texto que mandó el artista (21 dic 2026, en inglés). Es la biografía publicada.
 2. Su perfil antiguo de MySpace (archivado en profilesarchive.com/91898258): nacimiento, inicios,
    Poto Bass, primeras referencias.
 3. Discogs y el listado del catálogo de iBreaks (breaksinfo.neocities.org) para referencias y años.
@@ -14,11 +19,8 @@ FUENTES, POR ORDEN
    (24 oct 2021). Foros y agenda de la época para iBreaks Festival y Breakspoll Spain.
 
 CÓMO SE ESCRIBE
-- Formato de la casa: trece párrafos de 300 a 500 caracteres, unos 5.000 por idioma, por temas.
-- Redacción propia. Sin «pionero», «legendario», «referente» ni «uno de los productores más
-  antiguos en activo»: son frases de su nota.
-- Lo que solo dice él va con «según el artista» o «él lo llama».
-- No se nombra Optimal Breaks ni 40 Breaks Vitales (la ficha anterior acababa con esa línea).
+- Desde el 21 dic 2026 por la noche: solo el texto del artista, literal y traducido.
+- La versión anterior (trece párrafos, redacción propia, sin «pionero») la sustituyó Narciso.
 
 HECHOS COMPROBADOS
 - Andy Vibes. Nacido en Sevilla en 1978 (MySpace). Criado en Camas, vive en Dos Hermanas (su texto).
