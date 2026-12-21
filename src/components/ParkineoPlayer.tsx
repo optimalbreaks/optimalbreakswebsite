@@ -96,7 +96,9 @@ function SoundCloudPoster({
       ) : (
         <button
           type="button"
-          onClick={() => setMountIframe(true)}
+          onClick={() => {
+            if (!guestPlaybackDenied()) setMountIframe(true)
+          }}
           aria-label={session.title}
           className="group/pk absolute inset-0 h-full w-full cursor-pointer border-0 p-0 bg-[var(--ink)]"
         >

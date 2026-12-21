@@ -6,7 +6,7 @@
 // lleva a /votatus20. Esa página es la única donde puede hacer algo: elegir
 // canciones hasta llegar a la cifra. /topalltimes no cambia.
 // Sin exentos: jurado, concursantes, colaboradores y admin pasan por lo mismo.
-// El visitante sin sesión no se bloquea.
+// El visitante sin sesión no se sombrea, pero no reproduce nada (guestPlaybackDenied, abajo).
 // Módulo neutro (lo importan el cliente y /api/parkineo/tracks).
 // ============================================
 
