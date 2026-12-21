@@ -99,6 +99,9 @@ This split helps the site feel both like an archive and like a living magazine w
 
 ## User engagement (My Breaks)
 
+### Pig comic (`/comic`)
+
+Video episodes in Spanish and English. Each entry lives in `COMIC_EPISODES` (`src/content/comic.ts`): file base per language, title, duration, track and synopsis. Videos and posters are **not** in the repo: public Supabase bucket `comic`, `videos/<base>[_vertical].mp4` and `posters/<base>[_vertical].jpg` (eight files per episode). New episode = upload the eight files + one entry at the end of the list. Rendered by `ComicPlayer`. Latest: **Winter Festival** (21 Dec 2026, 113 s, Kritycal System — *It Up Wonderful*). Comic and section-guide videos are not behind the guest play gate.
 ### Guests cannot play (21 Dec 2026)
 
 Without a session you can browse but not play or save. Every play entry calls `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) inside the click; guests get `GuestPlayNotice` (sign up / sign in, back to the same page). Shared links still show "tap to listen"; the tap opens the notice. Rule: `reproductor-exclusion-audio`.

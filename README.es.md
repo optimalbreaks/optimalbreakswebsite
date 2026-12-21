@@ -983,6 +983,9 @@ Casos (Kritycal System, Kaos Beat, BrainBass, Lady Waks y Orebeat; el lote del 1
 
 ## Secciones del sitio
 
+### Cómic del lechón (`/comic`)
+
+Episodios en vídeo, en español e inglés. La ficha de cada uno vive en `COMIC_EPISODES` (`src/content/comic.ts`): base del archivo por idioma, título, duración, tema que suena y sinopsis. Los vídeos y portadas **no** van en el repo: bucket público `comic` de Supabase, `videos/<base>[_vertical].mp4` y `posters/<base>[_vertical].jpg` (ocho archivos por episodio: ES/EN × horizontal/vertical × vídeo/portada). Episodio nuevo = subir los ocho al bucket + una entrada al final de la lista. Lo pinta `ComicPlayer`. Episodios a 21 dic 2026: Super Lechón, El lechón de festival, El botellón, Especial Halloween, Cómo el Lechón conoció a Mar IA, La llegada del Futuro del Breakbeat, El primo y **Winter Festival** (21 dic 2026, 113 s, *It Up Wonderful* de Kritycal System). Los vídeos del cómic y de la guía de secciones no pasan por el bloqueo de invitados: no son canciones.
 ### Sin sesión no suena nada (21 dic 2026)
 
 Sin cuenta se navega, pero no se reproduce ni se guarda. Cada ▶ llama a `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) dentro del clic; sin sesión sale `GuestPlayNotice` («Lo sentimos, pero al no estar logueado…», entrar y volver a la misma página). El enlace compartido sigue con «Toca para escuchar»; el toque abre el aviso. Regla: `reproductor-exclusion-audio`.

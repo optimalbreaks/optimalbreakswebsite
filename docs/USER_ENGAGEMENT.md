@@ -275,6 +275,9 @@ List API: `src/app/api/admin/users/route.ts`. Client: `src/app/[lang]/administra
 
 ---
 
+## Guests cannot play (21 Dec 2026)
+
+Without a session the site is browsable but nothing plays and nothing saves. Every play entry calls `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) inside the click, before priming the `<audio>` or mounting an iframe; guests get `GuestPlayNotice` (`SavesGate.tsx`) with sign up / sign in and `?next=` back to the same page. The "+" guest modal also returns to the page. Shared links keep the "tap to listen" modal; the tap opens the notice. Not gated: the Spotify embed on `/channels` (Spotify's player) and the comic / section-guide videos.
 ## Saves gate: 20 saved tracks in the last 30 days (21 Dec 2026)
 
 Rolling window. A signed-in account uses the site only while it has **≥ 20 rows in `saved_chart_tracks` with `created_at` in the last 30 days**. Below that, every page is shaded with a central banner pointing to **`/[lang]/votatus20`** (header still works). That page is the Top 100 in seeded random order per account and 100-block, no ranks or counts, without tracks the account already saved; "load 100 more" adds the next block, also shuffled. `/topalltimes` is unchanged. The contest vote API applies the same rule (`403 saves_required`); existing ratings keep counting. No exemptions. Launch numbers: 219 accounts, 50 with ≥ 20 saves ever, 12 with ≥ 20 in 30 days. Startup check: the 20th most recent save; if inside the window, the device stores the time it expires (`ob_saves_gate_open:<uid>`), otherwise a HEAD count of the window. Fails open. Known gap: un-saving and re-saving refreshes `created_at`. Code: `src/lib/saves-gate.ts`, `src/components/SavesGate.tsx`, `useSavesGate` in `src/hooks/useUserData.ts`, `CommunityMonthlyTop` (`pickMode`).
