@@ -192,22 +192,21 @@ export function parseParkineoRating(value: unknown): number | null {
   return stepped
 }
 
-/** Total: la media del público más la nota entera de cada asiento del jurado. */
+/**
+ * Total (Narciso, 21 dic 2026): media sobre 5 de las columnas que ya tienen nota
+ * (la media del público, si hay votos, y cada juez que ha puntuado). Un «–» no
+ * existe, no cuenta 0. Ordena la tabla y decide el corte. Dos decimales para que
+ * dos puestos distintos no se lean empatados.
+ */
 export function parkineoContestTotal(points: Omit<ParkineoContestPoints, 'votes' | 'votes_users'>): number {
-  const jury = PARKINEO_JURY_SEATS.reduce((sum, item) => sum + (points[`points_${item.seat}`] || 0), 0)
-  return roundParkineoPoints(points.points_users + jury)
+  const scores = [points.points_users, ...PARKINEO_JURY_SEATS.map((item) => points[`points_${item.seat}`] || 0)]
+    .filter((value) => value > 0)
+  if (!scores.length) return 0
+  return Math.round((scores.reduce((sum, value) => sum + value, 0) / scores.length) * 100) / 100
 }
 
-/** Columnas que puntúan: el público y cada asiento del jurado. */
-export const PARKINEO_SCORE_COLUMNS = PARKINEO_JURY_SEATS.length + 1
-
-/**
- * Lo que se enseña en TOTAL: la media sobre 5 de todas las columnas (un «–» cuenta 0).
- * El orden y los empates siguen saliendo de la suma exacta (`votes`); dos
- * decimales para que dos puestos distintos no se lean empatados.
- */
 export function formatParkineoAverage(total: number): string {
-  return String(Math.round((total / PARKINEO_SCORE_COLUMNS) * 100) / 100)
+  return String(Math.round(total * 100) / 100)
 }
 
 export function parkineoJurySeatLabel(seat: ParkineoJurySeat, es: boolean, short = false): string {

@@ -16,7 +16,7 @@ import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
   PARKINEO_JURY_SEATS,
-  formatParkineoPoints, formatParkineoAverage, PARKINEO_SCORE_COLUMNS, PARKINEO_HIDDEN_JURY_SCORE,
+  formatParkineoPoints, formatParkineoAverage, PARKINEO_HIDDEN_JURY_SCORE,
   parkineoContestJuryLine,
   parkineoContestPhaseLabel,
   parkineoContestPhaseMeta,
@@ -440,8 +440,8 @@ export default function ParkineoContestStandings({
                   : `This phase is over and voting is closed. The table stays as it finished: ${passedCount === 1 ? '1 track went' : `${passedCount} tracks went`} through to the next one.`
                 : votingOpen
                   ? es
-                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} ponen su nota, que pesa lo mismo. El total es la media de las ${PARKINEO_SCORE_COLUMNS} columnas, sobre 5 (quien aún no ha puntuado cuenta 0). Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
-                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} give their rating, which weighs the same. The total is the average of the ${PARKINEO_SCORE_COLUMNS} columns, out of 5 (anyone who has not rated yet counts as 0). Voting needs 20 tracks saved in the last 30 days. Contestants do not vote. When the phase closes, the top ${cut} go through.`
+                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} ponen su nota, que pesa lo mismo. El total es la media, sobre 5, de las columnas que ya tienen nota: quien aún no ha puntuado no cuenta. Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
+                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} give their rating, which weighs the same. The total is the average, out of 5, of the columns that already have a rating: anyone who has not rated yet does not count. Voting needs 20 tracks saved in the last 30 days. Contestants do not vote. When the phase closes, the top ${cut} go through.`
                   : es
                     ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                     : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -656,11 +656,11 @@ export default function ParkineoContestStandings({
                 : ''}
               {closed
                 ? es
-                  ? 'El total es la media sobre 5 del público y el jurado. Esta fase ya no cambia.'
-                  : 'The total is the average out of 5 of the public and the jury. This phase no longer changes.'
+                  ? 'El total es la media sobre 5 de quien ya ha puntuado. Esta fase ya no cambia.'
+                  : 'The total is the average out of 5 of whoever has rated. This phase no longer changes.'
                 : es
-                  ? `El total es la media sobre 5 del público y el jurado, y se actualiza cada pocos minutos.`
-                  : `The total is the average out of 5 of the public and the jury, and refreshes every few minutes.`}
+                  ? `El total es la media sobre 5 de quien ya ha puntuado, y se actualiza cada pocos minutos.`
+                  : `The total is the average out of 5 of whoever has rated, and refreshes every few minutes.`}
             </p>
           </div>
         ) : null}
