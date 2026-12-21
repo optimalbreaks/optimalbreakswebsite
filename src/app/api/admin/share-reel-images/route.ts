@@ -14,11 +14,28 @@ import { requireAdmin } from '@/lib/admin-auth'
 import { SITE_URL } from '@/lib/seo'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 const MAX_URLS = 16
 const MAX_BYTES = 8 * 1024 * 1024
 const SIZE = 500
+
+/** Beatport guarda 250×250; el reel pinta la funda a ~700 px. */
+function reelArtworkUrl(url: string): string {
+  if (/geo-media\.beatport\.com/i.test(url)) {
+    return url.replace(/image_size\/\d+x\d+\//i, 'image_size/1400x1400/')
+  }
+  return url
+}
+
+function looksLikeImage(buf: Buffer): boolean {
+  if (buf.length < 12) return false
+  if (buf[0] === 0xff && buf[1] === 0xd8) return true
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return true
+  if (buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return true
+  if (buf.toString('ascii', 4, 8) === 'ftyp') return true
+  return false
+}
 
 /** Solo https y nombres de host públicos (nada de IPs ni localhost). */
 function safeUrl(raw: unknown): string | null {
@@ -40,21 +57,28 @@ function safeUrl(raw: unknown): string | null {
 
 async function toDataUrl(url: string, mode: 'cover' | 'poster'): Promise<string | null> {
   try {
-    const res = await fetch(url, {
-      cache: 'force-cache',
-      redirect: 'follow',
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        Accept: 'image/jpeg,image/png,image/webp,image/avif,*/*',
-      },
-      signal: AbortSignal.timeout(12_000),
-    })
+    const headers = {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      // Sin `image/webp`: el CDN de Beatport negocia formato y, si lo anuncias,
+      // devuelve WebP. Pedir JPEG/PNG deja la JPEG original (igual que image-proxy).
+      Accept: 'image/jpeg,image/png;q=0.9,*/*;q=0.5',
+    }
+    const fetchOne = (target: string) =>
+      fetch(target, {
+        cache: 'no-store',
+        redirect: 'follow',
+        headers,
+        signal: AbortSignal.timeout(12_000),
+      })
+    const hi = reelArtworkUrl(url)
+    let res = await fetchOne(hi)
+    if (!res.ok && hi !== url) res = await fetchOne(url)
     if (!res.ok) return null
     const mime = res.headers.get('content-type')?.split(';')[0]?.trim() || ''
-    if (!/^image\//i.test(mime)) return null
     const buf = Buffer.from(await res.arrayBuffer())
     if (buf.length > MAX_BYTES) return null
+    if (!/^image\//i.test(mime) && !looksLikeImage(buf)) return null
     const sharpMod = await import('sharp')
     const sharp =
       (sharpMod as { default?: typeof import('sharp') }).default ??

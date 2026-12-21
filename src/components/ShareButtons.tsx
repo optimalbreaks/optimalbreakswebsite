@@ -17,7 +17,7 @@ import {
   openFacebookShareDialog,
   releaseBadge,
 } from '@/lib/share-track'
-import { aiShareCaption, appendInstagramMentions, buildGiftVideoCaption, buildPageVideoCaption, dayReelTense, type SharePlatform } from '@/lib/share-caption'
+import { aiShareCaption, buildGiftVideoCaption, buildPageVideoCaption, captionWithMentions, dayReelTense, ensureCaptionHashtags, type SharePlatform } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import type { DayReelInput, MonthReelInput, PageReelInput } from '@/lib/page-reel'
 import { dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, monthReelPlan, monthStampName } from '@/lib/page-reel-design'
@@ -417,7 +417,9 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           also,
         },
       }).then((text) =>
-        platform === 'instagram' ? appendInstagramMentions(text, [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`]) : text,
+        platform === 'instagram'
+          ? ensureCaptionHashtags(captionWithMentions(text, [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`]), 'gift')
+          : text,
       )
     }
     if (pageReel) {

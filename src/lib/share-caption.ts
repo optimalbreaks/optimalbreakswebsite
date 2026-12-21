@@ -57,6 +57,44 @@ export function dayReelTense(iso: string, es: boolean): { today: boolean; when: 
   }
 }
 
+const DEFAULT_HASHTAGS: Record<ShareCaptionKind, string> = {
+  track: '#breakbeat #breaks #newmusic #electronicmusic #dj',
+  set: '#breakbeat #djset #breaks #livemusic #electronicmusic',
+  top100: '#breakbeat #breaks #top100 #electronicmusic #dj',
+  week: '#breakbeat #newmusic #newreleases #breaks #electronicmusic',
+  blog: '#breakbeat #breaks #electronicmusic #musicnews #dj',
+  events: '#breakbeat #rave #electronicmusic #festival #dj',
+  digest: '#breakbeat #breaks #newreleases #newmusic #electronicmusic',
+  day: '#breakbeat #breaks #ukbreaks #breakbeatmusic #newreleases',
+  gift: '#breakbeat #breaks #freedownload #electronicmusic #dj',
+}
+
+const HASHTAG_RE = /#[\p{L}\p{N}_]+/gu
+
+/** Quita los hashtags del cuerpo y los deja en una sola línea, máx. 5. */
+function splitCaptionHashtags(caption: string): { body: string; tags: string[] } {
+  const tags: string[] = []
+  const body = caption
+    .replace(HASHTAG_RE, (m) => {
+      const tag = m.toLowerCase()
+      if (!tags.includes(tag) && tags.length < 5) tags.push(tag)
+      return ''
+    })
+    .split('\n')
+    .map((l) => l.replace(/[ \t]+$/g, '').replace(/ {2,}/g, ' '))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return { body, tags }
+}
+
+/** Si el pie llega sin hashtags, pone los genéricos del tipo. Siempre en la última línea. */
+export function ensureCaptionHashtags(caption: string, kind: ShareCaptionKind): string {
+  const { body, tags } = splitCaptionHashtags(caption)
+  const line = (tags.length ? tags : DEFAULT_HASHTAGS[kind].split(' ')).join(' ')
+  return `${body}\n\n${line}`.trim()
+}
+
 /** Las menciones van al final del pie, una por línea, para que el artista las reciba. */
 export function appendInstagramMentions(caption: string, mentions: string[]): string {
   const handles = [...new Set(mentions.map((m) => m.trim()).filter((m) => /^@[A-Za-z0-9._]{1,30}$/.test(m)))]
@@ -73,16 +111,19 @@ export function appendInstagramMentions(caption: string, mentions: string[]): st
   return `${body}\n\n${handles.join('\n')}`
 }
 
-/** Los @ van al final, mientras quepan en el tope de Instagram (2.200). */
+/** Los @ van después del texto; los hashtags quedan en la última línea. Si no caben en 2.200, se sueltan @. */
 export function captionWithMentions(caption: string, mentions: string[], max = 2200): string {
+  const { body, tags } = splitCaptionHashtags(caption)
+  const tagBlock = tags.length ? `\n\n${tags.join(' ')}` : ''
   const handles = [...new Set(mentions.map((m) => m.trim()).filter((m) => /^@[A-Za-z0-9._]{1,30}$/.test(m)))]
   const kept: string[] = []
   for (const handle of handles) {
-    const next = appendInstagramMentions(caption, [...kept, handle])
+    const next = `${appendInstagramMentions(body, [...kept, handle])}${tagBlock}`
     if (next.length > max) break
     kept.push(handle)
   }
-  return kept.length ? appendInstagramMentions(caption, kept) : caption.trim()
+  const withMentions = kept.length ? appendInstagramMentions(body, kept) : body
+  return `${withMentions}${tagBlock}`.trim()
 }
 
 export async function aiShareCaption(opts: {
@@ -117,9 +158,12 @@ export async function aiShareCaption(opts: {
     const j = (await res.json().catch(() => ({}))) as { caption?: string; mentions?: unknown }
     const mentions = Array.isArray(j.mentions) ? j.mentions.filter((m): m is string => typeof m === 'string') : []
     const raw = res.ok ? j.caption?.trim() || fallback : fallback
-    return captionWithMentions(withInstagramShareCta(raw, opts.platform), mentions)
+    return ensureCaptionHashtags(
+      captionWithMentions(withInstagramShareCta(raw, opts.platform), mentions),
+      opts.kind,
+    )
   } catch {
-    return withInstagramShareCta(fallback, opts.platform)
+    return ensureCaptionHashtags(withInstagramShareCta(fallback, opts.platform), opts.kind)
   }
 }
 

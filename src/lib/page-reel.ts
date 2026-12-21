@@ -12,6 +12,9 @@
 // `/api/admin/share-reel-images` (una sola llamada por vídeo, con caché para
 // que R y F seguidos no las descarguen dos veces). Los carteles de eventos
 // piden `mode: 'poster'` para no recortar el flyer.
+// Si esa API falla o una carátula vuelve vacía, se reintenta por
+// `/api/og/image-proxy` (mismo origen: el canvas sí puede pintarla). Un fallo
+// no se queda en caché: el siguiente R vuelve a pedirla.
 // ============================================
 
 import { animAlbum, animBlog, animDay, animEvents, animFortnight, animGift, animMonth, animTop, animWeek, blogHighlightFrom, dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, DUR, eventsReelDuration, FORTNIGHT_DUR, GIFT_DUR, monthReelPlan, monthStampName, type EventsAnim, type GiftAnim, type Img } from './page-reel-design'
@@ -190,6 +193,15 @@ function audioEnvelope(seg: ShareAudioSegment, dur: number, fps: number): Float3
 
 const imageCache = new Map<string, Promise<Img | null>>()
 
+const PROXY_HOSTS = new Set([
+  'geo-media.beatport.com',
+  'i.discogs.com',
+  'i.ytimg.com',
+  'img.youtube.com',
+  'yt3.googleusercontent.com',
+  'yt3.ggpht.com',
+])
+
 function loadImg(src: string): Promise<Img | null> {
   return new Promise((resolve) => {
     const im = new Image()
@@ -197,6 +209,45 @@ function loadImg(src: string): Promise<Img | null> {
     im.onerror = () => resolve(null)
     im.src = src
   })
+}
+
+/** Mismo origen: el canvas puede pintar Beatport/Discogs/YouTube sin CORS. */
+function proxiedArtwork(url: string): string | null {
+  if (url.startsWith('/') && !url.startsWith('//')) return url
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:' || !PROXY_HOSTS.has(u.hostname.toLowerCase())) return null
+    return `/api/og/image-proxy?src=${encodeURIComponent(u.toString())}`
+  } catch {
+    return null
+  }
+}
+
+function loadCorsImg(src: string): Promise<Img | null> {
+  return new Promise((resolve) => {
+    const im = new Image()
+    im.crossOrigin = 'anonymous'
+    im.onload = () => resolve(im)
+    im.onerror = () => resolve(null)
+    im.src = src
+  })
+}
+
+async function loadArtworkImg(dataUrl: string | null | undefined, source: string): Promise<Img | null> {
+  if (dataUrl) {
+    const img = await loadImg(dataUrl)
+    if (img) return img
+  }
+  const proxied = proxiedArtwork(source)
+  if (proxied) {
+    const img = await loadImg(proxied)
+    if (img) return img
+  }
+  if (/^https:\/\//i.test(source)) {
+    const img = await loadCorsImg(source)
+    if (img) return img
+  }
+  return null
 }
 
 /** Carátulas como imágenes listas para el canvas (null si no se pudo). `poster` no recorta. */
@@ -215,10 +266,12 @@ async function loadArtworks(urls: (string | null)[], mode: 'cover' | 'poster' = 
       .then((j: { images?: (string | null)[] }) => j.images || [])
       .catch(() => [] as (string | null)[])
     batch.forEach((u, i) => {
-      imageCache.set(
-        cacheKey(u),
-        req.then((list) => (list[i] ? loadImg(list[i] as string) : null)),
-      )
+      const key = cacheKey(u)
+      const pendingImg = req.then((list) => loadArtworkImg(list[i], u))
+      imageCache.set(key, pendingImg)
+      void pendingImg.then((img) => {
+        if (!img) imageCache.delete(key)
+      })
     })
   }
   return Promise.all(urls.map((u) => (u ? imageCache.get(cacheKey(u)) || Promise.resolve(null) : Promise.resolve(null))))

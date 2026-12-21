@@ -14,7 +14,8 @@
 // salta). El @ de Instagram, si la ficha lo tiene, lo añade el servidor al
 // final: artistas por `socials.instagram`, sellos por su web o su organización.
 // Bilingüe (25 oct 2026): español arriba y un bloque más corto en inglés debajo
-// («🇬🇧 EN»); enlace y hashtags una sola vez, al final. El cliente manda siempre
+// («🇬🇧 EN»); enlace y hashtags una sola vez, al final. El cliente pone los @
+// y deja los hashtags en la última línea. El cliente manda siempre
 // `lang: 'es'`, también desde /en: el público y los artistas son sobre todo españoles.
 // Si falla, el cliente usa el texto de plantilla, también bilingüe (`bilingualCaption`).
 // ============================================

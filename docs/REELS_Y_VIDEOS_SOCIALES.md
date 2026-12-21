@@ -36,7 +36,7 @@ Si el tema está en la biblioteca de Instagram o Facebook, quien publica **baja 
 
 Instagram y Facebook **no aceptan texto precargado** al compartir un vídeo (ignoran el `text` de `navigator.share`). Por eso, al compartir el reel (R) o al descargar el vídeo de Facebook (F), la web **copia al portapapeles el texto del post** y quien publica solo tiene que pegarlo en el pie. Lo escribe GPT (`/api/admin/share-caption`); si falla o tarda más de 55 s, entra la plantilla (`buildVideoCaption` en un tema, `buildMixVideoCaption` en una sesión, `buildPageVideoCaption` en una página, `buildGiftVideoCaption` en el regalo). Español arriba y, tras «🇬🇧 EN», el bloque en inglés, también si se pulsa desde `/en`. Los rótulos del vídeo siguen en inglés.
 
-El cuerpo **nombra** al artista y al sello («de Devis Hard», «en DIRTY KITCHEN RAVE»). El modelo no escribe @. La web, al final del pie y en los dos botones, añade el @ de Instagram **si la ficha lo tiene**. Los hashtags son como mucho 5, genéricos (`#breakbeat #breaks #newmusic…`). Nunca el nombre de un artista, un sello, un festival ni Optimal Breaks. En el móvil se copia en el segundo toque (gesto del usuario, necesario en iOS); también va como `text` en el menú de compartir para apps que sí lo usan (WhatsApp, Telegram).
+El cuerpo **nombra** al artista y al sello («de Devis Hard», «en DIRTY KITCHEN RAVE»). El modelo no escribe @. La web añade el @ de Instagram **si la ficha lo tiene**, y deja los hashtags en la **última línea** (21 dic 2026): si van detrás de los @, al pegar el pie parece que no hay. Los hashtags son como mucho 5, genéricos (`#breakbeat #breaks #newmusic…`). Nunca el nombre de un artista, un sello, un festival ni Optimal Breaks. Si el pie llega sin ninguno, `ensureCaptionHashtags` pone los del tipo. En el móvil se copia en el segundo toque (gesto del usuario, necesario en iOS); también va como `text` en el menú de compartir para apps que sí lo usan (WhatsApp, Telegram).
 
 El detalle del pie y de los @ está más abajo (*Texto del post con GPT* y *Menciones @*).
 
@@ -189,7 +189,9 @@ El 11 nov 2026 había 14 temas y 8 guardados. Con el tope de 5 sonaban 936 — *
 
 Constantes: `DAY_TITLE`, `DAY_INTRO`, `DAY_OUTRO`, `dayCardSeconds`, `dayReelDuration` y `dayAudioSlots` en `src/lib/page-reel-design.ts`. El render es `renderDayReel` en `src/lib/page-reel.ts`. Se pinta en el navegador al pulsar: no hay MP4 previo.
 
-El @ del día sale igual que en el resto de R y F: al final del pie, solo si la ficha lo tiene (*Menciones @*). Ya no se fabrica un @ con el nombre.
+El @ del día sale igual que en el resto de R y F: después del texto, solo si la ficha lo tiene (*Menciones @*). Ya no se fabrica un @ con el nombre. Los hashtags del día van en la última línea.
+
+**Carátulas negras y hashtags (21 dic 2026).** En `/topreleases/dia/2026-12-21` la R pintó las fundas en negro y el pie copiado acababa en @ sin hashtags a la vista. Las JPEG de Beatport estaban bien. El canvas solo pinta data URL de `/api/admin/share-reel-images`: si esa API falla, `cover()` rellena tinta. Desde ese día la API pide JPEG (sin WebP), sube Beatport a 1400, y si una carátula vuelve vacía el cliente la pide por `/api/og/image-proxy`. Un fallo no se queda en caché. El pie pone los @ y, debajo, los hashtags.
 
 ## Texto del post con GPT‑5.6 (todos los R/F)
 
@@ -199,7 +201,7 @@ Se pide en paralelo al render; si falla o tarda más de 55 s se copia la plantil
 
 ## Menciones @ de Instagram (10 nov 2026)
 
-El @ no lo escribe el modelo. Lo añade la web al final del pie, una cuenta por línea, en la **R** y en la **F**, mientras quepan en 2.200 caracteres (`captionInstagramMentions` + `captionWithMentions`). Solo entra una cuenta que ya está guardada. Sin ficha, o con ficha sin Instagram, el nombre se queda escrito y no hay @. No se fabrica un @ a partir del nombre: eso etiquetaría a otra cuenta.
+El @ no lo escribe el modelo. Lo añade la web después del texto, una cuenta por línea, en la **R** y en la **F**, mientras quepan en 2.200 caracteres (`captionInstagramMentions` + `captionWithMentions`). Los hashtags quedan **después** de los @, en la última línea (21 dic 2026): Instagram corta en 2.200 y, si no cabe todo, se sueltan @ antes que hashtags. Solo entra una cuenta que ya está guardada. Sin ficha, o con ficha sin Instagram, el nombre se queda escrito y no hay @. No se fabrica un @ a partir del nombre: eso etiquetaría a otra cuenta.
 
 | Quién | De dónde sale el @ |
 |---|---|

@@ -25,7 +25,7 @@
 
 'use client'
 
-import { aiShareCaption, appendInstagramMentions, buildGiftVideoCaption } from '@/lib/share-caption'
+import { aiShareCaption, buildGiftVideoCaption, captionWithMentions, ensureCaptionHashtags } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -259,7 +259,9 @@ export default function TrackShareButton(props: Props) {
           also,
         },
       }).then((text) =>
-        platform === 'instagram' ? appendInstagramMentions(text, [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`]) : text,
+        platform === 'instagram'
+          ? ensureCaptionHashtags(captionWithMentions(text, [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`]), 'gift')
+          : text,
       )
     }
     const status = releaseBadge(data.releaseDate, data.year)
