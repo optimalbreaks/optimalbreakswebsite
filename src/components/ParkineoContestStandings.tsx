@@ -42,7 +42,7 @@ const HEAD_FACE = { ...MONO, fontWeight: 700, textTransform: 'uppercase' } as co
 // «HELICOPT / ER»). Las celdas se colocan a mano en móvil (`CELL`)
 // y vuelven al orden natural en `md`. Con siete notas, en el móvil van más juntas.
 const ROW_GRID =
-  'grid gap-x-0.5 gap-y-1 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1.5 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_repeat(7,24px)_40px] md:grid-cols-[36px_36px_minmax(0,1fr)_repeat(7,38px)_50px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_repeat(7,48px)_58px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_repeat(7,68px)_72px_176px]'
+  'grid gap-x-0 gap-y-1 md:gap-x-1.5 md:gap-y-0 lg:gap-x-2 xl:gap-x-3 px-1 md:px-3 lg:px-4 grid-cols-[28px_minmax(0,1fr)_repeat(7,21px)_40px] md:grid-cols-[36px_36px_minmax(0,1fr)_repeat(7,38px)_50px_148px] lg:grid-cols-[40px_40px_minmax(0,1fr)_repeat(7,48px)_58px_156px] xl:grid-cols-[52px_48px_minmax(0,1fr)_repeat(7,68px)_72px_176px]'
 
 const CELL = {
   pos: 'col-start-1 row-start-1 md:col-auto md:row-auto',
@@ -58,12 +58,12 @@ const CELL = {
     'col-start-8 row-start-1 md:col-auto md:row-auto',
     'col-start-9 row-start-1 md:col-auto md:row-auto',
   ],
-  total: 'col-start-10 row-start-1 row-span-2 md:col-auto md:row-auto',
+  total: 'col-start-10 row-start-1 row-span-2 self-stretch md:col-auto md:row-auto',
   stars: 'col-start-3 col-span-7 row-start-2 md:col-auto md:row-auto',
 } as const
 
-const SCORE_CELL = 'flex items-center justify-center text-center text-[11px] md:text-[15px] lg:text-[16px] xl:text-[18px]'
-const LOGO_SIZE = 'h-[22px] w-[22px] md:h-8 md:w-8 xl:h-10 xl:w-10'
+const SCORE_CELL = 'flex items-center justify-center text-center text-[10px] md:text-[15px] lg:text-[16px] xl:text-[18px]'
+const LOGO_SIZE = 'h-[19px] w-[19px] md:h-8 md:w-8 xl:h-10 xl:w-10'
 
 const STAR_PATH =
   'M12 1.6 14.7 8.4 22.2 9.1 16.5 14.1 18.2 21.4 12 17.6 5.8 21.4 7.5 14.1 1.8 9.1 9.3 8.4 Z'
@@ -122,7 +122,7 @@ function StarGlyph({ fill, soft }: { fill: number; soft?: boolean }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-7 w-7 xl:h-8 xl:w-8"
+      className="h-6 w-6 md:h-7 md:w-7 xl:h-8 xl:w-8"
       aria-hidden="true"
       style={{ filter: 'drop-shadow(2px 2px 0 var(--ink))' }}
     >
@@ -540,7 +540,7 @@ export default function ParkineoContestStandings({
                           />
                         </span>
                         <div className={`${CELL.title} min-w-0`}>
-                          <p className="m-0 line-clamp-3 break-words lg:truncate" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.6vw, 17px)', lineHeight: 1.2 }}>
+                          <p className="m-0 line-clamp-3 break-words lg:truncate" style={{ ...DISPLAY, fontSize: 'clamp(11px, 1.6vw, 17px)', lineHeight: 1.2 }}>
                             {track.title}
                           </p>
                           <p className="mt-1 mb-0 hidden truncate md:block" style={{ ...MONO, fontSize: '12px' }}>
