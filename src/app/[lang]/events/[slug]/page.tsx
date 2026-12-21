@@ -346,7 +346,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       'name, description_en, description_es, image_url, og_image_url, updated_at, date_start, date_end, venue, city, country, doors_open, doors_close, tags, lineup',
     )
     .eq('slug', slug)
-    .single()
+    .maybeSingle()
   const data = raw as
     | (EventSeoRow & { doors_open: string | null; doors_close: string | null; lineup: string[] | null })
     | null
@@ -429,7 +429,7 @@ export default async function EventDetailPage({ params, searchParams }: Props) {
     .from('events')
     .select('*, promoter:organizations!events_promoter_organization_id_fkey(slug, name)')
     .eq('slug', slug)
-    .single()
+    .maybeSingle()
   const event = rawEvent as EventPageRow | null
 
   if (!event) notFound()
