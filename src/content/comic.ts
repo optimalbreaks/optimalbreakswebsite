@@ -97,6 +97,16 @@ export const COMIC_EPISODES: ComicEpisode[] = [
       en: 'The pig takes the Pickle to their usual bar and, as a bonus, his cousin from London: great guy, doesn’t understand a word. All afternoon on the bonnet fixing the scene: the old tunes were better, that one’s a pepino. Night falls and the cousin drops it in perfect Spanish: “Pepino… banger. Same thing, innit? Back home, if a tune’s a banger, we vote for it.” ZAP!!',
     },
   },
+  {
+    file: { es: 'winter_festival_ES', en: 'winter_festival_EN' },
+    title: { es: 'Winter Festival', en: 'Winter Festival' },
+    duration: '113 s',
+    music: 'Kritycal System – It Up Wonderful',
+    text: {
+      es: 'El acontecimiento del año: Granada en diciembre, 15.000 breakbeateros, dos días y un frío que pela. Viene todo el mundo: el primo, los canis, P con su furgo… y hasta el Futuro. Y el lechón, como siempre, comentando la jugada. A las tres de la mañana es el primero en irse a la cama… y entonces el primo se pone a contar batallitas. ¡¡ZAS!! Del viernes por la noche al domingo, sin parar. Que se lo digan al vecino.',
+      en: 'The event of the year: Granada in December, 15,000 breakbeat heads, two days and freezing cold. Everybody’s coming: the cousin, the canis, P with his van… even the Future. And the pig, as usual, giving a running commentary. At three in the morning he’s the first one off to bed… and then the cousin starts telling stories. ZAP!! From Friday night to Sunday, non-stop. Just ask the neighbour.',
+    },
+  },
 ]
 
 export type ComicCharacter = {
