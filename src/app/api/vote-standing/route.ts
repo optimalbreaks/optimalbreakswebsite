@@ -3,7 +3,8 @@
 // ----------------------------------------------
 // GET con sesión: cuántos «+» lleva la cuenta en la ventana del bloqueo
 // (src/lib/saves-gate.ts), en qué franja queda frente al resto de cuentas
-// (Top 5 / 25 / 50 / 75 % de los que votan) y cuándo baja del mínimo si no vota más.
+// (Top 5 / 25 / 50 / 75 % de los que votan), cuándo baja del mínimo si no vota más
+// y en cuántos días distintos del mes ha votado (objetivo del mes).
 //
 // La franja no cuenta los «+» tal cual: cada día de Madrid suma como mucho
 // DAILY_CAP. El 21 dic 2026 cuatro cuentas hacían el 60 % de los «+» de la ventana
@@ -29,6 +30,12 @@ const TIERS = [5, 25, 50, 75] as const
 const CACHE_MS = 5 * 60 * 1000
 /** «+» que cuentan para la franja por cuenta y día de Madrid. */
 const DAILY_CAP = 5
+/**
+ * Objetivo del mes: días distintos de Madrid con algún «+» en el mes natural.
+ * Mide constancia, no volumen (un día cuenta con un solo «+»). Todavía no da
+ * ningún premio: eso lo decide Narciso (docs/VOTOS_GAMIFICACION.md).
+ */
+const MONTH_GOAL_DAYS = 6
 
 const madridDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' })
 const dayKey = (at: string | number) => madridDay.format(new Date(at))
@@ -75,8 +82,14 @@ export async function GET() {
   const userId = auth.userId
   try {
     const svc = createServiceSupabase()
-    const since = savesGateWindowStartIso()
-    const [mine, b] = await Promise.all([
+    const now = Date.now()
+    const windowStart = Date.parse(savesGateWindowStartIso(now))
+    // El mes natural de Madrid puede empezar antes que la ventana (día 31). Madrid va
+    // 1 o 2 h por delante de UTC: con 3 h de margen entra entero el día 1.
+    const month = dayKey(now).slice(0, 7)
+    const monthFloor = Date.parse(`${month}-01T00:00:00Z`) - 3 * 3_600_000
+    const since = new Date(Math.min(windowStart, monthFloor)).toISOString()
+    const [rows, b] = await Promise.all([
       fetchAllPagesByCursor<{ id: string; created_at: string }>((after, limit) => {
         let q = svc.from('saved_chart_tracks').select('id, created_at').eq('user_id', userId).gte('created_at', since).order('id').limit(limit)
         if (after) q = q.gt('id', after)
@@ -84,7 +97,7 @@ export async function GET() {
       }),
       loadBoard(),
     ])
-    const now = Date.now()
+    const mine = rows.filter((r) => Date.parse(r.created_at) >= windowStart)
     const count = mine.length
     const perDay = new Map<string, number>()
     for (const r of mine) {
@@ -93,6 +106,7 @@ export async function GET() {
     }
     const score = cappedScore(perDay)
     const todayLeft = Math.max(0, DAILY_CAP - (perDay.get(dayKey(now)) ?? 0))
+    const monthDays = new Set(rows.map((r) => dayKey(r.created_at)).filter((k) => k.startsWith(month))).size
 
     const others: number[] = []
     for (const [uid, n] of b.scores) if (uid !== userId) others.push(n)
@@ -127,7 +141,7 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { count, min: MIN_SAVES_TO_UNLOCK, days: SAVES_GATE_WINDOW_DAYS, score, cap: DAILY_CAP, todayLeft, tier, next, dropInHours },
+      { count, min: MIN_SAVES_TO_UNLOCK, days: SAVES_GATE_WINDOW_DAYS, score, cap: DAILY_CAP, todayLeft, tier, next, dropInHours, monthDays, monthGoal: MONTH_GOAL_DAYS },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
   } catch (e) {

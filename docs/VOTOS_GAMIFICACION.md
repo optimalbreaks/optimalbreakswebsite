@@ -20,6 +20,7 @@ Después: «cómo se les puede, de alguna manera, incentivar o motivar o premiar
   - Una chapa amarilla con su franja: **Top 5 % / 25 % / 50 % / 75 % votantes**, o «Aún fuera del Top 75 %».
   - «Te faltan N para el Top X %»: puntos de franja que le faltan para la de encima.
   - «Para la franja cuentan 5 votos al día · hoy te quedan K» (o «los de hoy ya están, vuelve mañana»).
+  - **Objetivo del mes** (21 dic 2026, noche): seis casillas y «N de 6 días con voto». Son los días distintos del mes natural en que la cuenta puso algún «+». Con 6 o más: «Objetivo del mes cumplido · N días con voto». Si hoy no ha votado y aún no lo ha cumplido: «Hoy aún no has votado: un voto ya cuenta el día». **No promete ningún premio**: el texto no lo nombra.
 - Se pide al cargar y se refresca al abrir el menú. La última respuesta se guarda 2 minutos en `sessionStorage` (`ob_vote_standing:<uid>`).
 
 ### Servidor: `GET /api/vote-standing` (`src/app/api/vote-standing/route.ts`)
@@ -29,6 +30,7 @@ Después: «cómo se les puede, de alguna manera, incentivar o motivar o premiar
 - **La franja va con tope diario (21 dic 2026, por la noche).** `score` = los «+» de la ventana contando como mucho `cap` (**5**, `DAILY_CAP`) por día de Madrid. `todayLeft` = los que aún caben hoy. Un volcado de 350 en una tarde vale 5, y quitar y volver a poner «+» antiguos tampoco sube. El motivo está en *Lectura de los datos*.
 - `tier`: franja según `score`. `next`: `{ tier, need }` para la siguiente, en puntos de franja.
 - `dropInHours`: horas hasta que el 20.º «+» más reciente cumple 30 días (la misma hora que guarda `useSavesGate`). `null` si no llega a 20.
+- `monthDays` y `monthGoal` (**6**, `MONTH_GOAL_DAYS`): días distintos de Madrid con algún «+» en el mes natural. Un día cuenta con un solo «+». Sale de los «+» que la cuenta tiene ahora: quitar el único «+» de un día quita el día. La lectura propia arranca en el día 1 del mes si cae antes que la ventana (día 31).
 - **Base de la franja: las cuentas con al menos un «+» en la ventana**, no todas las cuentas. Con todas, el día del lanzamiento un solo voto daba Top 25 % (votaban 46 de 219).
 - **Las cuentas admin no entran en la base.** La de la casa fijaba el umbral del Top 5 %. Un admin sí ve su franja frente a los demás.
 - Franja = menos del X % de los votantes tiene más puntos que tú. Sin votos, sin franja.
@@ -83,25 +85,27 @@ Con tope de 5 al día, Rosario2019 pasa de 509 a 22 y alvaro alco de 128 a 5; Su
 
 1. **Franja con tope diario y sin admins en la base. Hecho** (sí de Narciso, 21 dic 2026).
 2. **Aviso de caducidad. Hecho** (mismo sí).
-3. **Premio por constancia, con una sola papeleta por cuenta. Planteado, sin decidir** (abajo).
+3. **Objetivo del mes: 6 días con voto. Hecho** (21 dic 2026, noche). Narciso: «lo del regalo o premios lo vemos más adelante; implementa lo demás». Es la mecánica de constancia, sin premio.
+4. **Premio por constancia, con una sola papeleta por cuenta. Planteado, sin decidir** (abajo).
 
 ## Premio por constancia (planteado el 21 dic 2026, sin decidir)
 
-Narciso pidió el planteamiento, no la implementación. Nada de esto está en el código.
+El premio no está en el código y el menú no lo anuncia. Lo único hecho es el objetivo del mes (contador de días con voto, arriba). El 21 dic, con diez días de diciembre por delante, habían votado en el mes 42 cuentas: tres sin contar las admin ya llevaban 6 días o más (13, 12 y 7) y cinco llevaban 4 o 5.
 
 - **Qué se premia:** haber votado en **N días distintos del mes natural** (hora de Madrid). No el número de «+». Un día cuenta con un solo «+».
-- **N propuesto para el primer mes: 6.** En la ventana del 21 dic llegaban a 6 días seis cuentas sin contar las admin (15, 13, 13, 7, 6 y 6). Con 8 solo llegaban tres.
+- **N: 6**, el del objetivo del mes. En la ventana del 21 dic llegaban a 6 días seis cuentas sin contar las admin (15, 13, 13, 7, 6 y 6). Con 8 solo llegaban tres.
 - **Una papeleta por cuenta.** Votar más días o más temas no da más papeletas.
 - **Dos formas**, a elegir:
   - *Sorteo:* un premio al mes entre quienes cumplen. Pide bases publicadas y mirar la fiscalidad del sorteo.
   - *Regalo para todos los que cumplen:* sin azar. Encaja con el flujo del regalo de Woter (`/api/gifts`), cambiando las capturas de Instagram por «votaste N días este mes». Solo con un artista que autorice la descarga (regla `audio-completo-exclusivas`).
 - **Quién no entra:** las cuentas admin. Colaboradores y cuentas fichadas o reclamadas: lo decide Narciso.
-- **En el menú:** una línea más en el bloque, «Días con voto este mes: 4 de 6». Solo su cuenta.
+- **En el menú:** ya está el objetivo del mes. Cuando haya premio, ahí se dice qué da cumplirlo.
+- **Cierre del mes:** el contador se calcula al momento. Para un premio hace falta una foto de quién cumplió al acabar el mes (hoy no se guarda).
 - **Riesgos:**
   - Varias cuentas de una misma persona. Cada una tiene que pasar el bloqueo de 20, y esos «+» ensucian el Top 100. Cuanto más vale el premio, más compensa. El ganador se revisa a mano (`/administrator/trampas`) antes de anunciarlo.
   - Quitar y volver a poner un «+» cada día da el día sin aportar nada. No sube el tema, pero cuenta. Cerrarlo pide guardar los «+» quitados (tabla nueva).
   - Publicar el nombre del ganador solo con su permiso, y decirlo en `/privacy`.
-- **Falta que Narciso diga:** el premio, sorteo o regalo para todos, N, y si entran colaboradores y fichados.
+- **Falta que Narciso diga:** el premio, sorteo o regalo para todos, y si entran colaboradores y fichados. Lo dejó para más adelante el 21 dic 2026.
 
 ## Ideas para incentivar (ninguna decidida)
 

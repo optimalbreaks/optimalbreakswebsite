@@ -130,6 +130,9 @@ type VoteStanding = {
   next: { tier: number; need: number } | null
   /** Horas hasta bajar del mínimo si no vota más; null si ya está por debajo. */
   dropInHours: number | null
+  /** Objetivo del mes: días distintos con algún «+» en el mes natural, y cuántos hacen falta. */
+  monthDays: number
+  monthGoal: number
 }
 const VOTE_STANDING_KEY = 'ob_vote_standing:'
 /** El aviso de caducidad sale la última semana. */
@@ -156,7 +159,7 @@ function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
       try {
         const raw = window.sessionStorage.getItem(VOTE_STANDING_KEY + userId)
         const cached = raw ? (JSON.parse(raw) as { at: number; v: VoteStanding }) : null
-        if (cached && typeof cached.v?.cap === 'number' && Date.now() - cached.at < 2 * 60 * 1000) {
+        if (cached && typeof cached.v?.monthGoal === 'number' && Date.now() - cached.at < 2 * 60 * 1000) {
           queueMicrotask(() => { if (!cancelled) setData(cached.v) })
           return () => { cancelled = true }
         }
@@ -165,7 +168,7 @@ function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
     fetch('/api/vote-standing', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((v: VoteStanding | null) => {
-        if (cancelled || !v || typeof v.count !== 'number' || typeof v.cap !== 'number') return
+        if (cancelled || !v || typeof v.count !== 'number' || typeof v.monthGoal !== 'number') return
         setData(v)
         try { window.sessionStorage.setItem(VOTE_STANDING_KEY + userId, JSON.stringify({ at: Date.now(), v })) } catch { /* */ }
       })
@@ -177,6 +180,7 @@ function useVoteStanding(userId: string, open: boolean): VoteStanding | null {
 
 function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
   const short = s.count < s.min
+  const monthDone = s.monthDays >= s.monthGoal
   const mono = { fontFamily: "'Courier Prime', monospace", fontWeight: 700 } as const
   return (
     <div role="none" className="px-4 py-3 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]">
@@ -216,6 +220,28 @@ function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
           ? `Para la franja cuentan ${s.cap} votos al día · ${s.todayLeft > 0 ? `hoy te quedan ${s.todayLeft}` : 'los de hoy ya están, vuelve mañana'}`
           : `${s.cap} votes a day count for your tier · ${s.todayLeft > 0 ? `${s.todayLeft} left today` : "today's are in, come back tomorrow"}`}
       </p>
+      <div className="mt-3 pt-2 border-t border-white/20">
+        <p className="m-0 uppercase opacity-70" style={{ ...mono, fontSize: '9px', letterSpacing: '2px' }}>
+          {monthDone ? (es ? 'Objetivo del mes cumplido' : 'Monthly goal reached') : (es ? 'Objetivo del mes' : 'Monthly goal')}
+        </p>
+        <p className="m-0 mt-1 flex items-center gap-2" style={{ ...mono, fontSize: '10px', letterSpacing: '1px' }}>
+          <span className="flex gap-[3px]" aria-hidden>
+            {Array.from({ length: s.monthGoal }, (_, i) => (
+              <span key={i} className={`block w-[10px] h-[10px] ${i < s.monthDays ? 'bg-[var(--acid)]' : 'bg-white/15'}`} />
+            ))}
+          </span>
+          <span>
+            {monthDone
+              ? (es ? `${s.monthDays} días con voto` : `${s.monthDays} days voted`)
+              : (es ? `${s.monthDays} de ${s.monthGoal} días con voto` : `voted on ${s.monthDays} of ${s.monthGoal} days`)}
+          </span>
+        </p>
+        {!monthDone && s.todayLeft === s.cap && (
+          <p className="m-0 mt-1 opacity-70" style={{ ...mono, fontSize: '9px', letterSpacing: '0.5px', fontWeight: 400 }}>
+            {es ? 'Hoy aún no has votado: un voto ya cuenta el día' : "You haven't voted today: one vote counts the day"}
+          </p>
+        )}
+      </div>
     </div>
   )
 }
