@@ -18,6 +18,7 @@ import {
   clearNowPlaying,
   type NowPlayingInfo,
 } from '@/lib/now-playing-session'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 type ScWidgetHandle = {
   bind: (ev: string, fn: () => void) => void
@@ -68,6 +69,10 @@ export function useSoundCloudExclusivePlayback(
           try {
             widget = Widget(el)
             widget.bind(events.PLAY, () => {
+              if (guestPlaybackDenied()) {
+                try { widget?.pause() } catch { /* iframe ya fuera del DOM */ }
+                return
+              }
               requestYouTubePlay(slotId)
               registerYouTubeEmbed(slotId, () => {
                 try { widget?.pause() } catch { /* iframe ya fuera del DOM */ }

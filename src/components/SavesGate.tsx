@@ -17,9 +17,16 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useAuth } from '@/components/AuthProvider'
 import { markSavesGateOpen, useSavesGate } from '@/hooks/useUserData'
-import { SAVES_GATE_WINDOW_DAYS, savesGateAllowsPath, savesGateListPath } from '@/lib/saves-gate'
+import {
+  GUEST_PLAY_EVENT,
+  SAVES_GATE_WINDOW_DAYS,
+  savesGateAllowsPath,
+  savesGateListPath,
+  setGuestPlaybackState,
+} from '@/lib/saves-gate'
 import { PARKINEO_CONTEST_PROMO, parkineoContestHref } from '@/lib/parkineo-tracks'
 import type { Locale } from '@/lib/i18n-config'
 
@@ -464,5 +471,91 @@ export default function SavesGate({ lang }: { lang: Locale }) {
 
     </div>
     </>
+  )
+}
+
+/**
+ * Sin sesión no suena nada (21 dic 2026). Cada ▶ pregunta a `guestPlaybackDenied`
+ * (src/lib/saves-gate.ts); si no hay sesión, no arranca y este aviso se abre.
+ * Al entrar vuelve a la misma página.
+ */
+export function GuestPlayNotice({ lang }: { lang: Locale }) {
+  const { user, loading } = useAuth()
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const es = lang === 'es'
+
+  useEffect(() => {
+    setGuestPlaybackState(loading ? null : !user)
+  }, [user, loading])
+
+  useEffect(() => {
+    const onDenied = () => setOpen(true)
+    window.addEventListener(GUEST_PLAY_EVENT, onDenied)
+    return () => window.removeEventListener(GUEST_PLAY_EVENT, onDenied)
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  if (!open || user) return null
+  const here = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : pathname
+  const loginHref = `/${lang}/login?next=${encodeURIComponent(here || `/${lang}`)}`
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[1100] flex items-center justify-center bg-black/60 p-4"
+      onClick={() => setOpen(false)}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ob-guest-play-title"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-[360px] border-[4px] border-[var(--ink)] bg-[var(--red)] p-6 text-[var(--yellow)] shadow-[8px_8px_0_var(--ink)]"
+        style={{ transform: 'rotate(-1deg)' }}
+      >
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="absolute right-3 top-2 cursor-pointer border-0 bg-transparent text-[18px] leading-none text-[var(--yellow)] hover:text-white"
+          aria-label={es ? 'Cerrar' : 'Close'}
+        >
+          ✕
+        </button>
+        <p
+          id="ob-guest-play-title"
+          className="m-0 uppercase"
+          style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '17px', lineHeight: 1.3, letterSpacing: '-0.3px' }}
+        >
+          {es ? 'Entra para escuchar' : 'Sign in to listen'}
+        </p>
+        <p className="m-0 mt-3 text-white/90" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '13px', lineHeight: 1.5 }}>
+          {es
+            ? 'Lo sentimos, pero al no estar logueado no puedes reproducir esta canción.'
+            : 'Sorry, you need to be signed in to play this track.'}
+        </p>
+        <p className="m-0 mt-2 text-white/90" style={{ fontFamily: "'Courier Prime', monospace", fontSize: '13px', lineHeight: 1.5 }}>
+          {es
+            ? 'La aplicación es gratuita: con registrarte y entrar podrás escuchar todos los temas sin restricción.'
+            : 'The app is free: sign up and sign in to listen to every track without limits.'}
+        </p>
+        <Link
+          href={loginHref}
+          onClick={() => setOpen(false)}
+          className="mt-5 block bg-[var(--yellow)] px-4 py-3 text-center text-[var(--ink)] no-underline transition-colors hover:bg-white"
+          style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '13px', letterSpacing: '2px' }}
+        >
+          {es ? 'REGISTRARME / ENTRAR' : 'SIGN UP / SIGN IN'}
+        </Link>
+      </div>
+    </div>,
+    document.body,
   )
 }

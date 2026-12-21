@@ -22,6 +22,7 @@ import {
 import { logTrackPlay } from '@/lib/track-play-log'
 import { catalogLockScreenFields } from '@/lib/now-playing-session'
 import { ExclusiveFullBanner, GiftDownloadLink, exclusiveRowClass, fullPlayClass, fullPlayLabel } from '@/components/GiftDownloadBox'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 interface Props {
   picks: ArtistFeaturedPick[]
@@ -200,6 +201,7 @@ export default function ArtistFeaturedTracks({
   } = usePreviewAudioGated()
 
   const toggleYoutubeEmbed = useCallback((key: string, playKey: string) => {
+    if (openYoutubeKey !== key && guestPlaybackDenied()) return
     setOpenYoutubeKey((prev) => {
       if (prev === key) {
         releaseYouTubePlay(key)
@@ -210,7 +212,7 @@ export default function ArtistFeaturedTracks({
       logTrackPlay(playKey)
       return key
     })
-  }, [stopPreview])
+  }, [stopPreview, openYoutubeKey])
 
   useEffect(() => {
     return subscribeYouTubePlay((activeId) => {

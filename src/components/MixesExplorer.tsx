@@ -17,6 +17,7 @@ import {
 import { logMixPlayOncePerBrowserSession } from '@/lib/mix-play-session-log'
 import { extractYouTubeId, LazyYouTubeEmbed as BaseLazyYouTubeEmbed } from '@/components/YouTubeEmbed'
 import { requestYouTubePlay } from '@/lib/youtube-play-coordinator'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 import { SEARCH_NAV_EVENT } from '@/lib/share-track'
 import { formatMixDateLine, mixSortTimestamp } from '@/lib/mix-datetime-local'
 
@@ -109,7 +110,9 @@ function LazySoundCloudEmbed({
       ) : (
         <button
           type="button"
-          onClick={() => setMountIframe(true)}
+          onClick={() => {
+            if (!guestPlaybackDenied()) setMountIframe(true)
+          }}
           aria-label={title}
           className="group/sc absolute inset-0 h-full w-full cursor-pointer border-0 p-0 bg-[var(--ink)]"
         >
@@ -372,7 +375,7 @@ export default function MixesExplorer({ mixes, dict, lang }: Props) {
         if (track) {
           // mp3 / SoundCloud track URL → reproducción desde el deck global.
           playMix(track)
-        } else if (extractYouTubeId(target.video_url)) {
+        } else if (extractYouTubeId(target.video_url) && !guestPlaybackDenied()) {
           // YouTube embebido → autoplay=1 en el iframe de esa tarjeta.
           requestYouTubePlay(`mix-${mixId}`)
           setAutoplayMixId(mixId)

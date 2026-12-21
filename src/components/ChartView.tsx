@@ -42,6 +42,7 @@ import { useAuth } from '@/components/AuthProvider'
 import { aiShareCaption, buildPageVideoCaption, type SharePlatform } from '@/lib/share-caption'
 import type { ReelFormat } from '@/lib/reel-renderer'
 import type { ArchiveSectionRow, ArchiveYearSummary, ChartPickWeekSummary } from '@/lib/charts-sections'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 /** Ref polimórfica a un track de cualquiera de las tres tablas de charts. */
 type CanonRef = { source: ChartTrackSource; id: string }
@@ -525,6 +526,7 @@ function VinylTrackRow({ track, dict, lang, autoplay = false, artistSlugMap, lab
   }, [playSlotId])
 
   const togglePlayer = useCallback(() => {
+    if (!showPlayer && guestPlaybackDenied()) return
     setShowPlayer((prev) => {
       if (prev) {
         releaseYouTubePlay(playSlotId)
@@ -538,7 +540,7 @@ function VinylTrackRow({ track, dict, lang, autoplay = false, artistSlugMap, lab
       })
       return true
     })
-  }, [playSlotId, track.youtube_url, track.id])
+  }, [playSlotId, track.youtube_url, track.id, showPlayer])
 
   return (
     <div id={`chart-vinyl-row-${track.id}`} className={`flex flex-col gap-3 py-3 sm:py-4 px-3 sm:px-5 border-b-[3px] transition-colors ${showPlayer ? 'bg-[var(--red)]/15 border-[var(--red)]/30' : 'border-[var(--ink)]/10 hover:bg-[var(--yellow)]/10'}`}>

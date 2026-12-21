@@ -15,6 +15,7 @@ import {
   type DeckDict,
   type DeckSideState,
 } from '@/components/DeckAudioProvider'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 interface DjDeckProps {
   dict: Record<string, unknown> & {
@@ -485,12 +486,14 @@ function useDjDeckControl(propDict: DjDeckProps['dict']) {
     handleScratchMove: () => {},
     handleScratchEnd: () => {},
     switchTrackOnSide: (side: 'A' | 'B', direction: -1 | 1) => {
+      if (guestPlaybackDenied()) return
       primeDeckInGesture(side, false)
       void gate.requestLoad({ kind: 'deck-switch', side, direction })
     },
     togglePlaySide: (side: 'A' | 'B') => {
       // AudioContext + <audio> arrancados DENTRO del toque (iOS): si no, el
       // deck «sonaba» (platos girando) pero en silencio.
+      if (guestPlaybackDenied()) return
       primeDeckInGesture(side, true)
       void gate.requestLoad({ kind: 'deck-toggle', side })
     },

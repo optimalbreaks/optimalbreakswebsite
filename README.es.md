@@ -982,6 +982,10 @@ Casos (Kritycal System, Kaos Beat, BrainBass, Lady Waks y Orebeat; el lote del 1
 ---
 
 ## Secciones del sitio
+
+### Sin sesión no suena nada (21 dic 2026)
+
+Sin cuenta se navega, pero no se reproduce ni se guarda. Cada ▶ llama a `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) dentro del clic; sin sesión sale `GuestPlayNotice` («Lo sentimos, pero al no estar logueado…», entrar y volver a la misma página). El enlace compartido sigue con «Toca para escuchar»; el toque abre el aviso. Regla: `reproductor-exclusion-audio`.
 ### Bloqueo — 20 temas en los últimos 30 días (21 dic 2026)
 
 Una cuenta con sesión necesita **20 temas guardados en los últimos 30 días** (ventana móvil). Si no llega, la web sale sombreada con un banner a **`/votatus20`**: el Top 100 en orden aleatorio, sin puestos, sin los temas que ya tiene, y «cargar 100 más» también al azar. `/topalltimes` no cambia. Para votar en el concurso hace falta lo mismo. Detalle: `docs/USER_ENGAGEMENT.md` (*Saves gate*) y regla `top100-auto-voto-artistas`.

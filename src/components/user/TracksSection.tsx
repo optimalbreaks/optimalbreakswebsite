@@ -55,6 +55,7 @@ import {
   normalizeArtistKey,
   splitArtistDisplayLine,
 } from '@/lib/artist-slug-map'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 /** Evita URLs demasiado largas / tope PostgREST al resolver muchos UUIDs con `.in()`. */
 const IN_CHUNK = 200
@@ -624,6 +625,7 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
   const [openYoutubeKey, setOpenYoutubeKey] = useState<string | null>(null)
 
   const toggleYoutubeEmbed = useCallback((key: string) => {
+    if (openYoutubeKey !== key && guestPlaybackDenied()) return
     setOpenYoutubeKey((prev) => {
       if (prev === key) {
         releaseYouTubePlay(key)
@@ -633,7 +635,7 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
       logTrackPlay(key)
       return key
     })
-  }, [])
+  }, [openYoutubeKey])
 
   useEffect(() => {
     return subscribeYouTubePlay((activeId) => {

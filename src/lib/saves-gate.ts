@@ -39,6 +39,35 @@ export function savesGateAllowsPath(pathname: string): boolean {
   return OPEN_SEGMENTS.has(seg)
 }
 
+// --- Sin sesión no suena nada (21 dic 2026) ---
+// Ni ▶ ni «+» sin cuenta. Cada arranque de audio pregunta aquí antes de tocar el
+// <audio> o montar un iframe; si no hay sesión, no arranca y se abre el aviso
+// (GuestPlayNotice, en el layout). El aviso escribe el estado de la sesión en
+// cuanto AuthProvider lo sabe; antes se mira si hay cookie de sesión de Supabase.
+export const GUEST_PLAY_EVENT = 'ob:guest-play'
+let guestKnown: boolean | null = null
+
+export function setGuestPlaybackState(isGuest: boolean | null) {
+  guestKnown = isGuest
+}
+
+function hasSupabaseSessionCookie(): boolean {
+  try {
+    return /(?:^|;\s*)sb-[^=]*-auth-token/.test(document.cookie)
+  } catch {
+    return true
+  }
+}
+
+/** `true` = no hay sesión: no se reproduce y sale el aviso. Llamar dentro del clic. */
+export function guestPlaybackDenied(): boolean {
+  if (typeof window === 'undefined') return false
+  const guest = guestKnown ?? !hasSupabaseSessionCookie()
+  if (!guest) return false
+  window.dispatchEvent(new Event(GUEST_PLAY_EVENT))
+  return true
+}
+
 function hashSeed(seed: string): number {
   let h = 2166136261
   for (let i = 0; i < seed.length; i++) {

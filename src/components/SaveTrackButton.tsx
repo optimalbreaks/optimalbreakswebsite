@@ -246,7 +246,7 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
                 : 'Save tracks from the charts and replay them all from My Tracks.'}
             </p>
             <Link
-              href={`/${resolvedLang}/login`}
+              href={`/${resolvedLang}/login?next=${encodeURIComponent(pathname || `/${resolvedLang}`)}`}
               className="mt-4 block text-center bg-[var(--yellow)] text-[var(--ink)] no-underline hover:bg-white transition-colors"
               style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '13px', letterSpacing: '2px', padding: '10px 14px' }}
             >

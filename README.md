@@ -98,6 +98,10 @@ This split helps the site feel both like an archive and like a living magazine w
 ---
 
 ## User engagement (My Breaks)
+
+### Guests cannot play (21 Dec 2026)
+
+Without a session you can browse but not play or save. Every play entry calls `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) inside the click; guests get `GuestPlayNotice` (sign up / sign in, back to the same page). Shared links still show "tap to listen"; the tap opens the notice. Rule: `reproductor-exclusion-audio`.
 ### Saves gate — 20 tracks in the last 30 days (21 Dec 2026)
 
 A signed-in account needs **20 saved tracks in the last 30 days** (rolling window). Below that, the site is shaded with a banner to **`/votatus20`**: the Top 100 in random order, no ranks, without tracks already saved, "load 100 more" in random order too. `/topalltimes` is unchanged. The contest vote needs the same. Details: `docs/USER_ENGAGEMENT.md` (*Saves gate*).

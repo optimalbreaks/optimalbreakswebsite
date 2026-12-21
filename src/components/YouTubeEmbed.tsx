@@ -15,6 +15,7 @@ import {
   type NowPlayingInfo,
 } from '@/lib/now-playing-session'
 import { extractYouTubeId } from '@/lib/mix-sessions'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 export { extractYouTubeId }
 
@@ -195,6 +196,7 @@ export function LazyYouTubeEmbed({
   }, [mountIframe, embedSrc, iframeId, onPlayRecorded, autoplay, recordPlayOnce])
 
   const handlePlay = () => {
+    if (guestPlaybackDenied()) return
     if (playSlotId) requestYouTubePlay(playSlotId)
     setMountIframe(true)
     recordPlayOnce()
@@ -300,6 +302,7 @@ export function YouTubeClipGrid({ clips, lang }: { clips: YouTubeClip[]; lang: '
   const close = useCallback(() => setOpenId(null), [])
 
   const openClip = useCallback((id: string) => {
+    if (guestPlaybackDenied()) return
     requestYouTubePlay(`voice-clip-${id}`)
     setOpenId(id)
   }, [])

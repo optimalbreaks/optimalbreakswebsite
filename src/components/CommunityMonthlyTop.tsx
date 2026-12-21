@@ -29,7 +29,7 @@ import LoadingBreaks from '@/components/LoadingBreaks'
 import VideoShareButtons from '@/components/VideoShareButtons'
 import { useAuth } from '@/components/AuthProvider'
 import { savedRowsMatcher, useSavedChartTracks, useSavesGate } from '@/hooks/useUserData'
-import { seededShuffle } from '@/lib/saves-gate'
+import { seededShuffle, guestPlaybackDenied } from '@/lib/saves-gate'
 import { aiShareCaption, buildPageVideoCaption, type SharePlatform } from '@/lib/share-caption'
 import type { ReelFormat } from '@/lib/reel-renderer'
 import TrackShareButton, { BandcampLinkButton, BeatportLinkButton, SpotifyLinkButton, TidalLinkButton } from '@/components/TrackShareButton'
@@ -326,6 +326,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
   const [openYoutubeKey, setOpenYoutubeKey] = useState<string | null>(null)
 
   const toggleYoutubeEmbed = useCallback((key: string) => {
+    if (openYoutubeKey !== key && guestPlaybackDenied()) return
     setOpenYoutubeKey((prev) => {
       if (prev === key) {
         releaseYouTubePlay(key)
@@ -335,7 +336,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
       logTrackPlay(key)
       return key
     })
-  }, [])
+  }, [openYoutubeKey])
 
   useEffect(() => {
     return subscribeYouTubePlay((activeId) => {

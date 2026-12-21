@@ -16,7 +16,7 @@ import Footer from '@/components/Footer'
 import { AuthProvider } from '@/components/AuthProvider'
 import LazyDeckAudioProvider from '@/components/LazyDeckAudioProvider'
 import ChartsPromoModal from '@/components/ChartsPromoModal'
-import SavesGate from '@/components/SavesGate'
+import SavesGate, { GuestPlayNotice } from '@/components/SavesGate'
 import CookieBanner from '@/components/CookieBanner'
 import DeferredFonts from '@/components/DeferredFonts'
 import BackToTop from '@/components/BackToTop'
@@ -184,6 +184,7 @@ export default async function LangLayout({
           <DeferredFonts />
           <Header dict={dict} lang={lang} />
           <SavesGate lang={lang} />
+          <GuestPlayNotice lang={lang} />
           <LazyDeckAudioProvider lang={lang} dict={deckDict}>
             <div className="danger-bar" />
             <SectionGuideBar lang={lang} />

@@ -10,8 +10,23 @@ import {
 } from '@/components/DeckAudioProvider'
 import { primeMixInGesture, primePreviewInGesture } from '@/lib/audio-unlock'
 import { stopAllYouTube } from '@/lib/youtube-play-coordinator'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 const noop = () => {}
+
+/** Misma función envuelta en cada render (los efectos que dependen de ella no se relanzan). */
+const guarded = new WeakMap<object, unknown>()
+function guestGuard<A extends unknown[]>(fn: (...args: A) => void): (...args: A) => void {
+  let g = guarded.get(fn) as ((...args: A) => void) | undefined
+  if (!g) {
+    g = (...args: A) => {
+      if (guestPlaybackDenied()) return
+      fn(...args)
+    }
+    guarded.set(fn, g)
+  }
+  return g
+}
 
 /**
  * Preview: carga el motor solo al primer play.
@@ -25,7 +40,7 @@ export function usePreviewAudioGated(): PreviewAudioApi {
   const gate = useAudioEngineGate()
   const live = usePreviewAudioMaybe()
 
-  if (live) return live
+  if (live) return { ...live, playPreviewQueue: guestGuard(live.playPreviewQueue) }
 
   return {
     previewMode: 'idle',
@@ -35,7 +50,7 @@ export function usePreviewAudioGated(): PreviewAudioApi {
     previewGroupKey: null,
     previewBlocked: false,
     playPreviewQueue: (items: PreviewTrack[], startIndex = 0, groupKey?: string) => {
-      if (!items.length) return
+      if (!items.length || guestPlaybackDenied()) return
       const idx = Math.max(0, Math.min(items.length - 1, startIndex))
       stopAllYouTube()
       primePreviewInGesture(items[idx]?.src)
@@ -65,7 +80,7 @@ export function useMixAudioGated(): {
 
   if (live) {
     return {
-      playMix: live.playMix,
+      playMix: guestGuard(live.playMix),
       toggleMixPlayback: live.toggleMixPlayback,
       stopMix: live.stopMix,
       currentMix: live.currentMix,
@@ -75,6 +90,7 @@ export function useMixAudioGated(): {
 
   return {
     playMix: (track) => {
+      if (guestPlaybackDenied()) return
       stopAllYouTube()
       if (track.source === 'mp3') primeMixInGesture(track.src)
       void gate.requestLoad({ kind: 'mix', track })

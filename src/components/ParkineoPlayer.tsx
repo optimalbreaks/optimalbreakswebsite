@@ -10,6 +10,7 @@ import {
   requestYouTubePlay,
   unregisterYouTubeEmbed,
 } from '@/lib/youtube-play-coordinator'
+import { guestPlaybackDenied } from '@/lib/saves-gate'
 
 export type ParkineoPlayable = {
   id: string
@@ -140,6 +141,7 @@ function MixcloudPoster({
         <button
           type="button"
           onClick={() => {
+            if (guestPlaybackDenied()) return
             requestYouTubePlay(slot)
             onPlay?.()
             setOn(true)
