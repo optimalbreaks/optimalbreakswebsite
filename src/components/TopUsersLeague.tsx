@@ -7,6 +7,9 @@
 // demás son «?». Una cuenta admin ve todos los nombres y las notas.
 // Colaboradores y artistas con ficha reclamada no compiten ni salen en la lista.
 // El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
+// La clasificación es del mes natural de Madrid: se cierra el último día y el
+// día 1 empieza de cero. El bloque «Qué consigo con mis puntos» (`#premios`)
+// cuenta el cierre mensual y los premios a los ganadores del mes.
 // ============================================
 
 'use client'
@@ -49,8 +52,8 @@ const FACETS: Array<{
     key: 'fidelity',
     es: 'Fidelidad',
     en: 'Loyalty',
-    helpEs: 'Días distintos de los últimos 30 en los que has entrado o has tenido actividad. Cuantos más días, más puntos. Entrar muchas veces el mismo día no suma más.',
-    helpEn: 'Distinct days in the last 30 on which you visited or did something. More days means more points. Visiting many times on the same day does not add more.',
+    helpEs: 'Días distintos de este mes en los que has entrado o has tenido actividad. Cuantos más días, más puntos. Entrar muchas veces el mismo día no suma más.',
+    helpEn: 'Distinct days this month on which you visited or did something. More days means more points. Visiting many times on the same day does not add more.',
     tipEs: 'Entra con tu sesión iniciada varios días a la semana, aunque sea un rato. Una visita corta cuenta lo mismo que pasar el día entero en la web.',
     tipEn: 'Drop by several days a week while signed in, even for a few minutes. A short visit counts the same as a whole day on the site.',
   },
@@ -58,8 +61,8 @@ const FACETS: Array<{
     key: 'votes',
     es: 'Votos',
     en: 'Votes',
-    helpEs: 'Tus «+» de los últimos 30 días. Cada día cuenta hasta un tope, así que guardar muchos temas de golpe no llena la columna.',
-    helpEn: 'Your saves over the last 30 days. Each day counts up to a cap, so saving a lot of tracks at once does not fill the column.',
+    helpEs: 'Tus «+» de este mes. Cada día cuenta hasta un tope, así que guardar muchos temas de golpe no llena la columna.',
+    helpEn: 'Your saves this month. Each day counts up to a cap, so saving a lot of tracks at once does not fill the column.',
     tipEs: 'Pulsa «+» en los temas que te gustan, unos pocos cada día. Repartir los votos a lo largo del mes sube más que guardar cien en una tarde.',
     tipEn: 'Hit "+" on the tracks you like, a few each day. Spreading your votes across the month lifts this more than saving a hundred in one afternoon.',
   },
@@ -67,8 +70,8 @@ const FACETS: Array<{
     key: 'listens',
     es: 'Escucha',
     en: 'Listening',
-    helpEs: 'Temas distintos que has puesto a sonar. Cada día cuenta hasta un tope: dejar la lista sonando toda la noche no llena la columna.',
-    helpEn: 'Distinct tracks you have played. Each day counts up to a cap, so leaving a playlist running all night does not fill the column.',
+    helpEs: 'Temas distintos que has puesto a sonar este mes. Cada día cuenta hasta un tope: dejar la lista sonando toda la noche no llena la columna.',
+    helpEn: 'Distinct tracks you have played this month. Each day counts up to a cap, so leaving a playlist running all night does not fill the column.',
     tipEs: 'Pon a sonar temas distintos cada día. Lo que cuenta es la variedad: repetir el mismo tema el mismo día no suma.',
     tipEn: 'Play different tracks every day. Variety is what counts: playing the same track again on the same day does not add.',
   },
@@ -76,8 +79,8 @@ const FACETS: Array<{
     key: 'time',
     es: 'Tiempo',
     en: 'Time',
-    helpEs: 'Minutos que ha sonado la música en tu cuenta. Cuenta el audio de la web. Los vídeos de YouTube y SoundCloud no suman. Cada día tiene un tope.',
-    helpEn: 'Minutes of music played on your account. It counts audio hosted on the site. YouTube and SoundCloud videos do not. Each day has a cap.',
+    helpEs: 'Minutos que ha sonado la música en tu cuenta este mes. Cuenta el audio de la web. Los vídeos de YouTube y SoundCloud no suman. Cada día tiene un tope.',
+    helpEn: 'Minutes of music played on your account this month. It counts audio hosted on the site. YouTube and SoundCloud videos do not. Each day has a cap.',
     tipEs: 'Deja sonar los temas y las sesiones en el reproductor de la web. Saltar de tema a los pocos segundos casi no suma: cuentan los minutos que suena de verdad.',
     tipEn: 'Let tracks and sets play in the site player. Skipping after a few seconds adds next to nothing: what counts is the minutes that actually play.',
   },
@@ -94,8 +97,8 @@ const FACETS: Array<{
     key: 'fresh',
     es: 'Al día',
     en: 'Up to date',
-    helpEs: 'Novedades de los últimos 30 días que has escuchado. Cada día cuenta hasta un tope.',
-    helpEn: 'Releases from the last 30 days that you have played. Each day counts up to a cap.',
+    helpEs: 'Novedades que has escuchado este mes: temas que llevaban menos de 30 días en la calle cuando los pusiste. Cada día cuenta hasta un tope.',
+    helpEn: 'New releases you have played this month: tracks that had been out for less than 30 days when you played them. Each day counts up to a cap.',
     tipEs: 'Escucha lo que acaba de salir. Lo tienes en Tracks, en las últimas semanas de New Releases.',
     tipEn: 'Listen to what has just come out. You will find it in Tracks, in the latest New Releases weeks.',
   },
@@ -103,15 +106,18 @@ const FACETS: Array<{
     key: 'shares',
     es: 'Compartir',
     en: 'Sharing',
-    helpEs: 'Veces que has pulsado compartir. Cada día cuenta hasta un tope, y repetir el mismo enlace el mismo día no suma.',
-    helpEn: 'Times you have tapped share. Each day counts up to a cap, and sharing the same link again on the same day does not add.',
+    helpEs: 'Veces que has pulsado compartir este mes. Cada día cuenta hasta un tope, y repetir el mismo enlace el mismo día no suma.',
+    helpEn: 'Times you have tapped share this month. Each day counts up to a cap, and sharing the same link again on the same day does not add.',
     tipEs: 'Usa el botón de compartir de un tema, una sesión, un artista, un evento o un artículo. Cada enlace distinto suma una vez al día.',
     tipEn: 'Use the share button on a track, a set, an artist, an event or an article. Each different link adds once a day.',
   },
 ]
 
-/** Lo que vale para todas las columnas, debajo de las siete tarjetas. */
-const LEAGUE_NOTES: Array<{ es: string; en: string }> = [
+/**
+ * Lo que vale para todas las columnas, debajo de las siete tarjetas.
+ * `onlyMonth` = la nota solo sale mientras ese mes está en juego.
+ */
+const LEAGUE_NOTES: Array<{ es: string; en: string; onlyMonth?: string }> = [
   {
     es: 'Hace falta tener la sesión iniciada. Lo que escuchas, votas o compartes sin entrar en tu cuenta no suma.',
     en: 'You need to be signed in. What you play, vote or share while signed out does not add.',
@@ -121,16 +127,17 @@ const LEAGUE_NOTES: Array<{ es: string; en: string }> = [
     en: 'Every column has a daily cap. Consistency wins: one big day does not make up for three weeks away.',
   },
   {
-    es: 'Cuentan los últimos 30 días. Lo de hace más de un mes deja de sumar, así que el puesto hay que mantenerlo.',
-    en: 'Only the last 30 days count. Anything older stops adding, so a rank has to be kept up.',
+    es: 'Cuenta solo el mes en curso. El día 1 todo el mundo empieza de cero y los puntos se van sumando hasta el último día.',
+    en: 'Only the current month counts. On the 1st everyone starts from zero and points add up until the last day.',
   },
   {
     es: 'La tabla se recalcula cada pocos minutos. Si acabas de votar o de escuchar, espera un poco y recarga.',
     en: 'The table is recalculated every few minutes. If you have just voted or listened, wait a little and reload.',
   },
   {
-    es: 'Tiempo y Compartir empezaron a contarse el 22 de diciembre de 2026. Por eso ahora salen bajas para todo el mundo.',
-    en: 'Time and Sharing started being counted on 22 December 2026. That is why they are low for everyone right now.',
+    es: 'Tiempo y Compartir empezaron a contarse el 22 de diciembre de 2026. Por eso en diciembre salen bajas para todo el mundo.',
+    en: 'Time and Sharing started being counted on 22 December 2026. That is why they are low for everyone in December.',
+    onlyMonth: '2026-12',
   },
   {
     es: 'Si entras en el Top 15 sale tu nombre de perfil, nunca tus notas. Si prefieres salir como usuario anónimo, apaga «Lista pública» en Mi cuenta › Perfil › Privacidad.',
@@ -141,6 +148,20 @@ const LEAGUE_NOTES: Array<{ es: string; en: string }> = [
 const TOTAL_HELP = {
   es: 'La media de las siete columnas. Todas pesan lo mismo.',
   en: 'The average of the seven columns. They all weigh the same.',
+}
+
+/** «diciembre de 2026» / «December 2026» a partir de `YYYY-MM`. */
+function monthLabel(month: string, es: boolean): string {
+  const d = new Date(`${month}-01T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)
+}
+
+/** «31 de diciembre» / «31 December» a partir de `YYYY-MM-DD`. */
+function dayLabel(day: string, es: boolean): string {
+  const d = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return ''
+  return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(d)
 }
 
 function fmt1(n: number, es: boolean): string {
@@ -183,6 +204,10 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const topRows: LeagueRow[] = Array.isArray(view?.rows) ? view.rows : []
   const rowAt = (pos: number) => topRows.find((row) => row.rank === pos)
   const topSize = view?.topSize ?? 15
+  const monthName = view?.month ? monthLabel(view.month, es) : ''
+  const closeDay = view?.closesOn ? dayLabel(view.closesOn, es) : ''
+  const daysLeft = view?.daysLeft ?? 0
+  const notes = LEAGUE_NOTES.filter((note) => !note.onlyMonth || note.onlyMonth === view?.month)
   const inTop = Boolean(me && me.rank !== null && me.rank <= topSize)
   const showOutsideRow = Boolean(me && !inTop)
   const rows = Array.from({ length: topSize }, (_, i) => i + 1)
@@ -226,8 +251,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             <div>
               <div className="sec-tag bg-[var(--yellow)]">
                 {es
-                  ? `Liga de usuarios · últimos ${view?.windowDays ?? 30} días`
-                  : `User league · last ${view?.windowDays ?? 30} days`}
+                  ? `Liga de usuarios · ${monthName || 'mes en curso'}`
+                  : `User league · ${monthName || 'this month'}`}
               </div>
               <h1 className="sec-title sec-title--compact">
                 Top
@@ -240,19 +265,28 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               >
                 {view?.isAdmin
                   ? es
-                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
-                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
+                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
+                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
                   : es
-                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
-                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures. Listen, vote, drop by often and share to figure out how to climb.'}
+                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y los ganadores del mes se llevan premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide.'
+                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and the winners of the month get a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures.'}
               </p>
-              <a
-                href="#como-subir"
-                className="mt-4 inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
-                style={{ ...DISPLAY, fontSize: '11px' }}
-              >
-                {es ? 'Cómo ganar puntos ↓' : 'How to earn points ↓'}
-              </a>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <a
+                  href="#como-subir"
+                  className="inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                  style={{ ...DISPLAY, fontSize: '11px' }}
+                >
+                  {es ? 'Cómo ganar puntos ↓' : 'How to earn points ↓'}
+                </a>
+                <a
+                  href="#premios"
+                  className="inline-block border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-2 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--yellow)]"
+                  style={{ ...DISPLAY, fontSize: '11px' }}
+                >
+                  {es ? 'Qué consigo con mis puntos ↓' : 'What do my points get me ↓'}
+                </a>
+              </div>
             </div>
 
             <dl className="m-0 grid grid-cols-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)] self-start lg:self-end">
@@ -320,7 +354,9 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             <div className="mb-6 border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)]">
               <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--ink)] text-[var(--paper)] px-4 py-2.5">
                 <span style={{ ...HEAD, color: 'var(--yellow)' }}>
-                  {es ? 'Tu ficha actual · últimos 30 días' : 'Your current scorecard · last 30 days'}
+                  {es
+                    ? `Tu ficha · ${monthName || 'este mes'}`
+                    : `Your scorecard · ${monthName || 'this month'}`}
                 </span>
                 <span style={{ ...HEAD }}>
                   {me.rank
@@ -328,8 +364,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                       ? `Puesto #${me.rank} de ${view?.totalUsers ?? '—'}`
                       : `Rank #${me.rank} of ${view?.totalUsers ?? '—'}`
                     : es
-                      ? 'Sin actividad en los últimos 30 días'
-                      : 'No activity in the last 30 days'}
+                      ? 'Sin actividad este mes'
+                      : 'No activity this month'}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -426,7 +462,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 ) : rows.length === 0 ? (
                   <tr className="border-t-[2px] border-[var(--ink)] bg-white">
                     <td colSpan={10} className="py-6 px-4 text-center" style={{ ...MONO, fontSize: '13px' }}>
-                      {es ? 'Todavía no hay usuarios activos en los últimos 30 días.' : 'No active users in the last 30 days yet.'}
+                      {es ? 'Todavía no hay usuarios activos este mes. La clasificación acaba de empezar.' : 'No active users this month yet. The league has just started.'}
                     </td>
                   </tr>
                 ) : (
@@ -536,8 +572,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                                 ? `• • •   Tu posición actual fuera del Top ${topSize}   • • •`
                                 : `• • •   Your current rank outside the Top ${topSize}   • • •`
                               : es
-                                ? '• • •   Aún sin actividad en los últimos 30 días   • • •'
-                                : '• • •   No activity in the last 30 days yet   • • •'}
+                                ? '• • •   Aún sin actividad este mes   • • •'
+                                : '• • •   No activity this month yet   • • •'}
                           </td>
                         </tr>
                         <tr className="border-t-[2px] border-[var(--ink)] bg-[var(--yellow)]">
@@ -589,11 +625,66 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             {es
               ? view?.isAdmin
                 ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
-                : 'La tabla se actualiza con los últimos 30 días de actividad. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                : 'La tabla cuenta la actividad del mes en curso. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
               : view?.isAdmin
                 ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures, without the exact formula.'
-                : 'The table refreshes on a rolling 30-day window. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures, without the exact formula.'}
+                : 'The table counts activity in the current month. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures, without the exact formula.'}
           </p>
+
+          {/* Qué consigo con mis puntos: cierre mensual y premios */}
+          <div id="premios" className="mt-12 sm:mt-16 scroll-mt-28">
+            <div className="sec-tag bg-[var(--yellow)]">
+              {es ? 'Premios' : 'Prizes'}
+            </div>
+            <h2 className="m-0 mt-3" style={{ ...DISPLAY, fontSize: 'clamp(22px, 4vw, 36px)', lineHeight: 1.1 }}>
+              {es ? '¿Qué consigo con mis puntos?' : 'What do my points get me?'}
+            </h2>
+            <p
+              className="mt-4 mb-0 max-w-[760px]"
+              style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
+            >
+              {es
+                ? 'Esta clasificación se cierra cada mes. Quien acaba el mes arriba es ganador del mes y se lleva un premio.'
+                : 'This league closes every month. Whoever ends the month at the top is a winner of the month and gets a prize.'}
+            </p>
+
+            <ol className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-3">
+              <li className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)]">
+                <h3 className="m-0 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)]" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                  {es ? 'Se cierra cada mes' : 'It closes every month'}
+                </h3>
+                <p className="m-0 px-3 py-3" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
+                  {monthName && closeDay
+                    ? es
+                      ? `La clasificación de ${monthName} se cierra el ${closeDay} a medianoche, hora de Madrid. ${daysLeft === 1 ? 'Hoy es el último día.' : `Quedan ${daysLeft} días.`} La tabla se guarda tal como queda esa noche.`
+                      : `The ${monthName} league closes on ${closeDay} at midnight, Madrid time. ${daysLeft === 1 ? 'Today is the last day.' : `${daysLeft} days left.`} The table is saved as it stands that night.`
+                    : es
+                      ? 'La clasificación se cierra el último día de cada mes a medianoche, hora de Madrid. La tabla se guarda tal como queda esa noche.'
+                      : 'The league closes on the last day of each month at midnight, Madrid time. The table is saved as it stands that night.'}
+                </p>
+              </li>
+              <li className="flex flex-col border-[3px] border-[var(--ink)] bg-[var(--yellow)] shadow-[5px_5px_0_var(--ink)]">
+                <h3 className="m-0 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--yellow)]" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                  {es ? 'Ganadores del mes' : 'Winners of the month'}
+                </h3>
+                <p className="m-0 px-3 py-3" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
+                  {es
+                    ? 'Los ganadores de cada mes reciben premios. Pueden ser entradas, camisetas, un CD o un vinilo.'
+                    : 'The winners of each month get prizes. They can be tickets, T-shirts, a CD or a vinyl record.'}
+                </p>
+              </li>
+              <li className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)]">
+                <h3 className="m-0 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)]" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                  {es ? 'El día 1, de cero' : 'From zero on the 1st'}
+                </h3>
+                <p className="m-0 px-3 py-3" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
+                  {es
+                    ? 'Al cerrar, los puntos se ponen a cero y empieza la clasificación del mes siguiente. Hay ganadores los doce meses del año. Empezamos en diciembre de 2026.'
+                    : 'When it closes, points go back to zero and the next month’s league begins. There are winners all twelve months of the year. We start in December 2026.'}
+                </p>
+              </li>
+            </ol>
+          </div>
 
           {/* Cómo ganar puntos: qué mide cada columna y cómo sumar en ella */}
           <div id="como-subir" className="mt-12 sm:mt-16 scroll-mt-28">
@@ -691,7 +782,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 {es ? 'Ten en cuenta' : 'Keep in mind'}
               </h3>
               <ul className="m-0 mt-3 grid list-none gap-2 p-0 md:grid-cols-2">
-                {LEAGUE_NOTES.map((note) => (
+                {notes.map((note) => (
                   <li key={note.en} className="flex gap-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
                     <span aria-hidden style={{ fontWeight: 700 }}>→</span>
                     <span>{es ? note.es : note.en}</span>

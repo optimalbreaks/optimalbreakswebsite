@@ -17,8 +17,8 @@ export async function generateMetadata({
   const url = `${SITE_URL}/${lang}/topusers`
   const title = es ? 'Top Users — Liga de usuarios | Optimal Breaks' : 'Top Users — User League | Optimal Breaks'
   const description = es
-    ? 'Clasificación de usuarios activos de Optimal Breaks en los últimos 30 días. Siete baremos, tu puesto y tus notas en privado.'
-    : 'Optimal Breaks active users standings over the last 30 days. Seven scores, your rank and ratings in private.'
+    ? 'Clasificación mensual de usuarios activos de Optimal Breaks. Siete baremos, tu puesto, tus notas en privado y premios para los ganadores de cada mes.'
+    : 'Optimal Breaks monthly standings of active users. Seven scores, your rank, your ratings in private and prizes for the winners of each month.'
 
   return {
     title,

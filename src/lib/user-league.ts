@@ -1,9 +1,9 @@
 // ============================================
-// OPTIMAL BREAKS — Liga de usuarios: recogida de datos (22 dic 2026)
+// OPTIMAL BREAKS — Liga de usuarios: recogida de datos y clasificación (22 dic 2026)
 // ----------------------------------------------
 // Tres datos que no existían y que la liga necesita (docs/VOTOS_GAMIFICACION.md):
 // qué días entra la cuenta, cuánto tiempo escucha y qué comparte. Migración 123.
-// De momento solo se guardan: la tabla de la liga no está hecha.
+// Más abajo, el cálculo de Top Users y su cierre mensual (migración 124).
 // Solo servidor (service role). Ninguna función lanza: si falla, se pierde el
 // apunte y la petición que la llamó sigue igual.
 // ============================================
@@ -67,9 +67,13 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 }
 
 // ─── Cálculo de la clasificación Top Users (22 dic 2026) ────────────────────
-// 7 columnas de 0 a 10 sobre los últimos 30 días de Madrid, media aritmética.
+// 7 columnas de 0 a 10 sobre el mes natural de Madrid, media aritmética.
 // Todas llevan tope diario para que un volcado o una cola dejada toda la noche
 // no gane. Las cuentas admin (Optimal Breaks) no entran.
+// Cierre mensual (22 dic 2026): el día 1 todo el mundo vuelve a cero, porque el
+// mes nuevo solo lee sus días. La tabla final del mes que acaba se guarda en
+// `user_league_results` (migración 124) la primera vez que alguien pide la
+// clasificación tras el cambio de mes. Es lo que vale para los premios del mes.
 // Fuera de la liga: admin, colaboradores (`profiles.role`) y artistas con
 // ficha reclamada (`artists.claimed_by`). El fichaje editorial sí compite.
 // Al cliente van su fila y los nombres del Top 15 de quien tiene la lista
@@ -77,11 +81,42 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 // sale sin nombre. Las notas de los demás solo las recibe la cuenta admin.
 // Nunca el id ni el correo.
 
-export const LEAGUE_WINDOW_DAYS = 30
 export const LEAGUE_TOP_SIZE = 15
+/** Primer mes con clasificación. Los anteriores no se cierran. */
+export const LEAGUE_FIRST_MONTH = '2026-12'
 const LEAGUE_CACHE_MS = 5 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
+/** Una novedad cuenta en «Al día» si salió como mucho estos días antes de escucharla. */
+const FRESH_DAYS = 30
+/** Criterio mira si el tema se escuchó antes de votarlo hasta estos días antes del mes. */
+const TASTE_LOOKBACK_DAYS = 30
 
+/** Un mes de Madrid: `key` = `YYYY-MM`, días en `YYYY-MM-DD`. */
+interface LeaguePeriod {
+  key: string
+  startDay: string
+  endDay: string
+  days: number
+}
+
+function monthPeriod(key: string): LeaguePeriod {
+  const [y, m] = key.split('-').map(Number)
+  const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+  return { key, startDay: `${key}-01`, endDay: `${key}-${String(days).padStart(2, '0')}`, days }
+}
+
+function previousMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number)
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
+}
+
+/** Suma (o resta) días a un `YYYY-MM-DD`. */
+function shiftDay(day: string, delta: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + delta * DAY_MS).toISOString().slice(0, 10)
+}
+
+// Los topes totales están pensados para un mes de 30 días; se ajustan a los
+// días del mes (28 a 31) para que llegar a 10 cueste lo mismo todos los meses.
 const CAPS = {
   votesPerDay: 5,
   votesMax: 100,
@@ -123,7 +158,12 @@ export interface LeagueRow {
 export interface LeagueView {
   topSize: number
   totalUsers: number
-  windowDays: number
+  /** Mes en juego, `YYYY-MM` de Madrid. */
+  month: string
+  /** Último día que cuenta, `YYYY-MM-DD`. Se cierra esa medianoche de Madrid. */
+  closesOn: string
+  /** Días que quedan, contando hoy. */
+  daysLeft: number
   isAdmin: boolean
   /** Admin, colaborador o artista con ficha reclamada: no compite. */
   excluded: boolean
@@ -153,8 +193,11 @@ type RankedUser = {
   total: number
 }
 
+type ScoredUser = { userId: string; scores: LeagueScores; total: number }
+
 let cachedBoard: {
   at: number
+  period: LeaguePeriod
   adminIds: Set<string>
   excludedIds: Set<string>
   byUser: Map<string, RankedUser>
@@ -179,16 +222,16 @@ function sumSetCapped(perDay: Map<string, Set<string>>, cap: number): number {
   return n
 }
 
-async function loadLeagueBoard(svc: Svc) {
-  if (cachedBoard && Date.now() - cachedBoard.at < LEAGUE_CACHE_MS) return cachedBoard
+/** Calcula la clasificación de un mes de Madrid, ya ordenada. */
+async function computeStandings(svc: Svc, period: LeaguePeriod) {
+  // La BD filtra con 3 h de margen por cada lado; el corte exacto lo hace el
+  // día de Madrid de cada fila.
+  const fromIso = new Date(Date.parse(`${period.startDay}T00:00:00Z`) - 3 * 3600_000).toISOString()
+  const toIso = new Date(Date.parse(`${period.endDay}T00:00:00Z`) + 27 * 3600_000).toISOString()
+  const playsFromIso = new Date(Date.parse(fromIso) - TASTE_LOOKBACK_DAYS * DAY_MS).toISOString()
+  const freshFromDay = shiftDay(period.startDay, -FRESH_DAYS)
 
-  const now = Date.now()
-  const since30Ms = now - LEAGUE_WINDOW_DAYS * DAY_MS
-  const since30Iso = new Date(since30Ms).toISOString()
-  const since60Iso = new Date(now - 60 * DAY_MS).toISOString()
-  const sinceDay = madridDayKey(now - (LEAGUE_WINDOW_DAYS - 1) * DAY_MS)
-
-  const [saves, plays60, freshRows, activeDays, listenDays, shareRows, staff, claimed] = await Promise.all([
+  const [saves, plays, freshRows, activeDays, listenDays, shareRows, staff, claimed] = await Promise.all([
     fetchAllPagesByCursor<{
       id: string
       user_id: string
@@ -200,7 +243,8 @@ async function loadLeagueBoard(svc: Svc) {
       let q = svc
         .from('saved_chart_tracks')
         .select('id, user_id, track_source, track_id, canonical_url, created_at')
-        .gte('created_at', since30Iso)
+        .gte('created_at', fromIso)
+        .lt('created_at', toIso)
         .order('id')
         .limit(limit)
       if (after) q = q.gt('id', after)
@@ -216,7 +260,8 @@ async function loadLeagueBoard(svc: Svc) {
         .from('track_play_events')
         .select('id, user_id, canonical_key, created_at')
         .not('user_id', 'is', null)
-        .gte('created_at', since60Iso)
+        .gte('created_at', playsFromIso)
+        .lt('created_at', toIso)
         .order('id')
         .limit(limit)
       if (after) q = q.gt('id', after)
@@ -230,7 +275,7 @@ async function loadLeagueBoard(svc: Svc) {
       let q = svc
         .from('chart_featured_tracks')
         .select('id, link_url, release_date')
-        .gte('release_date', sinceDay)
+        .gte('release_date', freshFromDay)
         .order('id')
         .limit(limit)
       if (after) q = q.gt('id', after)
@@ -240,7 +285,8 @@ async function loadLeagueBoard(svc: Svc) {
       svc
         .from('user_active_days')
         .select('user_id, day')
-        .gte('day', sinceDay)
+        .gte('day', period.startDay)
+        .lte('day', period.endDay)
         .order('day')
         .order('user_id')
         .range(from, to),
@@ -249,7 +295,8 @@ async function loadLeagueBoard(svc: Svc) {
       svc
         .from('user_listen_days')
         .select('user_id, day, seconds')
-        .gte('day', sinceDay)
+        .gte('day', period.startDay)
+        .lte('day', period.endDay)
         .order('day')
         .order('user_id')
         .range(from, to),
@@ -258,7 +305,8 @@ async function loadLeagueBoard(svc: Svc) {
       svc
         .from('share_events')
         .select('id, user_id, day')
-        .gte('day', sinceDay)
+        .gte('day', period.startDay)
+        .lte('day', period.endDay)
         .order('id')
         .range(from, to),
     ),
@@ -287,12 +335,21 @@ async function loadLeagueBoard(svc: Svc) {
     if (row.claimed_by) excludedIds.add(row.claimed_by)
   }
 
-  const freshKeys = new Set<string>()
+  // Fecha de salida de cada novedad. Una escucha cuenta en «Al día» si el tema
+  // salió como mucho `FRESH_DAYS` días antes de ese día (un adelanto también).
+  const freshRelease = new Map<string, string>()
   for (const f of freshRows) {
     if (!f.release_date) continue
+    const rel = f.release_date.slice(0, 10)
     const k = normalizeTrackCanonicalUrl(f.link_url)
-    if (k) freshKeys.add(k)
-    freshKeys.add(fallbackTrackCanonicalKey('featured', f.id))
+    if (k) freshRelease.set(k, rel)
+    freshRelease.set(fallbackTrackCanonicalKey('featured', f.id), rel)
+  }
+  const freshFloorByDay = new Map<string, string>()
+  const freshFloor = (day: string) => {
+    let floor = freshFloorByDay.get(day)
+    if (!floor) freshFloorByDay.set(day, (floor = shiftDay(day, -FRESH_DAYS)))
+    return floor
   }
 
   type Acc = {
@@ -325,25 +382,27 @@ async function loadLeagueBoard(svc: Svc) {
     return a
   }
 
-  // Primera reproducción por (usuario, pista) en los últimos 60 días (para Criterio).
+  // Primera reproducción por (usuario, pista), desde 30 días antes del mes (para Criterio).
   const firstPlayAt = new Map<string, number>()
-  for (const p of plays60) {
+  for (const p of plays) {
     if (!p.user_id || excludedIds.has(p.user_id)) continue
     const key = normalizeTrackCanonicalUrl(p.canonical_key) || p.canonical_key.trim().toLowerCase()
     if (!key) continue
     const ts = Date.parse(p.created_at)
+    const d = madridDayKey(ts)
+    if (d > period.endDay) continue
     const pk = `${p.user_id}|${key}`
     const prev = firstPlayAt.get(pk)
     if (prev === undefined || ts < prev) firstPlayAt.set(pk, ts)
 
-    if (ts < since30Ms) continue
+    if (d < period.startDay) continue
     const a = accOf(p.user_id)
-    const d = madridDayKey(ts)
     a.days.add(d)
     let set = a.listensByDay.get(d)
     if (!set) a.listensByDay.set(d, (set = new Set()))
     set.add(key)
-    if (freshKeys.has(key)) {
+    const released = freshRelease.get(key)
+    if (released && released >= freshFloor(d)) {
       let fset = a.freshByDay.get(d)
       if (!fset) a.freshByDay.set(d, (fset = new Set()))
       fset.add(key)
@@ -352,9 +411,10 @@ async function loadLeagueBoard(svc: Svc) {
 
   for (const s of saves) {
     if (excludedIds.has(s.user_id)) continue
-    const a = accOf(s.user_id)
     const ts = Date.parse(s.created_at)
     const d = madridDayKey(ts)
+    if (d < period.startDay || d > period.endDay) continue
+    const a = accOf(s.user_id)
     a.days.add(d)
     a.votesByDay.set(d, (a.votesByDay.get(d) ?? 0) + 1)
     a.votesRaw += 1
@@ -384,19 +444,21 @@ async function loadLeagueBoard(svc: Svc) {
     a.sharesByDay.set(r.day, (a.sharesByDay.get(r.day) ?? 0) + 1)
   }
 
-  const list: Array<{ userId: string; scores: LeagueScores; total: number }> = []
+  // Lo que hay que juntar en el mes entero para el 10, según los días que tiene.
+  const scale = period.days / 30
+  const list: ScoredUser[] = []
   for (const [userId, a] of users) {
-    const fidRaw = clamp10((a.days.size / LEAGUE_WINDOW_DAYS) * 10)
-    const votRaw = clamp10((sumCapped(a.votesByDay, CAPS.votesPerDay) / CAPS.votesMax) * 10)
-    const lisRaw = clamp10((sumSetCapped(a.listensByDay, CAPS.listensPerDay) / CAPS.listensMax) * 10)
+    const fidRaw = clamp10((a.days.size / period.days) * 10)
+    const votRaw = clamp10((sumCapped(a.votesByDay, CAPS.votesPerDay) / (CAPS.votesMax * scale)) * 10)
+    const lisRaw = clamp10((sumSetCapped(a.listensByDay, CAPS.listensPerDay) / (CAPS.listensMax * scale)) * 10)
     const minCap = sumCapped(a.listenSecByDay, CAPS.listenSecPerDay) / 60
-    const timRaw = clamp10((minCap / CAPS.listenMinMax) * 10)
+    const timRaw = clamp10((minCap / (CAPS.listenMinMax * scale)) * 10)
     const tasRaw =
       a.votesRaw > 0
         ? clamp10((a.heardBeforeVote / a.votesRaw) * Math.min(1, a.votesRaw / CAPS.tasteMinVotes) * 10)
         : 0
-    const freRaw = clamp10((sumSetCapped(a.freshByDay, CAPS.freshPerDay) / CAPS.freshMax) * 10)
-    const shaRaw = clamp10((sumCapped(a.sharesByDay, CAPS.sharesPerDay) / CAPS.sharesMax) * 10)
+    const freRaw = clamp10((sumSetCapped(a.freshByDay, CAPS.freshPerDay) / (CAPS.freshMax * scale)) * 10)
+    const shaRaw = clamp10((sumCapped(a.sharesByDay, CAPS.sharesPerDay) / (CAPS.sharesMax * scale)) * 10)
 
     const scores: LeagueScores = {
       fidelity: round1(fidRaw),
@@ -429,6 +491,59 @@ async function loadLeagueBoard(svc: Svc) {
       x.userId.localeCompare(y.userId),
   )
 
+  return { list, adminIds, excludedIds }
+}
+
+/** Meses que esta lambda ya sabe cerrados: evita preguntar en cada recálculo. */
+const closedMonths = new Set<string>()
+
+/**
+ * Guarda la tabla final de un mes que ya acabó, una sola vez. La hace la
+ * primera petición tras el cambio de mes. Si falla, no rompe la página y lo
+ * reintenta el siguiente recálculo. Primero van las filas y al final la marca
+ * del mes: un corte a medias se repite entero (las filas ya puestas se saltan).
+ */
+async function closeMonthIfPending(svc: Svc, key: string): Promise<void> {
+  try {
+    if (key < LEAGUE_FIRST_MONTH || closedMonths.has(key)) return
+    const { data, error } = await svc.from('user_league_months').select('month').eq('month', key).maybeSingle()
+    if (error) return
+    if (data) {
+      closedMonths.add(key)
+      return
+    }
+    const { list } = await computeStandings(svc, monthPeriod(key))
+    const CHUNK = 500
+    for (let i = 0; i < list.length; i += CHUNK) {
+      const rows = list.slice(i, i + CHUNK).map((item, idx) => ({
+        month: key,
+        user_id: item.userId,
+        rank: i + idx + 1,
+        total: item.total,
+        scores: item.scores,
+      }))
+      const { error: rowsError } = await svc
+        .from('user_league_results')
+        .upsert(rows, { onConflict: 'month,user_id', ignoreDuplicates: true })
+      if (rowsError) return
+    }
+    const { error: monthError } = await svc
+      .from('user_league_months')
+      .upsert({ month: key, total_users: list.length }, { onConflict: 'month', ignoreDuplicates: true })
+    if (!monthError) closedMonths.add(key)
+  } catch { /* no-op */ }
+}
+
+async function loadLeagueBoard(svc: Svc) {
+  const monthKey = madridDayKey().slice(0, 7)
+  if (cachedBoard && cachedBoard.period.key === monthKey && Date.now() - cachedBoard.at < LEAGUE_CACHE_MS) {
+    return cachedBoard
+  }
+
+  const period = monthPeriod(monthKey)
+  await closeMonthIfPending(svc, previousMonthKey(monthKey))
+  const { list, adminIds, excludedIds } = await computeStandings(svc, period)
+
   const byUser = new Map<string, RankedUser>()
   list.forEach((item, idx) => {
     byUser.set(item.userId, { ...item, rank: idx + 1 })
@@ -460,6 +575,7 @@ async function loadLeagueBoard(svc: Svc) {
 
   cachedBoard = {
     at: Date.now(),
+    period,
     adminIds,
     excludedIds,
     byUser,
@@ -482,14 +598,20 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
     rank: row.rank,
     name: row.isPublic ? row.name : '',
   }))
+  const today = madridDayKey()
+  const base = {
+    topSize,
+    totalUsers: board.totalUsers,
+    month: board.period.key,
+    closesOn: board.period.endDay,
+    daysLeft: Math.max(1, board.period.days - Number(today.slice(8, 10)) + 1),
+  }
   if (!userId) {
-    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, excluded: false, me: null, rows: publicRows }
+    return { ...base, isAdmin: false, excluded: false, me: null, rows: publicRows }
   }
   if (board.adminIds.has(userId)) {
     return {
-      topSize,
-      totalUsers: board.totalUsers,
-      windowDays: LEAGUE_WINDOW_DAYS,
+      ...base,
       isAdmin: true,
       excluded: true,
       me: null,
@@ -504,9 +626,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   }
   if (board.excludedIds.has(userId)) {
     return {
-      topSize,
-      totalUsers: board.totalUsers,
-      windowDays: LEAGUE_WINDOW_DAYS,
+      ...base,
       isAdmin: false,
       excluded: true,
       me: null,
@@ -515,9 +635,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   }
   const mine = board.byUser.get(userId)
   return {
-    topSize,
-    totalUsers: board.totalUsers,
-    windowDays: LEAGUE_WINDOW_DAYS,
+    ...base,
     isAdmin: false,
     excluded: false,
     rows: publicRows,

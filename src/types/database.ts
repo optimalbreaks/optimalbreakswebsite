@@ -518,6 +518,18 @@ export interface Database {
         Update: never
         Relationships: DbRelationship[]
       }
+      user_league_months: {
+        Row: UserLeagueMonthRow
+        Insert: Pick<UserLeagueMonthRow, 'month' | 'total_users'>
+        Update: never
+        Relationships: DbRelationship[]
+      }
+      user_league_results: {
+        Row: UserLeagueResultRow
+        Insert: Omit<UserLeagueResultRow, 'created_at'>
+        Update: never
+        Relationships: DbRelationship[]
+      }
       share_segment_starts: {
         Row: ShareSegmentStartRow
         Insert: Pick<ShareSegmentStartRow, 'key' | 'start_sec'> & Partial<Pick<ShareSegmentStartRow, 'updated_by' | 'updated_at'>>
@@ -821,6 +833,31 @@ export interface ShareEventRow extends Record<string, unknown> {
   day: string
   kind: string
   target: string
+  created_at: string
+}
+
+/** Liga de usuarios (migración 124): un mes de Madrid ya cerrado (`YYYY-MM`). */
+export interface UserLeagueMonthRow extends Record<string, unknown> {
+  month: string
+  total_users: number
+  closed_at: string
+}
+
+/** Liga de usuarios (migración 124): puesto y notas finales de una cuenta en un mes cerrado. */
+export interface UserLeagueResultRow extends Record<string, unknown> {
+  month: string
+  user_id: string
+  rank: number
+  total: number
+  scores: {
+    fidelity: number
+    votes: number
+    listens: number
+    time: number
+    taste: number
+    fresh: number
+    shares: number
+  }
   created_at: string
 }
 
