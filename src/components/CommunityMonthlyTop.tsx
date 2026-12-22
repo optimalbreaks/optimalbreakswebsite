@@ -307,7 +307,16 @@ function previewAudioSrc(sampleUrl: string, kind: PlaybackKind, externalUrl: str
   return sampleUrl
 }
 
+function canonicalUrlForTrack(t: CommunityTopTrack): string | null {
+  if (t.primary.source === 'vinyl') return t.youtube_url || t.external_url || null
+  return t.external_url || null
+}
+
 function snapshotForBeatportTop(t: CommunityTopTrack): SavedChartTrackSnapshot {
+  const isVinyl = t.primary.source === 'vinyl'
+  const beatportUrl = isVinyl
+    ? (t.external_url && t.external_url !== t.youtube_url ? t.external_url : null)
+    : t.external_url
   const snap: SavedChartTrackSnapshot = {
     title: t.title,
     mix_name: t.mix_name,
@@ -318,9 +327,12 @@ function snapshotForBeatportTop(t: CommunityTopTrack): SavedChartTrackSnapshot {
     bpm: t.bpm,
     music_key: t.music_key,
     artwork_url: t.artwork_url,
-    beatport_url: t.external_url,
+    beatport_url: beatportUrl,
     sample_url: t.sample_url,
     full_audio_url: t.full_audio_url ?? null,
+    spotify_url: t.spotify_url ?? null,
+    tidal_url: t.tidal_url ?? null,
+    bandcamp_url: t.bandcamp_url ?? null,
   }
   if (t.beatport_share_origin) {
     snap.origin = {
@@ -853,7 +865,8 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
               mode: 'ref',
               source: t.primary.source,
               trackId: t.primary.id,
-              canonicalUrl: t.external_url || null,
+              canonicalUrl: canonicalUrlForTrack(t),
+              snapshot: snapshotForBeatportTop(t),
             },
         share: shareForCommunityTop(t),
       }
@@ -1177,7 +1190,8 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
                             <SaveTrackButton
                               source={t.primary.source}
                               trackId={t.primary.id}
-                              canonicalUrl={t.external_url || undefined}
+                              canonicalUrl={canonicalUrlForTrack(t)}
+                              snapshot={snapshotForBeatportTop(t)}
                               lang={lang}
                               size="sm"
                             />
@@ -1775,7 +1789,8 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
                         <SaveTrackButton
                           source={t.primary.source}
                           trackId={t.primary.id}
-                          canonicalUrl={t.external_url || undefined}
+                          canonicalUrl={canonicalUrlForTrack(t)}
+                          snapshot={snapshotForBeatportTop(t)}
                           lang={lang}
                           size="sm"
                         />

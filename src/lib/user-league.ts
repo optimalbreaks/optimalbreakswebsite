@@ -8,7 +8,7 @@
 // apunte y la petición que la llamó sigue igual.
 // ============================================
 
-import type { createServiceSupabase } from '@/lib/supabase-admin'
+import { selectByIds, type createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPages, fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { fallbackTrackCanonicalKey, normalizeTrackCanonicalUrl } from '@/lib/track-canonical-key'
 import type { ChartTrackSource } from '@/types/database'
@@ -257,11 +257,13 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
       track_source: ChartTrackSource
       track_id: string
       canonical_url: string | null
+      snap_beatport: unknown
+      snap_youtube: unknown
       created_at: string
     }>((after, limit) => {
       let q = svc
         .from('saved_chart_tracks')
-        .select('id, user_id, track_source, track_id, canonical_url, created_at')
+        .select('id, user_id, track_source, track_id, canonical_url, snap_beatport:snapshot->beatport_url, snap_youtube:snapshot->youtube_url, created_at')
         .gte('created_at', fromIso)
         .lt('created_at', toIso)
         .order('id')
@@ -428,6 +430,59 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
     }
   }
 
+  // Muchos guardados previos (p. ej. vía toggleGroup desde /votatus20 o Top 100)
+  // quedaron con canonical_url = null, o vinilos guardados con URL de Discogs en
+  // vez de YouTube. Resolvemos sus URLs en catálogo para emparejarlos con las
+  // escuchas de track_play_events (Criterio) sin perder el histórico del mes.
+  const needFeaturedIds: string[] = []
+  const needChartIds: string[] = []
+  const needVinylIds: string[] = []
+  for (const s of saves) {
+    if (excludedIds.has(s.user_id)) continue
+    const d = madridDayKey(Date.parse(s.created_at))
+    if (d < period.startDay || d > period.endDay) continue
+    const norm = normalizeTrackCanonicalUrl(s.canonical_url)
+    if (s.track_source === 'featured' && !norm) needFeaturedIds.push(s.track_id)
+    else if (s.track_source === 'chart' && !norm) needChartIds.push(s.track_id)
+    else if (s.track_source === 'vinyl' && (!norm || !norm.startsWith('yt:'))) needVinylIds.push(s.track_id)
+  }
+
+  const [featLookup, chartLookup, vinylLookup] = await Promise.all([
+    needFeaturedIds.length
+      ? selectByIds<{ id: string; link_url: string | null }>(needFeaturedIds, (chunk) =>
+          svc.from('chart_featured_tracks').select('id, link_url').in('id', chunk),
+        )
+      : Promise.resolve({ data: [] as { id: string; link_url: string | null }[], error: null }),
+    needChartIds.length
+      ? selectByIds<{ id: string; beatport_url: string | null }>(needChartIds, (chunk) =>
+          svc.from('chart_tracks').select('id, beatport_url').in('id', chunk),
+        )
+      : Promise.resolve({ data: [] as { id: string; beatport_url: string | null }[], error: null }),
+    needVinylIds.length
+      ? selectByIds<{ id: string; youtube_url: string | null; discogs_url: string | null }>(needVinylIds, (chunk) =>
+          svc.from('chart_vinyl_tracks').select('id, youtube_url, discogs_url').in('id', chunk),
+        )
+      : Promise.resolve({
+          data: [] as { id: string; youtube_url: string | null; discogs_url: string | null }[],
+          error: null,
+        }),
+  ])
+
+  const catalogKeysByRef = new Map<string, string[]>()
+  const pushCatalogKey = (ref: string, rawUrl: string | null | undefined) => {
+    const k = normalizeTrackCanonicalUrl(rawUrl)
+    if (!k) return
+    let arr = catalogKeysByRef.get(ref)
+    if (!arr) catalogKeysByRef.set(ref, (arr = []))
+    if (!arr.includes(k)) arr.push(k)
+  }
+  for (const r of featLookup.data) pushCatalogKey(`featured:${r.id}`, r.link_url)
+  for (const r of chartLookup.data) pushCatalogKey(`chart:${r.id}`, r.beatport_url)
+  for (const r of vinylLookup.data) {
+    pushCatalogKey(`vinyl:${r.id}`, r.youtube_url)
+    pushCatalogKey(`vinyl:${r.id}`, r.discogs_url)
+  }
+
   for (const s of saves) {
     if (excludedIds.has(s.user_id)) continue
     const ts = Date.parse(s.created_at)
@@ -437,11 +492,27 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
     a.days.add(d)
     a.votesByDay.set(d, (a.votesByDay.get(d) ?? 0) + 1)
     a.votesRaw += 1
-    const key =
-      normalizeTrackCanonicalUrl(s.canonical_url) ||
-      fallbackTrackCanonicalKey(s.track_source, s.track_id)
-    const first = firstPlayAt.get(`${s.user_id}|${key}`)
-    if (first !== undefined && first <= ts + 5000) a.heardBeforeVote += 1
+
+    const candidates: string[] = []
+    const addCandidate = (k: string | null | undefined) => {
+      if (k && !candidates.includes(k)) candidates.push(k)
+    }
+    addCandidate(normalizeTrackCanonicalUrl(s.canonical_url))
+    const catKeys = catalogKeysByRef.get(`${s.track_source}:${s.track_id}`)
+    if (catKeys) for (const ck of catKeys) addCandidate(ck)
+    addCandidate(normalizeTrackCanonicalUrl(typeof s.snap_youtube === 'string' ? s.snap_youtube : null))
+    addCandidate(normalizeTrackCanonicalUrl(typeof s.snap_beatport === 'string' ? s.snap_beatport : null))
+    addCandidate(fallbackTrackCanonicalKey(s.track_source, s.track_id))
+
+    let heard = false
+    for (const k of candidates) {
+      const first = firstPlayAt.get(`${s.user_id}|${k}`)
+      if (first !== undefined && first <= ts + 5000) {
+        heard = true
+        break
+      }
+    }
+    if (heard) a.heardBeforeVote += 1
   }
 
   for (const r of activeDays) {

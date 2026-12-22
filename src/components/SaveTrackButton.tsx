@@ -174,7 +174,13 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
         refSnapshot ?? null,
       )
     } else {
-      toggleGroup(source as ChartTrackSource, trackId as string, groupIds)
+      toggleGroup(
+        source as ChartTrackSource,
+        trackId as string,
+        groupIds,
+        canonicalUrl ?? null,
+        refSnapshot ?? null,
+      )
     }
   }
 

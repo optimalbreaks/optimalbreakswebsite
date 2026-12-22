@@ -1146,7 +1146,9 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
             // visitante: pasamos solo el primario para que el botón opere
             // sobre la lista del que mira. (Mismo criterio que la fila.)
             relatedRefs: !isShared && t.refs && t.refs.length > 1 ? t.refs : undefined,
-            canonicalUrl: t.external_url || t.youtube_url || t.canonical_url || null,
+            canonicalUrl: t.source === 'vinyl'
+              ? (t.youtube_url || t.external_url || t.canonical_url || null)
+              : (t.external_url || t.youtube_url || t.canonical_url || null),
             snapshot: t.snapshot ?? null,
           },
       share: toPreviewShare(t),
@@ -1717,7 +1719,10 @@ export default function TracksSection({ lang, publicPayload, embedded = false, r
                            la lista, no al espectador: pasamos solo el ref primario
                            para que el botón opere sobre la lista del visitante. */
                         relatedRefs={!isShared && t.refs && t.refs.length > 1 ? t.refs : undefined}
-                        canonicalUrl={t.external_url || t.youtube_url || t.canonical_url || null}
+                        canonicalUrl={t.source === 'vinyl'
+                          ? (t.youtube_url || t.external_url || t.canonical_url || null)
+                          : (t.external_url || t.youtube_url || t.canonical_url || null)}
+                        snapshot={t.snapshot ?? undefined}
                         lang={lang}
                         size="sm"
                       />

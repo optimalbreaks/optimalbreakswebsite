@@ -836,6 +836,8 @@ export function useSavedChartTracks() {
     source: ChartTrackSource,
     primaryId: string,
     groupIds: string[],
+    canonicalUrl?: string | null,
+    snapshot?: SavedChartTrackSnapshot | null,
   ) => {
     if (!user || !primaryId) return
     const ids = groupIds.length ? groupIds : [primaryId]
@@ -859,7 +861,7 @@ export function useSavedChartTracks() {
         unlockSaveKeys(keys, user.id)
       }
     } else {
-      await toggle(source, primaryId)
+      await toggle(source, primaryId, canonicalUrl ?? null, snapshot ?? null)
     }
   }
 

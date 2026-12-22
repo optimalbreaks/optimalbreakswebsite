@@ -29,6 +29,9 @@ function allowRate(ip: string): boolean {
 }
 
 async function optionalAuthUserId(): Promise<string | null> {
+  const cookieStore = await cookies()
+  const all = cookieStore.getAll()
+  if (!all.some((c) => c.name.includes('auth-token'))) return null
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
   const key = (
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
@@ -37,11 +40,10 @@ async function optionalAuthUserId(): Promise<string | null> {
   ).trim()
   if (!url || !key) return null
 
-  const cookieStore = await cookies()
   const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
-        return cookieStore.getAll()
+        return all
       },
       setAll(c: { name: string; value: string; options: CookieOptions }[]) {
         try {
