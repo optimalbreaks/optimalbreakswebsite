@@ -81,7 +81,7 @@ PENDIENTE DE NARCISO
   Subidón del Grillo) salen en su ficha acreditados a «Digital Base». No cuadran con su catálogo
   y no los menciona. Pueden ser de otro proyecto con el mismo nombre. No se han tocado.
 - La ficha del sello Old Skool Records no dice que es suyo y no tiene país.
-- Nombre civil: no se publica. real_name se queda en «Andy Vibes».
+- Nombre civil: no se publica. real_name queda vacío: «Andy Vibes» ya forma parte del nombre público.
 
 NO TOCAR
 - recommended_mixes, el retrato ni los recuentos de saves, fans y temas.
