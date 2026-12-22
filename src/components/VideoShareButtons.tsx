@@ -127,7 +127,8 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
     }
     const retry = takeRetry()
     if (retry) return renderReel(retry)
-    if (queue) {
+    // Vídeo de la fábrica ya grabado: trae su música y no hay fragmentos que elegir.
+    if (queue && !reelReady) {
       pickedRef.current = []
       setClipAt(0)
       return setPicker('reel')
@@ -299,9 +300,13 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
                 ? es
                   ? 'No se pudo generar el reel'
                   : 'Could not generate the reel'
-                : es
-                  ? `Reel de Instagram ${whatTxt} (${audioTxt}): genera el vídeo y copia el texto del post`
-                  : `Instagram Reel ${whatTxt} (${audioTxt}): generate video and copy the post text`
+                : reelReady
+                  ? es
+                    ? `Reel de Instagram ${whatTxt}: baja el vídeo que ha grabado la fábrica, con su música, y copia el texto del post`
+                    : `Instagram Reel ${whatTxt}: download the video made by the factory, with its music, and copy the post text`
+                  : es
+                    ? `Reel de Instagram ${whatTxt} (${audioTxt}): genera el vídeo y copia el texto del post`
+                    : `Instagram Reel ${whatTxt} (${audioTxt}): generate video and copy the post text`
         }
         aria-label={es ? 'Reel de Instagram' : 'Instagram Reel'}
       >

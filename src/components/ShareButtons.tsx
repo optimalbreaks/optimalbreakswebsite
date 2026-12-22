@@ -6,7 +6,7 @@
 
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/components/AuthProvider'
 import { logShare } from '@/lib/track-play-log'
 import VideoShareButtons from '@/components/VideoShareButtons'
@@ -18,8 +18,10 @@ import {
   openFacebookShareDialog,
   releaseBadge,
   reportShareVideo,
+  shareErrorReason,
   shareFileOrDownload,
   shareNeedsSecondTap,
+  shareNotice,
   shareTimeout,
 } from '@/lib/share-track'
 import { aiShareCaption, buildGiftVideoCaption, buildPageVideoCaption, captionWithMentions, dayReelTense, ensureCaptionHashtags, type SharePlatform } from '@/lib/share-caption'
@@ -96,13 +98,116 @@ interface ShareButtonsProps {
   pageReel?: BlogReelInput
 }
 
-export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel }: ShareButtonsProps) {
+/** Reel del día grabado por la fábrica (`/api/blog-reel/dia-<día>`, tabla `day_reels`). */
+type FactoryReel = { status: string | null; url: string | null; stale: boolean }
+
+export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel: pageReelProp }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false)
   const [copiedShort, setCopiedShort] = useState(false)
   const [storyState, setStoryState] = useState<'idle' | 'busy' | 'ready' | 'done'>('idle')
   const { isAdmin, isClaimedArtist } = useAuth()
   const canPromo = isAdmin || isClaimedArtist
   const es = lang === 'es'
+
+  /**
+   * Artículo del día: el admin encarga el reel a la fábrica (cola de render del PC) y,
+   * cuando está, la R baja ese MP4. Mientras no esté, o si la selección ha cambiado
+   * después de grabarlo, la R lo sigue pintando en el navegador.
+   */
+  const dayIso = pageReelProp?.day?.iso
+  const [factory, setFactory] = useState<FactoryReel | null>(null)
+  const [ordering, setOrdering] = useState(false)
+  const factoryWaiting = factory?.status === 'pedir' || factory?.status === 'en_cola'
+  useEffect(() => {
+    if (!isAdmin || !dayIso) return
+    let alive = true
+    const load = () =>
+      fetch(`/api/blog-reel/dia-${dayIso}`, { cache: 'no-store', signal: shareTimeout(20_000) })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((j: { status?: string | null; url?: string | null; stale?: boolean } | null) => {
+          if (alive && j) setFactory({ status: j.status ?? null, url: j.url ?? null, stale: !!j.stale })
+        })
+        .catch(() => undefined)
+    void load()
+    if (!factoryWaiting) return () => { alive = false }
+    // En cola: se mira cada medio minuto hasta que la fábrica lo sube.
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load()
+    }, 30_000)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+    }
+  }, [isAdmin, dayIso, factoryWaiting])
+  const factoryUrl = factory?.status === 'hecho' && factory.url && !factory.stale ? factory.url : undefined
+  const pageReel = pageReelProp && factoryUrl ? { ...pageReelProp, reelUrl: factoryUrl } : pageReelProp
+
+  const orderFactory = async () => {
+    if (!dayIso || ordering) return
+    if (factoryWaiting) {
+      shareNotice({
+        es,
+        tone: 'warn',
+        title: es ? 'El reel ya está pedido a la fábrica.' : 'The reel is already ordered.',
+        lines: [
+          es
+            ? 'La cola de render del PC lo recoge en un minuto y tarda unos 10 en grabarlo (más si tiene otro vídeo delante). Este botón cambia solo cuando está.'
+            : 'The render queue on the PC picks it up within a minute and takes about 10 to render it (longer if another video is ahead). This button updates on its own.',
+        ],
+      })
+      return
+    }
+    if (
+      factory?.status === 'hecho' &&
+      !factory.stale &&
+      !window.confirm(es ? 'El reel de la fábrica ya está grabado. ¿Grabarlo otra vez?' : 'The factory reel is already rendered. Render it again?')
+    ) {
+      return
+    }
+    setOrdering(true)
+    try {
+      const res = await fetch(`/api/blog-reel/dia-${dayIso}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'pedir' }),
+        signal: shareTimeout(30_000),
+      })
+      const j = (await res.json().catch(() => ({}))) as { status?: string; url?: string | null; error?: string }
+      if (!res.ok) {
+        throw new Error(
+          j.error === 'sin temas'
+            ? (es ? 'Ese día no tiene temas.' : 'That day has no tracks.')
+            : `${res.status}${j.error ? ` ${j.error}` : ''}`,
+        )
+      }
+      setFactory({ status: j.status ?? 'pedir', url: j.url ?? null, stale: false })
+      shareNotice({
+        es,
+        tone: 'warn',
+        title: es ? 'Reel pedido a la fábrica.' : 'Reel ordered.',
+        lines: es
+          ? [
+              'Lo graba el PC de la cola de render: tiene que estar encendido. Lo recoge en un minuto y tarda unos 10 en grabarlo (más si tiene otro vídeo delante).',
+              'Cuando esté, este botón pasa a «✓ FÁBRICA» y la R baja ese vídeo, ya con su música. Mientras tanto, la R lo sigue pintando aquí.',
+              'Se graba con la selección de ese momento: si después cambias los «+», hay que pedirlo otra vez.',
+            ]
+          : [
+              'The render-queue PC makes it: it has to be on. It picks the order up within a minute and takes about 10 to render it (longer if another video is ahead).',
+              'Once ready, this button turns into “✓ FACTORY” and R downloads that video, music included. Until then R keeps drawing it here.',
+              'It is rendered with the selection at that moment: if you change the “+” later, order it again.',
+            ],
+      })
+    } catch (err) {
+      shareNotice({
+        es,
+        tone: 'error',
+        title: es ? 'No se ha podido pedir el reel a la fábrica.' : 'The reel could not be ordered.',
+        lines: [shareErrorReason(err, es)],
+      })
+    } finally {
+      setOrdering(false)
+    }
+  }
   const fullUrl = buildAbsoluteShareUrl(url)
   const fullShortUrl = shortUrl ? buildAbsoluteShareUrl(shortUrl) : null
   const encodedUrl = encodeURIComponent(fullUrl)
@@ -617,6 +722,59 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           reelReady={!!pageReel?.reelUrl}
           clips={pageReel?.month ? monthShareClips(pageReel.month) : pageReel?.day ? dayShareClips(pageReel.day) : null}
         />
+      )}
+
+      {isAdmin && dayIso && (
+        <button
+          type="button"
+          onClick={orderFactory}
+          disabled={ordering}
+          className={`inline-flex items-center justify-center h-9 px-3 border-2 transition-all duration-150 cursor-pointer disabled:cursor-wait ${
+            factoryUrl
+              ? 'bg-[var(--acid)] border-[var(--acid)] text-white'
+              : factory?.status === 'fallo'
+                ? 'bg-[var(--red)] border-[var(--red)] text-white'
+                : factoryWaiting || factory?.stale
+                  ? 'bg-[var(--yellow)] border-[var(--yellow)] text-[var(--ink)]'
+                  : 'border-white/30 bg-[var(--ink)] text-white/80 hover:border-white hover:text-white'
+          }`}
+          style={{
+            fontFamily: "'Courier Prime', monospace",
+            fontWeight: 700,
+            fontSize: '11px',
+            letterSpacing: '1px',
+          }}
+          title={
+            factoryUrl
+              ? (es
+                  ? 'Reel de la fábrica listo: la R lo baja ya con su música. Pulsa aquí solo para grabarlo otra vez'
+                  : 'Factory reel ready: R downloads it with its music. Tap here only to render it again')
+              : factoryWaiting
+                ? (es ? 'Reel pedido: la cola de render del PC lo está grabando' : 'Reel ordered: the render queue on the PC is on it')
+                : factory?.stale
+                  ? (es
+                      ? 'La selección ha cambiado desde que se grabó el reel: pídelo otra vez. Mientras, la R lo pinta aquí'
+                      : 'The selection changed after the reel was rendered: order it again. Meanwhile R draws it here')
+                  : factory?.status === 'fallo'
+                    ? (es ? 'La fábrica no pudo grabar el reel. Pulsa para pedirlo otra vez' : 'The factory could not render the reel. Tap to order it again')
+                    : (es
+                        ? 'Pedir a la fábrica el reel del día: megamix al compás con lo mejor de cada tema, sin elegir fragmentos'
+                        : 'Order the day reel from the factory: a beat-matched megamix with the best part of each track, no fragments to pick')
+          }
+          aria-label={es ? 'Reel del día grabado por la fábrica' : 'Day reel rendered by the factory'}
+        >
+          {ordering
+            ? '…'
+            : factoryUrl
+              ? (es ? '✓ FÁBRICA' : '✓ FACTORY')
+              : factoryWaiting
+                ? (es ? 'EN COLA…' : 'QUEUED…')
+                : factory?.stale
+                  ? (es ? 'REHACER' : 'REDO')
+                  : factory?.status === 'fallo'
+                    ? (es ? '✕ FÁBRICA' : '✕ FACTORY')
+                    : (es ? 'FÁBRICA' : 'FACTORY')}
+        </button>
       )}
 
       {fullShortUrl && (

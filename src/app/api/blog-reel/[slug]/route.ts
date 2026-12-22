@@ -6,15 +6,22 @@
  *        El guion se escribe una vez y se guarda en `blog_posts.reel_spec`; `?force=1` lo rehace.
  *        Mes y trimestre: `molde: "carta"` (los 20 más escuchados, en directo). No pasa por OpenAI.
  * POST → { status, url? } marca `reel_status` / `reel_url` cuando el MP4 está subido o falló.
+ *
+ * Artículo del día (22 dic 2026): slug `dia-AAAA-MM-DD`. No es una fila de `blog_posts`;
+ * su estado vive en `day_reels` (migración 125). Con la clave de servicio, igual que arriba:
+ * GET da el guion `molde: "super"` (E · Súper, la selección del día tema a tema) y POST marca
+ * el estado. Con sesión de admin: GET da solo el estado y POST `{ status: "pedir" }` lo encarga.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
+import { requireAdmin } from '@/lib/admin-auth'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { isGpt5Family, openAiChatCompletionsBody, resolveOpenAiModel } from '@/lib/openai-editorial'
 import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
-import { getFortnightLive } from '@/lib/fortnight-live'
-import { monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
+import { MIN_RELEASE_DAY, getFortnightLive, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
+import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
+import { dayReelTense } from '@/lib/share-caption'
 import type { BeatportTopTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
 
 export const runtime = 'nodejs'
@@ -414,9 +421,222 @@ async function cartaSpec(slug: string) {
   })
 }
 
+// ── Artículo del día: `dia-AAAA-MM-DD` ────────────────────────────────────────
+
+const DAY_GANCHO_S = 5.3
+const DAY_CIERRE_S = 6
+/** Un pedido que lleva más de esto en cola se puede volver a pedir (PC apagado, encargo perdido). */
+const DAY_REORDER_MS = 30 * 60 * 1000
+const NO_STORE = { 'Cache-Control': 'private, no-store' }
+
+function dayOfSlug(slug: string): string | null {
+  const m = /^dia-(\d{4}-\d{2}-\d{2})$/.exec(slug)
+  if (!m || Number.isNaN(Date.parse(`${m[1]}T12:00:00Z`))) return null
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date())
+  return m[1] >= MIN_RELEASE_DAY && m[1] <= today ? m[1] : null
+}
+
+/** Mismo tempo de trabajo que la fábrica (`_tempo`): Beatport da algunos temas a medio tempo. */
+function workTempo(bpm: number | null | undefined): number {
+  let b = Number(bpm) || 0
+  if (b <= 0) return 0
+  while (b < 70) b *= 2
+  while (b > 200) b /= 2
+  return b
+}
+
+/** Los mismos temas y el mismo orden que el reel del navegador (`dayReelOf` en la página del día). */
+async function dayMaterial(day: string) {
+  const sb = createServiceSupabase()
+  const { picks, rest } = await loadDayReleases(sb, day)
+  const ranked = picks.length > 1 ? await rankDayReelTracks(picks) : picks
+  const sounding = (ranked.length ? ranked : rest).slice(0, DAY_MAX_TRACKS)
+  // La selección entera, sin orden: un voto que mueve el puesto no obliga a rehacer el vídeo.
+  const chosen = (picks.length ? picks : sounding).map((t) => t.featured_id || t.external_url || t.title).sort()
+  const key = createHash('sha1').update(chosen.join('\n')).digest('hex').slice(0, 16)
+  return { sb, picks, rest, sounding, key }
+}
+
+type DayMaterial = Awaited<ReturnType<typeof dayMaterial>>
+
+/**
+ * Guion E · Súper del día, tema a tema (`orden: "sube"`). Cada tema suena lo mismo que en el
+ * reel del navegador (`dayTrackSeconds`: 20 s, o 2:30 a repartir) y sus bloques duran compases
+ * enteros. El primero cubre el sello y su ficha; el último, su ficha y el cierre. Un tema sin
+ * audio enseña su ficha mientras sigue sonando el anterior: la fábrica no monta un megamix
+ * con un tema mudo.
+ */
+function daySuperSpec(day: string, m: DayMaterial) {
+  const temas = m.sounding.map((t) => ({
+    titulo: cartaTitle(t),
+    artistas: t.artists,
+    sello: t.label || '',
+    escuchas: 0,
+    portada: t.artwork_url ? (t.artwork_url.startsWith('/') ? `${SITE}${t.artwork_url}` : (bigArt(t.artwork_url) || t.artwork_url)) : null,
+    audio: cartaAudio(t.audio_src),
+    bpm: t.bpm || 0,
+  }))
+  const n = temas.length
+  const audible = temas.flatMap((t, i) => (t.audio ? [i] : []))
+  const voice = (i: number): number | null => {
+    if (!audible.length) return null
+    const before = audible.filter((k) => k <= i)
+    return before.length ? before[before.length - 1] : audible[0]
+  }
+  const barOf = (i: number | null) => {
+    const tempo = i == null ? 0 : workTempo(temas[i].bpm)
+    return tempo ? 240 / tempo : 0
+  }
+
+  type Block = { tipo: string; i?: number; audio: number | null; bars: number; bar: number; seg: number; cinta?: string }
+  const block = (tipo: string, sec: number, sounds: number | null, extra: { i?: number; cinta?: string } = {}, minBars = 2): Block => {
+    const bar = barOf(sounds)
+    const bars = bar ? Math.max(minBars, Math.round(sec / bar)) : 0
+    return { tipo, ...extra, audio: sounds, bars, bar, seg: bar ? bars * bar : sec }
+  }
+
+  const selection = m.picks.length > 0
+  const pickCount = m.picks.length
+  const outCount = m.picks.length + m.rest.length
+  const heard = dayTrackSeconds(n)
+  const cinta = selection ? 'SELECCIÓN DEL DÍA' : undefined
+  // El sello va solo el primer compás y las dos cintas entran en el segundo y el tercero: mínimo 3.
+  const blocks: Block[] = [block('gancho', DAY_GANCHO_S, voice(0), {}, 3)]
+  temas.forEach((_, i) => {
+    const card = heard - (i === 0 ? DAY_GANCHO_S : 0) - (i === n - 1 ? DAY_CIERRE_S : 0)
+    const sounds = voice(i)
+    if (card >= 12) {
+      // Ficha en papel y, a media canción, la carátula a pantalla completa: el tema no se queda 20 s quieto.
+      blocks.push(block(i % 2 ? 'rafaga' : 'ficha', card * 0.45, sounds, { i }))
+      blocks.push(block('podio', card * 0.55, sounds, { i, cinta }))
+    } else {
+      blocks.push(block(i === 0 ? 'podio' : i % 2 ? 'rafaga' : 'ficha', Math.max(4, card), sounds, { i, ...(i === 0 ? { cinta } : {}) }))
+    }
+  })
+  const length = () => blocks.reduce((s, b) => s + b.seg, 0) + DAY_CIERRE_S
+  // El artículo no pasa de 2:30: se quita un compás al bloque más largo hasta que quepa.
+  for (let guard = 0; guard < 60 && length() > DAY_REEL_SEC; guard++) {
+    const longest = blocks.slice(1).filter((b) => b.bars > 2).sort((a, b) => b.seg - a.seg)[0]
+    if (!longest) break
+    longest.bars -= 1
+    longest.seg = longest.bars * longest.bar
+  }
+
+  const when = dayReelTense(day, true).when
+  const year = day.slice(0, 4)
+  const releases = outCount === 1 ? 'LANZAMIENTO' : 'LANZAMIENTOS'
+  return {
+    molde: 'super',
+    slug: `dia-${day}`,
+    lang: 'es',
+    kind: 'dia',
+    orden: 'sube',
+    total: Math.round(length() * 1000) / 1000,
+    barra: `EL BREAKBEAT DEL DÍA · ${when} DE ${year}`,
+    lineas: dayStampLines(true, day),
+    gancho: [
+      outCount === 1 ? 'UN LANZAMIENTO' : `${outCount} LANZAMIENTOS EN UN DÍA`,
+      selection
+        ? (pickCount > n ? `SUENAN ${n} DE LOS ${pickCount} ELEGIDOS` : n === 1 ? 'ESTE ES EL ELEGIDO' : `ESTOS ${n}, LOS ELEGIDOS`)
+        : (n === 1 ? 'Y SUENA AQUÍ' : `AQUÍ SUENAN ${n}`),
+    ],
+    cifras: [],
+    marquesina: [
+      selection ? 'SELECCIÓN OPTIMAL BREAKS' : 'LANZAMIENTOS DEL DÍA',
+      `${when} · ${outCount} ${releases}`,
+    ],
+    cierre: {
+      titulo: n === 1
+        ? 'ESCÚCHALO EN LA WEB'
+        : `LOS ${selection ? pickCount : Math.max(outCount, n)}, EN LA WEB`,
+      url: 'OPTIMALBREAKS.COM',
+      pie: 'ENLACE EN LA BIO',
+      ...(n === 1 ? { unica: true } : {}),
+    },
+    temas,
+    bloques: [
+      ...blocks.map((b) => ({
+        tipo: b.tipo,
+        ...(b.i != null ? { i: b.i } : {}),
+        seg: Math.round(b.seg * 1000) / 1000,
+        // Sin `audio`, suena el tema de la ficha. `null` = bloque mudo (ningún tema del día tiene audio).
+        ...(b.audio !== b.i ? { audio: b.audio } : {}),
+        ...(b.cinta ? { cinta: b.cinta } : {}),
+      })),
+      { tipo: 'cierre', audio: voice(n - 1) },
+    ],
+  }
+}
+
+async function dayRow(m: DayMaterial, day: string) {
+  const { data } = await m.sb
+    .from('day_reels')
+    .select('reel_status, reel_url, picks_key, reel_updated_at')
+    .eq('day', day)
+    .maybeSingle()
+  return data
+}
+
+/** La fábrica pide el guion. Se apunta con qué selección se graba. */
+async function dayFactoryGet(day: string) {
+  const m = await dayMaterial(day)
+  if (!m.sounding.length) return NextResponse.json({ error: 'sin temas' }, { status: 422 })
+  const row = await dayRow(m, day)
+  const { error } = await m.sb.from('day_reels').upsert({ day, picks_key: m.key }, { onConflict: 'day' })
+  if (error) console.error('[blog-reel] day_reels', error.message)
+  return NextResponse.json({
+    spec: daySuperSpec(day, m),
+    reel_status: row?.reel_status ?? null,
+    reel_url: row?.reel_url ?? null,
+  })
+}
+
+/** El admin mira cómo va. `stale` = la selección ya no es la del vídeo. */
+async function dayAdminGet(day: string) {
+  const m = await dayMaterial(day)
+  const row = await dayRow(m, day)
+  const status = row?.reel_status ?? null
+  return NextResponse.json(
+    {
+      status,
+      url: row?.reel_url ?? null,
+      updated_at: row?.reel_updated_at ?? null,
+      stale: status === 'hecho' && !!row?.picks_key && row.picks_key !== m.key,
+      tracks: m.sounding.length,
+    },
+    { headers: NO_STORE },
+  )
+}
+
+/** El admin lo encarga. La cola del PC lo recoge en un minuto. */
+async function dayAdminOrder(day: string) {
+  const m = await dayMaterial(day)
+  if (!m.sounding.length) return NextResponse.json({ error: 'sin temas' }, { status: 422, headers: NO_STORE })
+  const row = await dayRow(m, day)
+  const waiting = row?.reel_status === 'pedir' || row?.reel_status === 'en_cola'
+  const age = row?.reel_updated_at ? Date.now() - Date.parse(row.reel_updated_at) : Infinity
+  if (waiting && age < DAY_REORDER_MS) {
+    return NextResponse.json({ ok: true, status: row?.reel_status, url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
+  }
+  const { error } = await m.sb
+    .from('day_reels')
+    .upsert({ day, reel_status: 'pedir', reel_updated_at: new Date().toISOString() }, { onConflict: 'day' })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE })
+  return NextResponse.json({ ok: true, status: 'pedir', url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
+}
+
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
-  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const { slug } = await ctx.params
+  const day = dayOfSlug(slug)
+  if (day) {
+    if (authorized(req)) return dayFactoryGet(day)
+    const admin = await requireAdmin(req)
+    if (!admin.ok) return admin.response
+    return dayAdminGet(day)
+  }
+  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const carta = await cartaSpec(slug)
   if (carta) return carta
   const m = await loadMaterial(slug)
@@ -463,8 +683,16 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
-  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const { slug } = await ctx.params
+  const day = dayOfSlug(slug)
+  if (day && !authorized(req)) {
+    const admin = await requireAdmin(req)
+    if (!admin.ok) return admin.response
+    const asked = (await req.json().catch(() => ({}))) as { status?: string }
+    if (asked.status !== 'pedir') return NextResponse.json({ error: 'status' }, { status: 400 })
+    return dayAdminOrder(day)
+  }
+  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const body = (await req.json().catch(() => ({}))) as { status?: string; url?: string }
   const status = ['en_cola', 'hecho', 'fallo', 'pedir'].includes(String(body.status)) ? String(body.status) : null
   if (!status) return NextResponse.json({ error: 'status' }, { status: 400 })
@@ -472,6 +700,21 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   if (status === 'hecho') {
     if (!/^https:\/\//.test(String(body.url || ''))) return NextResponse.json({ error: 'url' }, { status: 400 })
     patch.reel_url = body.url
+  }
+  if (day) {
+    const { error } = await createServiceSupabase()
+      .from('day_reels')
+      .upsert(
+        {
+          day,
+          reel_status: status,
+          reel_updated_at: new Date().toISOString(),
+          ...(status === 'hecho' ? { reel_url: String(body.url) } : {}),
+        },
+        { onConflict: 'day' },
+      )
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true, status })
   }
   const { error } = await createServiceSupabase().from('blog_posts').update(patch as never).eq('slug', slug)
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

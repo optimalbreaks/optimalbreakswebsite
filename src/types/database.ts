@@ -536,6 +536,12 @@ export interface Database {
         Update: Partial<Pick<ShareSegmentStartRow, 'start_sec' | 'updated_by' | 'updated_at'>>
         Relationships: DbRelationship[]
       }
+      day_reels: {
+        Row: DayReelRow
+        Insert: Pick<DayReelRow, 'day'> & Partial<Omit<DayReelRow, 'day'>>
+        Update: Partial<Omit<DayReelRow, 'day'>>
+        Relationships: DbRelationship[]
+      }
       top_freezes: {
         Row: TopFreezeRow
         Insert: Pick<TopFreezeRow, 'until'> & Partial<Pick<TopFreezeRow, 'frozen_at' | 'note'>>
@@ -795,6 +801,16 @@ export interface ShareSegmentStartRow extends Record<string, unknown> {
   start_sec: number
   updated_by: string | null
   updated_at: string
+}
+
+/** Reel de la fábrica del artículo del día (migración 125). Solo service role. */
+export interface DayReelRow extends Record<string, unknown> {
+  day: string
+  reel_status: string | null
+  reel_url: string | null
+  /** Selección con la que se grabó. Si cambia, hay que rehacerlo. */
+  picks_key: string | null
+  reel_updated_at: string
 }
 
 export interface PlayerDiagnosticRow extends Record<string, unknown> {

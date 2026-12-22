@@ -3047,7 +3047,7 @@ function daySlashDate(iso: string, es: boolean): string {
 
 const STAMP = (s: number) => `400 ${Math.round(s)}px 'Bebas Neue', 'Arial Black', sans-serif`
 
-function dayStampLines(es: boolean, iso: string): string[] {
+export function dayStampLines(es: boolean, iso: string): string[] {
   return es
     ? ['EL', 'BREAKBEAT', 'DEL DIA', daySlashDate(iso, true)]
     : ['THE', 'BREAKBEAT', 'OF THE DAY', daySlashDate(iso, false)]

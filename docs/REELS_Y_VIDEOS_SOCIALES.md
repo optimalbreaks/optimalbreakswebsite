@@ -187,7 +187,7 @@ El 11 nov 2026 había 14 temas y 8 guardados. Con el tope de 5 sonaban 936 — *
 
 **Zona segura del vertical.** El bloque de abajo (frase «Este es el…», barra de avance y reproductor) sube 140 px: el reproductor acaba en ~1590 px y deja libres los ~330 px donde Instagram pinta pie, cuenta y botones (`dayLayout`). La carátula de la ficha encoge para caber; título y artista de arriba no se mueven (no todas las carátulas los llevan escritos). En el cierre, cartel y fila del resto van juntos y centrados (`dayEndPoster` devuelve su alto). Las carátulas del cierre, hasta 8, son temas de ese día que la cuenta no ha guardado. Llevan «Y EL RESTO DEL DÍA» y no tienen escena propia. Un MP4 ya bajado sigue en 1:34 hasta que se genera otra vez.
 
-Constantes: `DAY_TITLE`, `DAY_INTRO`, `DAY_OUTRO`, `dayCardSeconds`, `dayReelDuration` y `dayAudioSlots` en `src/lib/page-reel-design.ts`. El render es `renderDayReel` en `src/lib/page-reel.ts`. Se pinta en el navegador al pulsar: no hay MP4 previo.
+Constantes: `DAY_TITLE`, `DAY_INTRO`, `DAY_OUTRO`, `dayCardSeconds`, `dayReelDuration` y `dayAudioSlots` en `src/lib/page-reel-design.ts`. El render es `renderDayReel` en `src/lib/page-reel.ts`. Se pinta en el navegador al pulsar. Desde el 22 dic 2026 el admin puede, además, encargar la R a la fábrica con el botón FÁBRICA (apartado *El reel del día, también de la fábrica*).
 
 El @ del día sale igual que en el resto de R y F: después del texto, solo si la ficha lo tiene (*Menciones @*). Ya no se fabrica un @ con el nombre. Los hashtags del día van en la última línea.
 
@@ -204,6 +204,31 @@ El @ del día sale igual que en el resto de R y F: después del texto, solo si l
 - **La Story de una sesión** (`ShareButtons`) gana el segundo toque («↗ IG») cuando la imagen tarda y el gesto caduca.
 
 No hay botón de cancelar: un render en marcha se deja terminar.
+
+### El reel del día, también de la fábrica (22 dic 2026)
+
+Pedido de Narciso: darle a un botón, como en las factorías de YouTube, y que salga un vídeo más completo. En `/topreleases/dia/<día>` el admin ve, al lado de R y F, el botón **FÁBRICA**.
+
+| El botón dice | Qué pasa |
+|---|---|
+| **FÁBRICA** | No hay reel grabado. Al pulsar se encarga a la cola de render del PC. |
+| **EN COLA…** (amarillo) | Pedido. La cola lo recoge en un minuto y tarda unos 10 en grabar 2:30 (más si tiene otro vídeo delante). La página lo mira cada 30 s; no hace falta recargar. |
+| **✓ FÁBRICA** (verde) | Grabado. La **R** baja ese MP4, con la música ya mezclada, y no abre el selector de fragmentos. Pulsar aquí solo sirve para grabarlo otra vez (pregunta antes). |
+| **REHACER** (amarillo) | La selección del día ha cambiado desde que se grabó. La R vuelve a pintarlo en el navegador hasta que se pida otro. |
+| **✕ FÁBRICA** (rojo) | La cola no pudo grabarlo (el log queda en la cola). Se puede pedir otra vez. |
+
+Qué tiene de más frente al del navegador: nadie elige fragmentos (la fábrica toma el tramo con más energía de cada tema y lo arranca en el «uno» de un compás), todos los cortes caen a compás, el volumen va igualado entre temas y la imagen se mueve con la música. Es el mismo molde **E · Súper** del mes, con la lista hacia delante (`orden: "sube"`): sello del día y dos cintas (lanzamientos del día; cuántos suenan de los elegidos), una ficha por tema y el cierre con las carátulas. Mismos temas, mismo orden y mismos tiempos que el reel del navegador (hasta 8, 20 s cada uno, 2:30 como mucho); cada bloque se redondea a compases enteros. Un tema sin audio (solo SoundCloud) enseña su ficha mientras sigue sonando el anterior.
+
+Lo que cuesta, y por eso es un botón y no algo automático: el PC de la cola tiene que estar encendido, son dos toques (FÁBRICA y, cuando está, R) y el vídeo solo sale en español. La selección se cura durante el día; se graba con la de ese momento. La **F** no cambia: se pinta en el navegador.
+
+Cómo va por dentro:
+
+- Tabla **`day_reels`** (migración 125, solo service role): `day`, `reel_status` (`pedir` · `en_cola` · `hecho` · `fallo`), `reel_url`, `picks_key`.
+- **`/api/blog-reel/dia-AAAA-MM-DD`** (la misma ruta de los artículos). Admin: `GET` devuelve el estado (`stale` = la selección ya no es la del vídeo); `POST {status: "pedir"}` lo encarga. Un pedido de menos de 30 min no se duplica. Con la clave de servicio (la fábrica): `GET` devuelve el guion `molde: "super"` y apunta con qué selección se graba (`picks_key`, los ids de toda la selección sin orden: un voto que mueve un puesto no obliga a rehacer); `POST` apunta `en_cola` / `hecho` + URL / `fallo`.
+- La cola (`cola_motor.py`, `vigilar_blog_optimal`) mira `day_reels` cada minuto y deja el encargo `optimal_reel` con el slug `dia-<día>`. `fabrica.optimal_reel` monta el guion con `super_reel` y sube `blog-reels/dia-<día>.mp4`.
+- En la web: `ShareButtons.tsx` (botón, estado y `reelUrl` de la R) y `VideoShareButtons.tsx` (con `reelReady` no se abre el selector aunque haya fragmentos).
+
+La página pública del día no lee `day_reels`: el estado lo pide el navegador del admin. Sin sesión de admin no hay botón ni petición.
 
 ## Texto del post con GPT‑5.6 (todos los R/F)
 
@@ -233,9 +258,9 @@ Casi todo se dibuja en el navegador de quien pulsa, en ese momento. No hay servi
 - Cada sesión, en `/mixes/<slug>`.
 - La cabecera de cada semana de New Releases, en `/charts`.
 - El botón de la página del Top histórico.
-- El artículo del día, en `/topreleases/dia`.
+- El artículo del día, en `/topreleases/dia`, mientras no tenga reel de la fábrica (o si la selección cambió después de grabarlo). La F, siempre.
 - Un artículo del blog que todavía no tiene `reel_url`: disco, quincena, mes, trimestre, agenda, regalo y exclusiva. La exclusiva, si el artículo no tiene archivo de la fábrica, es el mismo reel que la R de su fila.
 
-**Ya renderizado.** Solo la **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`. Lo graba el PC (cola `fabrica.optimal_reel`), no el botón. El resto de artículos: vertical de 60 s, sin voz, diseño A · Fanzine. El mes y el trimestre: el minuto y medio de los 20 más escuchados (`D-Carta`), con los fragmentos ya mezclados; no se abre el selector. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
+**Ya renderizado.** La **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`, y la **R** del día cuando el admin la ha pedido con el botón FÁBRICA y está hecha (`day_reels`). Lo graba el PC (cola `fabrica.optimal_reel`), no el botón. El resto de artículos: vertical de 60 s, sin voz, diseño A · Fanzine. El mes y el trimestre: el minuto y medio de los 20 más escuchados (`D-Carta`), con los fragmentos ya mezclados; no se abre el selector. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
 
 `makeVideo` en `ShareButtons.tsx` mira primero el vertical con `reel_url`. Si no hay, y el artículo es una exclusiva (`trackPlay`), pinta el reel del tema. Si no, pinta el de la página. Una sesión no tiene `reel_url`: siempre el pase de festival.
