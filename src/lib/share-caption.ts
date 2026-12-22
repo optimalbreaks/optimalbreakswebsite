@@ -142,6 +142,12 @@ export async function aiShareCaption(opts: {
   context: Record<string, unknown>
   /** Plantilla en un idioma: se usa en los dos (ver `bilingualCaption`). */
   fallback: (lang: Locale) => string
+  /**
+   * Solo en el servidor (pie del reel del día que graba la fábrica): URL absoluta de la ruta y
+   * cabecera con la clave de servicio. En el navegador no se pasan: va la ruta relativa con la sesión.
+   */
+  endpoint?: string
+  headers?: Record<string, string>
 }): Promise<string> {
   // Español primero siempre, también desde /en: el público y los artistas son sobre todo españoles.
   const fallback = bilingualCaption(opts.fallback('es'), opts.fallback('en'), {
@@ -150,9 +156,9 @@ export async function aiShareCaption(opts: {
     platform: opts.platform,
   })
   try {
-    const res = await fetch('/api/admin/share-caption', {
+    const res = await fetch(opts.endpoint || '/api/admin/share-caption', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...opts.headers },
       body: JSON.stringify({
         kind: opts.kind,
         platform: opts.platform,

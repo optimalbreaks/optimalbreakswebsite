@@ -11,6 +11,8 @@
  * su estado vive en `day_reels` (migración 125). Con la clave de servicio, igual que arriba:
  * GET da el guion `molde: "super"` (E · Súper, la selección del día tema a tema) y POST marca
  * el estado. Con sesión de admin: GET da solo el estado y POST `{ status: "pedir" }` lo encarga.
+ * GET `?caption=1` (clave de servicio) → { caption, source }: el pie de Instagram del día, el
+ * mismo que copia la R. La fábrica lo guarda en `INSTAGRAM.txt`, al lado del MP4.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -21,7 +23,7 @@ import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
 import { MIN_RELEASE_DAY, getFortnightLive, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
 import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
-import { dayReelTense } from '@/lib/share-caption'
+import { aiShareCaption, buildPageVideoCaption, dayReelTense, lastShareCaptionSource } from '@/lib/share-caption'
 import type { BeatportTopTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
 
 export const runtime = 'nodejs'
@@ -593,6 +595,68 @@ async function dayFactoryGet(day: string) {
   })
 }
 
+const DAY_MONTHS_SHORT = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC']
+
+/**
+ * El pie de Instagram del reel del día, para que la fábrica lo deje en `INSTAGRAM.txt` junto al
+ * MP4. Es el mismo camino que la R del artículo (`makeCaption` en `ShareButtons.tsx`): mismo
+ * contexto, mismo redactor (`/api/admin/share-caption`), misma plantilla si no contesta, los @
+ * de toda la selección y los hashtags al final. Cada llamada lo escribe de nuevo.
+ */
+async function dayCaptionGet(day: string, origin: string) {
+  const m = await dayMaterial(day)
+  if (!m.sounding.length) return NextResponse.json({ error: 'sin temas' }, { status: 422 })
+  const url = `${SITE}/es/topreleases/dia/${day}`
+  const tense = dayReelTense(day, true)
+  const date = `${Number(day.slice(8, 10))} ${DAY_MONTHS_SHORT[Number(day.slice(5, 7)) - 1] || ''} ${day.slice(0, 4)}`
+  const picks = m.sounding.map((t) => ({ title: cartaTitle(t), artists: t.artists, label: t.label || '' }))
+  const outCount = m.picks.length + m.rest.length
+  // Carátulas del cierre del reel del navegador: temas del día fuera de la selección, sin repetir.
+  const usedArt = new Set(m.sounding.map((t) => t.artwork_url).filter(Boolean))
+  const alsoOut = (m.picks.length ? m.rest : m.rest.slice(m.sounding.length))
+    .filter((t) => {
+      if (!t.artwork_url || usedArt.has(t.artwork_url)) return false
+      usedArt.add(t.artwork_url)
+      return true
+    })
+    .slice(0, 8).length
+  const caption = await aiShareCaption({
+    kind: 'day',
+    platform: 'instagram',
+    lang: 'es',
+    url,
+    endpoint: `${origin}/api/admin/share-caption`,
+    headers: { Authorization: `Bearer ${serviceKey()}` },
+    fallback: (l) =>
+      buildPageVideoCaption(
+        'day',
+        {
+          weekLabel: date,
+          dayIso: day,
+          count: outCount,
+          first: picks[0] ? `${picks[0].artists} — ${picks[0].title}` : undefined,
+          selection: m.picks.length > 0,
+          pickCount: m.picks.length,
+          tracks: picks.map((t) => ({ artists: t.artists, title: t.title })),
+        },
+        { lang: l, url, platform: 'instagram' },
+      ),
+    context: {
+      date,
+      live: tense.today,
+      when: tense.spoken,
+      selection: m.picks.length > 0,
+      outCount,
+      pickCount: m.picks.length,
+      playedCount: picks.length,
+      picks,
+      selected: (m.picks.length ? m.picks : m.sounding).map((t) => ({ artists: t.artists, label: t.label || '' })),
+      alsoOut,
+    },
+  })
+  return NextResponse.json({ caption, source: lastShareCaptionSource(), tracks: picks.length }, { headers: NO_STORE })
+}
+
 /** El admin mira cómo va. `stale` = la selección ya no es la del vídeo. */
 async function dayAdminGet(day: string) {
   const m = await dayMaterial(day)
@@ -631,7 +695,9 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
   const { slug } = await ctx.params
   const day = dayOfSlug(slug)
   if (day) {
-    if (authorized(req)) return dayFactoryGet(day)
+    if (authorized(req)) {
+      return req.nextUrl.searchParams.get('caption') === '1' ? dayCaptionGet(day, req.nextUrl.origin) : dayFactoryGet(day)
+    }
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
     return dayAdminGet(day)
