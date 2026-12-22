@@ -347,6 +347,17 @@ function HeaderUserMenu({ lang, user, variant }: { lang: Locale; user: User; var
       </Link>
       <Link
         role="menuitem"
+        href={`/${lang}/topusers`}
+        onClick={() => setOpen(false)}
+        className="block px-4 py-3 no-underline border-b-[3px] border-[var(--ink)] bg-[var(--acid)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--acid)]"
+        style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '2px', textTransform: 'uppercase' }}
+        title={es ? 'Liga de usuarios activos de los últimos 30 días' : 'Active users league over the last 30 days'}
+      >
+        <span aria-hidden style={{ marginRight: 6 }}>▲</span>
+        Top Users
+      </Link>
+      <Link
+        role="menuitem"
         href={`/${lang}/mi-cuenta/tracks`}
         onClick={() => setOpen(false)}
         className="block px-4 py-3 no-underline border-b-[3px] border-[var(--ink)] bg-[var(--yellow)] hover:bg-[var(--ink)] hover:text-[var(--yellow)]"
@@ -474,6 +485,7 @@ export default function Header({ dict, lang }: HeaderProps) {
     { key: 'topreleases', href: `/${lang}/topreleases` },
     { key: 'top100', href: `/${lang}/topoptimal` },
     ...(PARKINEO_CONTEST_PROMO ? [{ key: 'concurso', href: parkineoContestHref(lang) }] : []),
+    { key: 'topusers', href: `/${lang}/topusers` },
     { key: 'history', href: `/${lang}/history` },
     { key: 'artists', href: `/${lang}/artists` },
     { key: 'events', href: `/${lang}/events` },

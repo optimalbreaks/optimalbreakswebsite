@@ -9,6 +9,9 @@
 // ============================================
 
 import type { createServiceSupabase } from '@/lib/supabase-admin'
+import { fetchAllPages, fetchAllPagesByCursor } from '@/lib/supabase-paginate'
+import { fallbackTrackCanonicalKey, normalizeTrackCanonicalUrl } from '@/lib/track-canonical-key'
+import type { ChartTrackSource } from '@/types/database'
 
 type Svc = ReturnType<typeof createServiceSupabase>
 
@@ -61,4 +64,360 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
       .from('share_events')
       .upsert({ user_id: userId, day: madridDayKey(), kind, target: t }, { onConflict: 'user_id,day,kind,target', ignoreDuplicates: true })
   } catch { /* no-op */ }
+}
+
+// ─── Cálculo de la clasificación Top Users (22 dic 2026) ────────────────────
+// 7 columnas de 0 a 10 sobre los últimos 30 días de Madrid, media aritmética.
+// Todas llevan tope diario para que un volcado o una cola dejada toda la noche
+// no gane. Las cuentas admin (Optimal Breaks) no entran.
+// Al cliente SOLO va la fila propia y cuántas filas hay: nunca datos de otros.
+
+export const LEAGUE_WINDOW_DAYS = 30
+export const LEAGUE_TOP_SIZE = 15
+const LEAGUE_CACHE_MS = 5 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const CAPS = {
+  votesPerDay: 5,
+  votesMax: 100,
+  listensPerDay: 15,
+  listensMax: 150,
+  listenSecPerDay: 3600,
+  listenMinMax: 600,
+  tasteMinVotes: 10,
+  freshPerDay: 10,
+  freshMax: 60,
+  sharesPerDay: 2,
+  sharesMax: 15,
+} as const
+
+export interface LeagueScores {
+  fidelity: number
+  votes: number
+  listens: number
+  time: number
+  taste: number
+  fresh: number
+  shares: number
+}
+
+export interface LeagueView {
+  topSize: number
+  totalUsers: number
+  windowDays: number
+  isAdmin: boolean
+  me: {
+    rank: number | null
+    scores: LeagueScores
+    total: number
+  } | null
+}
+
+const ZERO_SCORES: LeagueScores = {
+  fidelity: 0,
+  votes: 0,
+  listens: 0,
+  time: 0,
+  taste: 0,
+  fresh: 0,
+  shares: 0,
+}
+
+type RankedUser = {
+  userId: string
+  rank: number
+  scores: LeagueScores
+  total: number
+}
+
+let cachedBoard: {
+  at: number
+  adminIds: Set<string>
+  byUser: Map<string, RankedUser>
+  totalUsers: number
+} | null = null
+
+const clamp10 = (v: number) => Math.max(0, Math.min(10, v))
+const round1 = (v: number) => Math.round(clamp10(v) * 10) / 10
+const round2 = (v: number) => Math.round(clamp10(v) * 100) / 100
+
+function sumCapped(perDay: Map<string, number>, cap: number): number {
+  let n = 0
+  for (const v of perDay.values()) n += Math.min(v, cap)
+  return n
+}
+
+function sumSetCapped(perDay: Map<string, Set<string>>, cap: number): number {
+  let n = 0
+  for (const s of perDay.values()) n += Math.min(s.size, cap)
+  return n
+}
+
+async function loadLeagueBoard(svc: Svc) {
+  if (cachedBoard && Date.now() - cachedBoard.at < LEAGUE_CACHE_MS) return cachedBoard
+
+  const now = Date.now()
+  const since30Ms = now - LEAGUE_WINDOW_DAYS * DAY_MS
+  const since30Iso = new Date(since30Ms).toISOString()
+  const since60Iso = new Date(now - 60 * DAY_MS).toISOString()
+  const sinceDay = madridDayKey(now - (LEAGUE_WINDOW_DAYS - 1) * DAY_MS)
+
+  const [saves, plays60, freshRows, activeDays, listenDays, shareRows, admins] = await Promise.all([
+    fetchAllPagesByCursor<{
+      id: string
+      user_id: string
+      track_source: ChartTrackSource
+      track_id: string
+      canonical_url: string | null
+      created_at: string
+    }>((after, limit) => {
+      let q = svc
+        .from('saved_chart_tracks')
+        .select('id, user_id, track_source, track_id, canonical_url, created_at')
+        .gte('created_at', since30Iso)
+        .order('id')
+        .limit(limit)
+      if (after) q = q.gt('id', after)
+      return q
+    }),
+    fetchAllPagesByCursor<{
+      id: string
+      user_id: string | null
+      canonical_key: string
+      created_at: string
+    }>((after, limit) => {
+      let q = svc
+        .from('track_play_events')
+        .select('id, user_id, canonical_key, created_at')
+        .not('user_id', 'is', null)
+        .gte('created_at', since60Iso)
+        .order('id')
+        .limit(limit)
+      if (after) q = q.gt('id', after)
+      return q
+    }),
+    fetchAllPagesByCursor<{
+      id: string
+      link_url: string | null
+      release_date: string | null
+    }>((after, limit) => {
+      let q = svc
+        .from('chart_featured_tracks')
+        .select('id, link_url, release_date')
+        .gte('release_date', sinceDay)
+        .order('id')
+        .limit(limit)
+      if (after) q = q.gt('id', after)
+      return q
+    }),
+    fetchAllPages<{ user_id: string; day: string }>((from, to) =>
+      svc
+        .from('user_active_days')
+        .select('user_id, day')
+        .gte('day', sinceDay)
+        .order('day')
+        .order('user_id')
+        .range(from, to),
+    ),
+    fetchAllPages<{ user_id: string; day: string; seconds: number }>((from, to) =>
+      svc
+        .from('user_listen_days')
+        .select('user_id, day, seconds')
+        .gte('day', sinceDay)
+        .order('day')
+        .order('user_id')
+        .range(from, to),
+    ),
+    fetchAllPages<{ id: number; user_id: string; day: string }>((from, to) =>
+      svc
+        .from('share_events')
+        .select('id, user_id, day')
+        .gte('day', sinceDay)
+        .order('id')
+        .range(from, to),
+    ),
+    svc.from('profiles').select('id').eq('role', 'admin'),
+  ])
+
+  const adminIds = new Set((admins.data ?? []).map((r) => r.id))
+
+  const freshKeys = new Set<string>()
+  for (const f of freshRows) {
+    if (!f.release_date) continue
+    const k = normalizeTrackCanonicalUrl(f.link_url)
+    if (k) freshKeys.add(k)
+    freshKeys.add(fallbackTrackCanonicalKey('featured', f.id))
+  }
+
+  type Acc = {
+    days: Set<string>
+    votesByDay: Map<string, number>
+    votesRaw: number
+    heardBeforeVote: number
+    listensByDay: Map<string, Set<string>>
+    freshByDay: Map<string, Set<string>>
+    listenSecByDay: Map<string, number>
+    sharesByDay: Map<string, number>
+  }
+
+  const users = new Map<string, Acc>()
+  const accOf = (uid: string): Acc => {
+    let a = users.get(uid)
+    if (!a) {
+      a = {
+        days: new Set(),
+        votesByDay: new Map(),
+        votesRaw: 0,
+        heardBeforeVote: 0,
+        listensByDay: new Map(),
+        freshByDay: new Map(),
+        listenSecByDay: new Map(),
+        sharesByDay: new Map(),
+      }
+      users.set(uid, a)
+    }
+    return a
+  }
+
+  // Primera reproducción por (usuario, pista) en los últimos 60 días (para Criterio).
+  const firstPlayAt = new Map<string, number>()
+  for (const p of plays60) {
+    if (!p.user_id || adminIds.has(p.user_id)) continue
+    const key = normalizeTrackCanonicalUrl(p.canonical_key) || p.canonical_key.trim().toLowerCase()
+    if (!key) continue
+    const ts = Date.parse(p.created_at)
+    const pk = `${p.user_id}|${key}`
+    const prev = firstPlayAt.get(pk)
+    if (prev === undefined || ts < prev) firstPlayAt.set(pk, ts)
+
+    if (ts < since30Ms) continue
+    const a = accOf(p.user_id)
+    const d = madridDayKey(ts)
+    a.days.add(d)
+    let set = a.listensByDay.get(d)
+    if (!set) a.listensByDay.set(d, (set = new Set()))
+    set.add(key)
+    if (freshKeys.has(key)) {
+      let fset = a.freshByDay.get(d)
+      if (!fset) a.freshByDay.set(d, (fset = new Set()))
+      fset.add(key)
+    }
+  }
+
+  for (const s of saves) {
+    if (adminIds.has(s.user_id)) continue
+    const a = accOf(s.user_id)
+    const ts = Date.parse(s.created_at)
+    const d = madridDayKey(ts)
+    a.days.add(d)
+    a.votesByDay.set(d, (a.votesByDay.get(d) ?? 0) + 1)
+    a.votesRaw += 1
+    const key =
+      normalizeTrackCanonicalUrl(s.canonical_url) ||
+      fallbackTrackCanonicalKey(s.track_source, s.track_id)
+    const first = firstPlayAt.get(`${s.user_id}|${key}`)
+    if (first !== undefined && first <= ts + 5000) a.heardBeforeVote += 1
+  }
+
+  for (const r of activeDays) {
+    if (adminIds.has(r.user_id)) continue
+    accOf(r.user_id).days.add(r.day)
+  }
+
+  for (const r of listenDays) {
+    if (adminIds.has(r.user_id) || r.seconds <= 0) continue
+    const a = accOf(r.user_id)
+    a.days.add(r.day)
+    a.listenSecByDay.set(r.day, (a.listenSecByDay.get(r.day) ?? 0) + r.seconds)
+  }
+
+  for (const r of shareRows) {
+    if (adminIds.has(r.user_id)) continue
+    const a = accOf(r.user_id)
+    a.days.add(r.day)
+    a.sharesByDay.set(r.day, (a.sharesByDay.get(r.day) ?? 0) + 1)
+  }
+
+  const list: Array<{ userId: string; scores: LeagueScores; total: number }> = []
+  for (const [userId, a] of users) {
+    const fidRaw = clamp10((a.days.size / LEAGUE_WINDOW_DAYS) * 10)
+    const votRaw = clamp10((sumCapped(a.votesByDay, CAPS.votesPerDay) / CAPS.votesMax) * 10)
+    const lisRaw = clamp10((sumSetCapped(a.listensByDay, CAPS.listensPerDay) / CAPS.listensMax) * 10)
+    const minCap = sumCapped(a.listenSecByDay, CAPS.listenSecPerDay) / 60
+    const timRaw = clamp10((minCap / CAPS.listenMinMax) * 10)
+    const tasRaw =
+      a.votesRaw > 0
+        ? clamp10((a.heardBeforeVote / a.votesRaw) * Math.min(1, a.votesRaw / CAPS.tasteMinVotes) * 10)
+        : 0
+    const freRaw = clamp10((sumSetCapped(a.freshByDay, CAPS.freshPerDay) / CAPS.freshMax) * 10)
+    const shaRaw = clamp10((sumCapped(a.sharesByDay, CAPS.sharesPerDay) / CAPS.sharesMax) * 10)
+
+    const scores: LeagueScores = {
+      fidelity: round1(fidRaw),
+      votes: round1(votRaw),
+      listens: round1(lisRaw),
+      time: round1(timRaw),
+      taste: round1(tasRaw),
+      fresh: round1(freRaw),
+      shares: round1(shaRaw),
+    }
+    const total = round2(
+      (scores.fidelity +
+        scores.votes +
+        scores.listens +
+        scores.time +
+        scores.taste +
+        scores.fresh +
+        scores.shares) / 7,
+    )
+    list.push({ userId, scores, total })
+  }
+
+  list.sort(
+    (x, y) =>
+      y.total - x.total ||
+      y.scores.fidelity - x.scores.fidelity ||
+      y.scores.votes - x.scores.votes ||
+      y.scores.listens - x.scores.listens ||
+      y.scores.time - x.scores.time ||
+      x.userId.localeCompare(y.userId),
+  )
+
+  const byUser = new Map<string, RankedUser>()
+  list.forEach((item, idx) => {
+    byUser.set(item.userId, { ...item, rank: idx + 1 })
+  })
+
+  cachedBoard = {
+    at: Date.now(),
+    adminIds,
+    byUser,
+    totalUsers: list.length,
+  }
+  return cachedBoard
+}
+
+/**
+ * Devuelve solo la vista permitida para el navegador: tamaño de la tabla,
+ * cuántas cuentas compiten y, si hay sesión (no admin), la fila propia.
+ */
+export async function loadUserLeagueView(svc: Svc, userId: string | null): Promise<LeagueView> {
+  const board = await loadLeagueBoard(svc)
+  const topSize = Math.min(LEAGUE_TOP_SIZE, board.totalUsers)
+  if (!userId) {
+    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, me: null }
+  }
+  if (board.adminIds.has(userId)) {
+    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: true, me: null }
+  }
+  const mine = board.byUser.get(userId)
+  return {
+    topSize,
+    totalUsers: board.totalUsers,
+    windowDays: LEAGUE_WINDOW_DAYS,
+    isAdmin: false,
+    me: mine
+      ? { rank: mine.rank, scores: mine.scores, total: mine.total }
+      : { rank: null, scores: ZERO_SCORES, total: 0 },
+  }
 }
