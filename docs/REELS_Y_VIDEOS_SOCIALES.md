@@ -221,7 +221,7 @@ Qué tiene de más frente al del navegador: nadie elige fragmentos (la fábrica 
 
 Lo que cuesta, y por eso es un botón y no algo automático: el PC de la cola tiene que estar encendido, son dos toques (FÁBRICA y, cuando está, R) y el vídeo solo sale en español. La selección se cura durante el día; se graba con la de ese momento. La **F** no cambia: se pinta en el navegador.
 
-**Se queda con botón (decisión de Narciso, 22 dic 2026).** Se le ofreció que la cola lo grabara sola un rato después de su último «+» del día, o a una hora fija, y eligió dejarlo así. Votar los temas del día es su última tarea; después pulsa FÁBRICA desde el móvil (no hace falta estar delante del PC, solo que esté encendido) y unos 7 minutos más tarde la R baja el vídeo. El reel de un día también se puede pedir al día siguiente. No automatizar el pedido si él no lo pide.
+**Se queda con botón (decisión de Narciso, 22 dic 2026).** Se le ofreció que la cola lo grabara sola un rato después de su último «+» del día, o a una hora fija, y eligió dejarlo así. Votar los temas del día es su última tarea; después pulsa FÁBRICA desde el móvil (no hace falta estar delante del PC, solo que esté encendido) y unos 7 minutos más tarde la R baja el vídeo. El reel de un día también se puede pedir al día siguiente. No automatizar el pedido si él no lo pide. Su motivo: los «+» de un día no llegan seguidos. Un adelanto lo votó semanas antes, por la mañana oye dos temas y por la tarde añade más; «un rato después del último voto» no dice que haya terminado.
 
 Cómo va por dentro:
 
