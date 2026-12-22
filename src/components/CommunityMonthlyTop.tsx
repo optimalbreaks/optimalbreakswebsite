@@ -991,7 +991,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
             {(cm.artists_title || 'Top {n} most-saved artists').replace('{n}', String(artistRows.length))}
           </h2>
           <p
-            className="text-sm sm:text-base text-[var(--ink)]/60"
+            className="text-sm sm:text-base text-[var(--ink)]/60 max-w-4xl"
             style={{ fontFamily: "'Courier Prime', monospace" }}
           >
             {chartCopy.artists_subtitle}
@@ -1257,7 +1257,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
             {cm.countries_title || '¿Qué escena manda?'}
           </h2>
           <p
-            className="text-sm sm:text-base text-[var(--ink)]/60"
+            className="text-sm sm:text-base text-[var(--ink)]/60 max-w-4xl"
             style={{ fontFamily: "'Courier Prime', monospace" }}
           >
             {cm.countries_subtitle ||
@@ -1426,7 +1426,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
           {pickMode ? (lang === 'es' ? 'Todo el catálogo' : 'The whole catalogue') : chartCopy.title}
         </h2>
         <p
-          className="text-sm sm:text-base text-[var(--ink)]/60"
+          className="text-sm sm:text-base text-[var(--ink)]/60 max-w-4xl"
           style={{ fontFamily: "'Courier Prime', monospace" }}
         >
           {pickMode
@@ -1505,7 +1505,11 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
                     : `${voteTotal.toLocaleString('en-GB')} tracks · random order`}
               </span>
             ) : (
-              <>{cm.scope_label || 'Histórico'}: <span className="font-black uppercase">{cm.all_time || 'Todo el tiempo'}</span></>
+              actual ? (
+                <>{cm.tab_actual || (lang === 'es' ? 'Actual' : 'Current')}: <span className="font-black uppercase">{cm.tab_actual_hint || (lang === 'es' ? 'Últimos 90 días' : 'Last 90 days')}</span></>
+              ) : (
+                <>{cm.scope_label || 'Histórico'}: <span className="font-black uppercase">{cm.all_time || 'Todo el tiempo'}</span></>
+              )
             )}
           </span>
           {!pickMode && data && data.totals.saves > 0 && (
@@ -1686,8 +1690,8 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
                 >
                   {hasFull ? <ExclusiveFullBanner lang={lang} /> : null}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                    {/* min-w: el crédito no cede todo el hueco a la barra. En /topalltimes
-                        (max-w-4xl) PLAY FULL + Bandcamp + IG/R/F lo dejaban en ~49 px. */}
+                    {/* min-w: el crédito no cede todo el hueco a la barra. Con el ancho de /charts
+                        (max-w-4xl, el de /votatus20) PLAY FULL + Bandcamp + IG/R/F lo dejaban en ~49 px. */}
                     <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 sm:min-w-[22rem]">
                       {/* Con el bloqueo la lista va barajada: el puesto no se enseña, para no dar pistas. */}
                       {pickMode ? null : <RankOrderBadge rank={t.rank} />}

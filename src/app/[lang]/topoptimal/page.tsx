@@ -54,7 +54,9 @@ export default async function TopOptimalPage({
 
   return (
     <main className="min-h-screen bg-[var(--paper)]">
-      <div className="max-w-4xl mx-auto px-0 sm:px-4 py-6 sm:py-10">
+      {/* Más ancho que /charts (max-w-4xl): a 896 px el título de cada fila se cortaba y el
+          crédito partía en tres líneas junto a la barra de botones (22 dic 2026). */}
+      <div className="max-w-6xl mx-auto px-0 sm:px-4 py-6 sm:py-10">
         <CommunityMonthlyTop lang={lang} dict={dict} chart="actual" />
       </div>
     </main>
