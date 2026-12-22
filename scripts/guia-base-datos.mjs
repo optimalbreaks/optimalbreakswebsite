@@ -713,6 +713,14 @@ const ACTIONS = [
       '«Congela los tops» / «descongela el top» (migración 097). freeze: 72 h de foto fija en Top 100 de temas, artistas y países, Top 10 y quincena de la home, /topreleases y números de las fichas de artista; los votos se siguen guardando y salen al descongelar. unfreeze: vuelve a directo ya. Sin unfreeze, se descongela sola. Las 72 h de cada artículo de quincena/trimestre van solas. freeze-article (migración 104): solo ese artículo, por defecto 96 h (hoy y 72 h desde mañana); el Top 100 sigue en directo.',
   },
   {
+    id: 'top-users-winner',
+    run: 'node scripts/guia-base-datos.mjs run top-users-winner status [YYYY-MM] | name YYYY-MM [--rank=1] [--name="…"] [--no-photo] | unname YYYY-MM',
+    npm: '—',
+    creds: 'NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY',
+    description:
+      'Ganador del mes de Top Users (migraciones 124 y 125). El mes se cierra solo con la primera visita a /topusers tras el cambio de mes. status YYYY-MM: los 5 primeros del mes cerrado, para mirarlos con Narciso. name: nombra al ganador (por defecto el puesto 1); solo cuando Narciso lo diga. unname: vuelve a «por anunciar». La web tarda ≤ 5 min.',
+  },
+  {
     id: 'purge-featured-week-dates',
     run: 'node scripts/guia-base-datos.mjs run purge-featured-week-dates YYYY-MM-DD […] [--dry-run] [--keep-empty-editions]',
     npm: '—',
@@ -1478,6 +1486,9 @@ function main() {
     }
     case 'top-freeze':
       runNode('top-freeze.mjs', rest)
+      break
+    case 'top-users-winner':
+      runNode('top-users-winner.mjs', rest)
       break
     case 'chart-propose':
       runNode('chart-40-breaks.mjs', ['--dry-run', ...rest])

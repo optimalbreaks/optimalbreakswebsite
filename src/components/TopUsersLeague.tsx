@@ -9,7 +9,11 @@
 // El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
 // La clasificación es del mes natural de Madrid: se cierra el último día y el
 // día 1 empieza de cero. El bloque «Qué consigo con mis puntos» (`#premios`)
-// cuenta el cierre mensual y los premios a los ganadores del mes.
+// cuenta el cierre mensual y el premio al ganador del mes.
+// Arriba, el registro «Ganador del mes» por años: un marco por mes, con la foto
+// y el nombre de quien ganó. Un ganador por mes (el primero). No sale solo al
+// cerrar: se nombra a mano tras mirar la tabla (`scripts/top-users-winner.mjs`);
+// hasta entonces el marco dice «Por anunciar».
 // ============================================
 
 'use client'
@@ -18,7 +22,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import type { Locale } from '@/lib/i18n-config'
-import type { LeagueRow, LeagueScores, LeagueView } from '@/lib/user-league'
+import type { LeagueHallMonth, LeagueRow, LeagueScores, LeagueView } from '@/lib/user-league'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = {
@@ -143,6 +147,10 @@ const LEAGUE_NOTES: Array<{ es: string; en: string; onlyMonth?: string }> = [
     es: 'Si entras en el Top 15 sale tu nombre de perfil, nunca tus notas. Si prefieres salir como usuario anónimo, apaga «Lista pública» en Mi cuenta › Perfil › Privacidad.',
     en: 'If you make the Top 15 your profile name is shown, never your scores. To appear as an anonymous user instead, turn off "Public list" under My account › Profile › Privacy.',
   },
+  {
+    es: 'Si ganas el mes, tu nombre y tu foto de perfil salen arriba, en «Ganador del mes». Con la «Lista pública» apagada sales como ganador anónimo.',
+    en: 'If you win the month, your profile name and photo go up top, under "Winner of the month". With "Public list" off you appear as an anonymous winner.',
+  },
 ]
 
 const TOTAL_HELP = {
@@ -155,6 +163,13 @@ function monthLabel(month: string, es: boolean): string {
   const d = new Date(`${month}-01T00:00:00Z`)
   if (Number.isNaN(d.getTime())) return ''
   return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d)
+}
+
+/** «diciembre» / «December» a partir de `YYYY-MM`. */
+function monthOnlyLabel(month: string, es: boolean): string {
+  const d = new Date(`${month}-01T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return month
+  return new Intl.DateTimeFormat(es ? 'es-ES' : 'en-GB', { month: 'long', timeZone: 'UTC' }).format(d)
 }
 
 /** «31 de diciembre» / «31 December» a partir de `YYYY-MM-DD`. */
@@ -180,6 +195,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const [view, setView] = useState<LeagueView | null>(null)
   const [error, setError] = useState(false)
   const [help, setHelp] = useState<FacetKey | 'total' | null>(null)
+  // Año elegido en el registro de ganadores. Null = el del mes en juego.
+  const [hallYearPick, setHallYearPick] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -208,6 +225,12 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const closeDay = view?.closesOn ? dayLabel(view.closesOn, es) : ''
   const daysLeft = view?.daysLeft ?? 0
   const notes = LEAGUE_NOTES.filter((note) => !note.onlyMonth || note.onlyMonth === view?.month)
+  const hall: LeagueHallMonth[] = Array.isArray(view?.hall) ? view.hall : []
+  const hallYears = Array.from(new Set(hall.map((item) => item.month.slice(0, 4))))
+  const hallYear = hallYearPick && hallYears.includes(hallYearPick)
+    ? hallYearPick
+    : hallYears[hallYears.length - 1] ?? ''
+  const hallMonths = hall.filter((item) => item.month.startsWith(`${hallYear}-`))
   const inTop = Boolean(me && me.rank !== null && me.rank <= topSize)
   const showOutsideRow = Boolean(me && !inTop)
   const rows = Array.from({ length: topSize }, (_, i) => i + 1)
@@ -268,8 +291,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
                     : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
                   : es
-                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y los ganadores del mes se llevan premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide.'
-                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and the winners of the month get a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures.'}
+                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y quien acaba primero es el ganador del mes y se lleva premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide.'
+                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and whoever finishes first is the winner of the month and gets a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
@@ -309,6 +332,62 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
       {/* Contenido */}
       <section className="px-3 sm:px-6 py-8 sm:py-12">
         <div className="mx-auto max-w-[1280px]">
+          {/* Registro de ganadores: un marco por mes, por años */}
+          {hallMonths.length > 0 && (
+            <div className="mb-8 border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--ink)] px-4 py-2.5 text-[var(--paper)]">
+                <h2 className="m-0" style={{ ...HEAD, color: 'var(--yellow)' }}>
+                  {es ? 'Ganador del mes' : 'Winner of the month'}
+                </h2>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={es ? 'Año' : 'Year'}>
+                  {hallYears.map((year) => (
+                    <button
+                      key={year}
+                      type="button"
+                      onClick={() => setHallYearPick(year)}
+                      aria-pressed={year === hallYear}
+                      className={`border-2 border-[var(--paper)] px-2.5 py-0.5 ${
+                        year === hallYear ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-transparent text-[var(--paper)]'
+                      }`}
+                      style={{ ...MONO, fontWeight: 700, fontSize: '12px', letterSpacing: '1px' }}
+                    >
+                      {year}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <ul className="m-0 flex list-none gap-4 overflow-x-auto p-4">
+                {hallMonths.map((item) => {
+                  const label = monthOnlyLabel(item.month, es)
+                  const caption = item.status === 'named'
+                    ? item.name || (es ? 'Ganador anónimo' : 'Anonymous winner')
+                    : item.status === 'pending'
+                      ? (es ? 'Por anunciar' : 'To be announced')
+                      : (es ? 'En juego' : 'In play')
+                  return (
+                    <li
+                      key={item.month}
+                      className="w-[132px] shrink-0 border-[3px] border-[var(--ink)] bg-white p-2 pb-2.5 text-center shadow-[4px_4px_0_var(--ink)]"
+                    >
+                      <WinnerPhoto item={item} />
+                      <div className="mt-2 opacity-75" style={{ ...HEAD, fontSize: '10px' }}>
+                        {label}
+                      </div>
+                      <div
+                        className={`mt-0.5 break-words ${item.status === 'named' ? '' : 'opacity-70'}`}
+                        style={item.status === 'named'
+                          ? { ...DISPLAY, fontSize: '12px', lineHeight: 1.2 }
+                          : { ...MONO, fontWeight: 700, fontSize: '12px', lineHeight: 1.2 }}
+                      >
+                        {caption}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          )}
+
           {/* Sin sesión */}
           {!authLoading && !user && (
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-4 border-[var(--ink)] bg-[var(--yellow)] p-4 sm:p-5 shadow-[6px_6px_0_var(--ink)]">
@@ -644,8 +723,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
             >
               {es
-                ? 'Esta clasificación se cierra cada mes. Quien acaba el mes arriba es ganador del mes y se lleva un premio.'
-                : 'This league closes every month. Whoever ends the month at the top is a winner of the month and gets a prize.'}
+                ? 'Esta clasificación se cierra cada mes. Quien acaba el mes en el primer puesto es el ganador del mes y se lleva un premio.'
+                : 'This league closes every month. Whoever ends the month in first place is the winner of the month and gets a prize.'}
             </p>
 
             <ol className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-3">
@@ -665,12 +744,12 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               </li>
               <li className="flex flex-col border-[3px] border-[var(--ink)] bg-[var(--yellow)] shadow-[5px_5px_0_var(--ink)]">
                 <h3 className="m-0 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--yellow)]" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
-                  {es ? 'Ganadores del mes' : 'Winners of the month'}
+                  {es ? 'Un ganador cada mes' : 'One winner every month'}
                 </h3>
                 <p className="m-0 px-3 py-3" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
                   {es
-                    ? 'Los ganadores de cada mes reciben premios. Pueden ser entradas, camisetas, un CD o un vinilo.'
-                    : 'The winners of each month get prizes. They can be tickets, T-shirts, a CD or a vinyl record.'}
+                    ? 'Gana el primer puesto. El premio puede ser entradas, camisetas, un CD o un vinilo. Antes de anunciarlo revisamos la tabla cerrada; después su nombre y su foto salen arriba, en «Ganador del mes».'
+                    : 'First place wins. The prize can be tickets, T-shirts, a CD or a vinyl record. We review the closed table before announcing it; then the name and photo go up top, under "Winner of the month".'}
                 </p>
               </li>
               <li className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)]">
@@ -679,8 +758,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 </h3>
                 <p className="m-0 px-3 py-3" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
                   {es
-                    ? 'Al cerrar, los puntos se ponen a cero y empieza la clasificación del mes siguiente. Hay ganadores los doce meses del año. Empezamos en diciembre de 2026.'
-                    : 'When it closes, points go back to zero and the next month’s league begins. There are winners all twelve months of the year. We start in December 2026.'}
+                    ? 'Al cerrar, los puntos se ponen a cero y empieza la clasificación del mes siguiente. Hay un ganador los doce meses del año. Empezamos en diciembre de 2026.'
+                    : 'When it closes, points go back to zero and the next month’s league begins. There is a winner all twelve months of the year. We start in December 2026.'}
                 </p>
               </li>
             </ol>
@@ -810,6 +889,37 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           </div>
         </div>
       </section>
+    </div>
+  )
+}
+
+/** La foto del marco: el avatar del ganador, su inicial, o «?» si aún no hay nombre. */
+function WinnerPhoto({ item }: { item: LeagueHallMonth }) {
+  const [failed, setFailed] = useState(false)
+  const named = item.status === 'named'
+  const initial = (item.name || '').trim().charAt(0).toUpperCase()
+  return (
+    <div
+      className={`flex aspect-square w-full items-center justify-center overflow-hidden border-[3px] border-[var(--ink)] ${
+        named ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-[var(--paper-dark)] text-[var(--ink)]'
+      }`}
+      style={{ ...DISPLAY, fontSize: '40px', lineHeight: 1 }}
+    >
+      {named && item.avatarUrl && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={item.avatarUrl}
+          alt={item.name || ''}
+          referrerPolicy="no-referrer"
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span aria-hidden className={named ? '' : 'opacity-40'}>
+          {named ? initial || '★' : '?'}
+        </span>
+      )}
     </div>
   )
 }

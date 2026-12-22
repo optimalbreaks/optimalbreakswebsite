@@ -852,11 +852,19 @@ export interface ShareEventRow extends Record<string, unknown> {
   created_at: string
 }
 
-/** Liga de usuarios (migración 124): un mes de Madrid ya cerrado (`YYYY-MM`). */
+/**
+ * Liga de usuarios (migración 124): un mes de Madrid ya cerrado (`YYYY-MM`).
+ * Ganador (migración 125): lo escribe `scripts/top-users-winner.mjs` cuando
+ * Narciso lo confirma. `winner_named_at` null = por anunciar.
+ */
 export interface UserLeagueMonthRow extends Record<string, unknown> {
   month: string
   total_users: number
   closed_at: string
+  winner_user_id: string | null
+  winner_name: string | null
+  winner_avatar_url: string | null
+  winner_named_at: string | null
 }
 
 /** Liga de usuarios (migración 124): puesto y notas finales de una cuenta en un mes cerrado. */

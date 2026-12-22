@@ -110,6 +110,11 @@ function previousMonthKey(key: string): string {
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
 }
 
+function nextMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number)
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`
+}
+
 /** Suma (o resta) días a un `YYYY-MM-DD`. */
 function shiftDay(day: string, delta: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + delta * DAY_MS).toISOString().slice(0, 10)
@@ -155,7 +160,20 @@ export interface LeagueRow {
   hidden?: boolean
 }
 
+/**
+ * Un mes en el registro de ganadores. `open` = en juego; `pending` = acabado,
+ * ganador por anunciar; `named` = ganador nombrado (`name` vacío = anónimo).
+ */
+export interface LeagueHallMonth {
+  month: string
+  status: 'open' | 'pending' | 'named'
+  name?: string
+  avatarUrl?: string
+}
+
 export interface LeagueView {
+  /** Registro de ganadores: del primer mes con liga al mes en juego. */
+  hall: LeagueHallMonth[]
   topSize: number
   totalUsers: number
   /** Mes en juego, `YYYY-MM` de Madrid. */
@@ -203,6 +221,7 @@ let cachedBoard: {
   byUser: Map<string, RankedUser>
   /** El Top 15 con su nombre de perfil y si la cuenta lo deja ver. */
   top: Array<RankedUser & { name: string; isPublic: boolean }>
+  hall: LeagueHallMonth[]
   totalUsers: number
 } | null = null
 
@@ -573,6 +592,31 @@ async function loadLeagueBoard(svc: Svc) {
     return { ...row, name: p?.name ?? '', isPublic: p?.isPublic ?? false }
   })
 
+  // Registro de ganadores: un ganador por mes, nombrado a mano tras mirar la
+  // tabla cerrada (`scripts/top-users-winner.mjs`). Hasta entonces, «por anunciar».
+  const named = new Map<string, { name: string; avatarUrl: string }>()
+  const { data: monthRows } = await svc
+    .from('user_league_months')
+    .select('month, winner_name, winner_avatar_url, winner_named_at')
+    .order('month')
+  for (const row of monthRows ?? []) {
+    if (!row.winner_named_at) continue
+    named.set(row.month, { name: (row.winner_name || '').trim(), avatarUrl: (row.winner_avatar_url || '').trim() })
+  }
+  const hall: LeagueHallMonth[] = []
+  for (let key = LEAGUE_FIRST_MONTH; key <= monthKey && hall.length < 240; key = nextMonthKey(key)) {
+    if (key === monthKey) {
+      hall.push({ month: key, status: 'open' })
+      continue
+    }
+    const winner = named.get(key)
+    hall.push(
+      winner
+        ? { month: key, status: 'named', name: winner.name, ...(winner.avatarUrl ? { avatarUrl: winner.avatarUrl } : {}) }
+        : { month: key, status: 'pending' },
+    )
+  }
+
   cachedBoard = {
     at: Date.now(),
     period,
@@ -580,6 +624,7 @@ async function loadLeagueBoard(svc: Svc) {
     excludedIds,
     byUser,
     top,
+    hall,
     totalUsers: list.length,
   }
   return cachedBoard
@@ -600,6 +645,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   }))
   const today = madridDayKey()
   const base = {
+    hall: board.hall,
     topSize,
     totalUsers: board.totalUsers,
     month: board.period.key,
