@@ -1,0 +1,26 @@
+South KidZ — ficha creada el 22 dic 2026
+
+Slug: south-kidz · Beatport: https://www.beatport.com/artist/south-kidz/2489343 (id 2489343)
+Categoría: andalusian · País: ES · Era: 2025-present · founded_year: 2025
+Nombre: South KidZ, como él lo escribe. Beatport y los carteles ponen South Kidz; el mapa de nombres no distingue mayúsculas.
+
+FUENTES
+1. Lo que mandó con el alta (22 dic 2026): sevillano, breakbeat, tearout y UK garage, bajos y sesiones. No se copia el texto. El teléfono y los dos correos no van a la ficha.
+2. Instagram @southkidz_music: «DJ & Productor · Breakbeat / Tearout». La foto de perfil es la misma persona que en SoundCloud.
+3. Beatport: un solo tema, Afterglow (Extended mix), Oaks Sound, 27 nov 2026, 135 BPM, re menor, Breaks. Ya estaba en el catálogo (fila 651f0a66-9127-4d8b-9f07-07e77c80fe12).
+4. Bandcamp southkidz.bandcamp.com: This is Marrakech, 5 oct 2025, España.
+5. YouTube @Southkidzprod: canal oficial, un vídeo, This is Marrakech.
+6. SoundCloud southkidzmusic: sesión Terror Break Vol. V, Sala Oshun, 31-10-2026, y remezclas en descarga libre.
+7. Carteles en la web: Terror Break Vol. V, 31 oct 2025 y 31 oct 2026, Sala Oshun, Jerez (el cartel de 2025 lo nombra). Breakbeat Night Club, 13 nov 2026. Vice Night, 14 nov 2026. Fire for Beats, 21 nov 2026. Ilusión Breaks XMAX, 24 dic 2026, Sala La 2, Sevilla. ONLYBREAK, 27 feb 2027. En los carteles sale como South Kidz, Southkidz o SOUTH KIDZ.
+8. Beatport, ficha de Ivan Oaks: Oaks Sound es su sello y apoya a productores de breakbeat que empiezan.
+
+NO SE ESCRIBE
+- Nombre civil, edad, salas fijas.
+- El radio edit de Afterglow no está en el catálogo. En Spotify solo aparece ese radio edit (3:09). La fila del extended mix tenía spotify_url apuntando a ese radio edit: se deja sin enlace directo para no abrir otro corte. El botón de Spotify busca.
+- This is Marrakech no está en Beatport ni en el catálogo. No se importa: el alta no pedía la discografía, y no hay ficha de tienda.
+- La solicitud de claim sigue pendiente. Crear la ficha no la aprueba.
+- related_artists: DJ Tokyo, porque la remezcla de Crazy In Love es de los dos y DJ Tokyo tiene ficha.
+  No hay ficha de Ivan Oaks. Four Motion y Bad Legs compartieron cartel; no se ponen solo por eso.
+
+RETRATO
+Foto de perfil de SoundCloud, la misma cara que Instagram. Subida a media/artists/south-kidz/portrait.webp.
