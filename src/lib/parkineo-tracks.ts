@@ -181,6 +181,12 @@ export function formatParkineoPoints(value: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
 }
 
+/**
+ * Segundos que una cuenta tiene que haber escuchado de un tema, en la web, para
+ * ponerle o cambiarle la nota (22 dic 2026, migraciones 126 y 127). Quitarla no lo pide.
+ */
+export const PARKINEO_LISTEN_MIN_SECONDS = 30
+
 /** 0 borra la nota. Si no, 0,5 a 5 de media en media. */
 export function parseParkineoRating(value: unknown): number | null {
   const n = typeof value === 'number' ? value : Number(value)

@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Demasiadas peticiones' }, { status: 429 })
   }
 
-  let body: { kind?: string; id?: string }
+  let body: { kind?: string; id?: string; seconds?: number }
   try {
     body = await request.json()
   } catch {
@@ -108,6 +108,22 @@ export async function POST(request: NextRequest) {
   }
 
   const userId = await optionalAuthUserId()
+
+  // Segundos escuchados de un tema (22 dic 2026, migración 126): para puntuarlo en el
+  // concurso hacen falta 30. No es otra escucha: no añade fila a `parkineo_play_events`.
+  // Va por cuenta; sin sesión no se guarda. El tope contra el reloj lo pone la función.
+  if (kind === 'track' && typeof body.seconds === 'number') {
+    const add = Math.floor(body.seconds)
+    if (!userId || !Number.isFinite(add) || add < 1) return NextResponse.json({ ok: true, seconds: null })
+    const { data: total, error: addErr } = await sb.rpc('parkineo_add_listen', {
+      p_user: userId,
+      p_track: id,
+      p_seconds: Math.min(add, 35),
+    })
+    if (addErr) return NextResponse.json({ error: 'No se pudo registrar' }, { status: 500 })
+    return NextResponse.json({ ok: true, seconds: typeof total === 'number' ? total : null })
+  }
+
   const { error: insErr } = await sb.from('parkineo_play_events').insert(
     kind === 'session'
       ? { kind, session_id: id, track_id: null, user_id: userId }

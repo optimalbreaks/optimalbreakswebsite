@@ -50,7 +50,9 @@ export function getSharedPreviewAudio(): HTMLAudioElement {
     previewEl = new Audio()
     previewEl.preload = 'auto'
     // Liga de usuarios: oyente que solo lee `currentTime` (tiempo escuchado).
-    watchListenTime(previewEl)
+    // El concurso cuenta con él los segundos de cada tema: necesita la URL de la
+    // cola cuando suena desde el blob de la pista en memoria.
+    watchListenTime(previewEl, previewSrcOrigin)
   }
   return previewEl
 }

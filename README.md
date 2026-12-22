@@ -1237,6 +1237,7 @@ Files under `supabase/migrations/` (apply in lexical order). **Many migrations e
 | `115_parkineo_contest_jury.sql` | **Parkineo contest jury:** `parkineo_contest_jury` seats for Optimal Breaks, Godino, Samay Records and Frequency Fusion. |
 | `116_parkineo_star_ratings.sql` | **Parkineo contest stars:** `parkineo_track_votes.rating` from 0.5 to 5 in half-star steps. Public column is the average; jury ratings add in full. |
 | `117_parkineo_jury_dkr_janb.sql` | **Parkineo contest jury:** two more seats, Jan-B (bound to the account that claimed `/artists/jan-b`) and Dirty Kitchen Rave (unbound). Phase 4 now leaves 3. |
+| `126_parkineo_track_listens.sql` · `127_parkineo_votes_need_listen.sql` | **Parkineo contest, listen before rating (22 Dec 2026):** `parkineo_track_listens` keeps the seconds an account has listened to each track on the site (service role only; `parkineo_add_listen` clamps them against the clock). Setting or changing a rating needs 30 seconds, jury included; removing one does not. The ratings API answers `403 listen_required` and a trigger on `parkineo_track_votes` enforces it. Ratings given before the rule stay and still count. |
 | `122_parkineo_contestants_no_vote.sql` | **Parkineo contest:** an account with a published contest track does not vote, and its saved ratings do not count. Jury seats still vote. Ratings are kept, not deleted. |
 
 ---

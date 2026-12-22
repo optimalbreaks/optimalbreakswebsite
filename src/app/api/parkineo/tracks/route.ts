@@ -4,6 +4,7 @@ import { createServiceSupabase } from '@/lib/supabase-admin'
 import { parkineoLang } from '@/lib/parkineo'
 import {
   PARKINEO_CONTEST_STATE_FALLBACK,
+  PARKINEO_LISTEN_MIN_SECONDS,
   PARKINEO_TRACK_BUCKET,
   durationVerdict,
   parkineoTrackDurationSeconds,
@@ -86,7 +87,7 @@ export async function GET() {
   if (!auth.ok) return auth.response
 
   const svc = createServiceSupabase()
-  const [{ data, error }, { data: votes, error: voteError }] = await Promise.all([
+  const [{ data, error }, { data: votes, error: voteError }, { data: listens }] = await Promise.all([
     svc
       .from('parkineo_tracks')
       .select(MINE_COLUMNS)
@@ -94,6 +95,8 @@ export async function GET() {
       .order('created_at', { ascending: false })
       .limit(50),
     svc.from('parkineo_track_votes').select('track_id, rating').eq('user_id', auth.userId),
+    // Segundos escuchados de cada tema: la tabla abre las estrellas al llegar al mínimo.
+    svc.from('parkineo_track_listens').select('track_id, seconds').eq('user_id', auth.userId).limit(500),
   ])
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   if (voteError) return NextResponse.json({ error: voteError.message }, { status: 500 })
@@ -114,6 +117,8 @@ export async function GET() {
     const rating = parseParkineoRating(row.rating)
     if (rating) ratings[row.track_id] = rating
   }
+  const listened: Record<string, number> = {}
+  for (const row of listens || []) listened[row.track_id] = row.seconds
   // Quien tiene un tema publicado en el concurso no vota, salvo que sea jurado.
   const contestant = !jury[auth.userId] && (data || []).some((row) => row.status === 'published' && row.contest_phase != null)
   return NextResponse.json({
@@ -123,6 +128,8 @@ export async function GET() {
     contest: { ...state, advanced },
     voteSeat: jury[auth.userId] || null,
     contestant,
+    listened,
+    listenMin: PARKINEO_LISTEN_MIN_SECONDS,
   })
 }
 
@@ -246,6 +253,18 @@ async function commitTrack(userId: string, body: Record<string, unknown>) {
   return NextResponse.json({ data: row })
 }
 
+function listenRequired(seconds: number) {
+  return NextResponse.json(
+    {
+      error: `Escucha al menos ${PARKINEO_LISTEN_MIN_SECONDS} segundos de este tema para puntuarlo`,
+      code: 'listen_required',
+      seconds,
+      min: PARKINEO_LISTEN_MIN_SECONDS,
+    },
+    { status: 403 },
+  )
+}
+
 async function toggleVote(userId: string, body: Record<string, unknown>) {
   const id = String(body.id || '').trim()
   const rating = parseParkineoRating(body.rating)
@@ -304,6 +323,21 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
     )
   }
 
+  // Escucha previa (22 dic 2026, migraciones 126 y 127): para poner o cambiar una nota
+  // hay que haber escuchado ese tema en la web 30 segundos. Jurado incluido. Quitar la
+  // nota no lo pide. Las notas anteriores a la regla se quedan y siguen contando.
+  // Si la lectura falla no se bloquea aquí: el trigger de la tabla decide.
+  if (rating > 0) {
+    const { data: listen, error: listenError } = await svc
+      .from('parkineo_track_listens')
+      .select('seconds')
+      .eq('user_id', userId)
+      .eq('track_id', id)
+      .maybeSingle()
+    const heard = listen?.seconds || 0
+    if (!listenError && heard < PARKINEO_LISTEN_MIN_SECONDS) return listenRequired(heard)
+  }
+
   const { data: existing } = await svc
     .from('parkineo_track_votes')
     .select('id')
@@ -325,11 +359,13 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
   }
   if (existing) {
     const { error } = await svc.from('parkineo_track_votes').update({ rating }).eq('id', existing.id)
+    if (error && /parkineo_listen_required/.test(error.message)) return listenRequired(0)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return done(true)
   }
   const { error } = await svc.from('parkineo_track_votes').insert({ user_id: userId, track_id: id, rating })
   if (error) {
+    if (/parkineo_listen_required/.test(error.message)) return listenRequired(0)
     if (error.code === '23505') {
       const { error: upError } = await svc
         .from('parkineo_track_votes')

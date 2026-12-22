@@ -402,6 +402,12 @@ export interface Database {
         Update: never
         Relationships: DbRelationship[]
       }
+      parkineo_track_listens: {
+        Row: ParkineoTrackListenRow
+        Insert: Pick<ParkineoTrackListenRow, 'user_id' | 'track_id'> & Partial<Pick<ParkineoTrackListenRow, 'seconds'>>
+        Update: Partial<Pick<ParkineoTrackListenRow, 'seconds' | 'updated_at'>>
+        Relationships: DbRelationship[]
+      }
       event_attendance: {
         Row: EventAttendanceRow
         Insert: Pick<EventAttendanceRow, 'user_id' | 'event_id' | 'status'>
@@ -716,6 +722,10 @@ export interface Database {
         Args: { p_user: string; p_day: string; p_seconds: number }
         Returns: null
       }
+      parkineo_add_listen: {
+        Args: { p_user: string; p_track: string; p_seconds: number }
+        Returns: number
+      }
     }
   }
 }
@@ -936,6 +946,15 @@ export interface ParkineoPlayEventRow extends Record<string, unknown> {
   track_id: string | null
   user_id: string | null
   created_at: string
+}
+
+/** Segundos escuchados de un tema de Parkineo por cuenta (migración 126). Para puntuar hacen falta 30. */
+export interface ParkineoTrackListenRow extends Record<string, unknown> {
+  user_id: string
+  track_id: string
+  seconds: number
+  created_at: string
+  updated_at: string
 }
 
 export interface EventAttendanceRow extends Record<string, unknown> {

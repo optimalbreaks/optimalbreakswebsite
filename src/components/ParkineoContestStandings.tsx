@@ -15,7 +15,14 @@ import { guestPlaybackDenied } from '@/lib/saves-gate'
 import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
 import {
+  PARKINEO_LISTEN_EVENT,
+  parkineoListenSnapshot,
+  seedParkineoListens,
+  type ParkineoListenDetail,
+} from '@/lib/track-play-log'
+import {
   PARKINEO_JURY_SEATS,
+  PARKINEO_LISTEN_MIN_SECONDS,
   formatParkineoPoints, formatParkineoAverage, PARKINEO_HIDDEN_JURY_SCORE,
   parkineoContestJuryLine,
   parkineoContestPhaseLabel,
@@ -147,11 +154,15 @@ function StarGlyph({ fill, soft }: { fill: number; soft?: boolean }) {
  * confunden. Debajo, el número de la guardada (o el de la que se daría al pulsar).
  * `preview` pinta las estrellas sin botones: quien no tiene sesión las ve moverse
  * y el clic lo recoge el enlace que las envuelve.
+ * `locked` = aún no ha escuchado 30 segundos del tema: las estrellas van apagadas y
+ * el texto de debajo dice cuánto lleva. El clic llega igual a `onPick`, que lo explica
+ * (y deja quitar una nota que ya estaba puesta).
  */
 function StarRating({
   value,
   disabled,
   preview,
+  locked,
   label,
   es,
   onPick,
@@ -159,20 +170,23 @@ function StarRating({
   value: number
   disabled?: boolean
   preview?: boolean
+  locked?: string
   label: string
   es: boolean
   onPick?: (rating: number) => void
 }) {
   const [hover, setHover] = useState(0)
-  const pending = hover > 0 && hover !== value
-  const shown = hover || value
+  const pending = !locked && hover > 0 && hover !== value
+  const shown = (locked ? 0 : hover) || value
   const pick = (rating: number) => {
     setHover(0)
     onPick?.(value === rating ? 0 : rating)
   }
   const caption = preview
     ? (es ? 'Entra para votar' : 'Sign in to vote')
-    : pending
+    : locked
+      ? locked
+      : pending
       ? `${es ? 'Pulsa' : 'Click'}: ${formatParkineoPoints(hover)}`
       : value > 0
         ? `${es ? 'Tu nota' : 'Your rating'}: ${formatParkineoPoints(value)}`
@@ -184,9 +198,9 @@ function StarRating({
       <div
         role={preview ? 'img' : 'radiogroup'}
         aria-label={label}
-        className="inline-flex items-center justify-center"
+        className={`inline-flex items-center justify-center ${locked ? 'opacity-50' : ''}`}
         onPointerMove={(event) => {
-          if (event.pointerType !== 'mouse' || (disabled && !preview)) return
+          if (event.pointerType !== 'mouse' || locked || (disabled && !preview)) return
           const box = event.currentTarget.getBoundingClientRect()
           if (box.width <= 0) return
           const halves = Math.ceil(((event.clientX - box.left) / box.width) * 10)
@@ -309,6 +323,9 @@ export default function ParkineoContestStandings({
   const [contestantRaw, setContestant] = useState(false)
   // Notas propias guardadas desde que cargó la página: la casilla «Votos» las suma sin esperar a la caché.
   const [notesDelta, setNotesDelta] = useState(0)
+  // Segundos escuchados de cada tema por esta cuenta: lo guardado en el servidor
+  // (`confirmed`) abre las estrellas; `seconds` es lo que lleva la pestaña.
+  const [heard, setHeard] = useState<Record<string, { seconds: number; confirmed: number }>>({})
   const userId = user?.id ?? null
   const mine = userId !== null && owner === userId
   const marked = mine ? markedRaw : EMPTY_RATINGS
@@ -320,8 +337,10 @@ export default function ParkineoContestStandings({
     let cancelled = false
     void fetch('/api/parkineo/tracks')
       .then((r) => r.json())
-      .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null; contestant?: boolean }) => {
+      .then((json: { ratings?: Record<string, number>; data?: { id: string }[]; voteSeat?: ParkineoJurySeat | null; contestant?: boolean; listened?: Record<string, number> }) => {
         if (cancelled) return
+        seedParkineoListens(userId, json.listened || {})
+        setHeard(parkineoListenSnapshot())
         const ratings = json.ratings || {}
         savedRef.current = { ...ratings }
         wantedRef.current = { ...ratings }
@@ -345,6 +364,25 @@ export default function ParkineoContestStandings({
       cancelled = true
     }
   }, [userId, closed])
+
+  useEffect(() => {
+    if (closed) return
+    const onListen = (event: Event) => {
+      const detail = (event as CustomEvent<ParkineoListenDetail>).detail
+      if (!detail?.id) return
+      setHeard((prev) => ({ ...prev, [detail.id]: { seconds: detail.seconds, confirmed: detail.confirmed } }))
+    }
+    window.addEventListener(PARKINEO_LISTEN_EVENT, onListen)
+    return () => window.removeEventListener(PARKINEO_LISTEN_EVENT, onListen)
+  }, [closed])
+
+  const listenedEnough = (id: string) => (heard[id.toLowerCase()]?.confirmed || 0) >= PARKINEO_LISTEN_MIN_SECONDS
+  const listenNotice = (id: string) => {
+    const got = Math.min(PARKINEO_LISTEN_MIN_SECONDS - 1, heard[id.toLowerCase()]?.seconds || 0)
+    return es
+      ? `Para puntuar un tema hay que escucharlo aquí al menos ${PARKINEO_LISTEN_MIN_SECONDS} segundos. De este llevas ${got}: dale al play.`
+      : `To rate a track you need to listen to at least ${PARKINEO_LISTEN_MIN_SECONDS} seconds of it here. You have ${got} of this one: press play.`
+  }
 
   const queue = useMemo(
     () => tracks.map((track) => parkineoPreviewItem(
@@ -372,6 +410,11 @@ export default function ParkineoContestStandings({
   // nota deseada y se manda al terminar. Gana siempre el último clic.
   const rateTrack = async (id: string, rating: number) => {
     if (!user || !mine || contestant || ownIds.has(id) || !votingOpen) return
+    // Sin 30 segundos escuchados no se pone ni se cambia la nota; quitarla sí se puede.
+    if (rating > 0 && !listenedEnough(id)) {
+      setVoteError(listenNotice(id))
+      return
+    }
     setVoteError(null)
     wantedRef.current[id] = rating
     showRating(id, rating)
@@ -388,7 +431,7 @@ export default function ParkineoContestStandings({
           body: JSON.stringify({ action: 'vote', id, rating: next }),
         })
         const json: { code?: string; points?: ParkineoContestPublicPoints | null } = await res.json().catch(() => ({}))
-        if (!res.ok) throw new Error(json.code === 'self_vote' || json.code === 'contestant_vote' || json.code === 'saves_required' ? json.code : String(res.status))
+        if (!res.ok) throw new Error(json.code === 'self_vote' || json.code === 'contestant_vote' || json.code === 'saves_required' || json.code === 'listen_required' ? json.code : String(res.status))
         savedRef.current[id] = next
         if (before === 0 && next > 0) setNotesDelta((n) => n + 1)
         if (before > 0 && next === 0) setNotesDelta((n) => n - 1)
@@ -404,6 +447,8 @@ export default function ParkineoContestStandings({
           ? (es ? 'No puedes votar tu propio tema.' : 'You cannot vote for your own track.')
           : err instanceof Error && err.message === 'contestant_vote'
             ? (es ? 'Quien tiene un tema en el concurso no vota.' : 'Contestants do not vote.')
+            : err instanceof Error && err.message === 'listen_required'
+              ? listenNotice(id)
             : err instanceof Error && err.message === 'saves_required'
               ? (es ? 'Para votar hacen falta 20 temas guardados en los últimos 30 días.' : 'You need 20 tracks saved in the last 30 days to vote.')
               : (es ? 'No se ha podido guardar la nota. Prueba otra vez.' : 'The rating could not be saved. Try again.'),
@@ -443,8 +488,8 @@ export default function ParkineoContestStandings({
                   : `This phase is over and voting is closed. The table stays as it finished: ${passedCount === 1 ? '1 track went' : `${passedCount} tracks went`} through to the next one.`
                 : votingOpen
                   ? es
-                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} ponen su nota, que pesa lo mismo. El total es la media, sobre 5, de las columnas que ya tienen nota: quien aún no ha puntuado no cuenta. Para votar hacen falta 20 temas guardados en los últimos 30 días. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
-                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} give their rating, which weighs the same. The total is the average, out of 5, of the columns that already have a rating: anyone who has not rated yet does not count. Voting needs 20 tracks saved in the last 30 days. Contestants do not vote. When the phase closes, the top ${cut} go through.`
+                    ? `Escucha y pon de media a cinco estrellas, de mitad en mitad. La columna de usuarios es la media del público. ${parkineoContestJuryLine(true)} ponen su nota, que pesa lo mismo. El total es la media, sobre 5, de las columnas que ya tienen nota: quien aún no ha puntuado no cuenta. Para votar hacen falta 20 temas guardados en los últimos 30 días, y para puntuar un tema hay que haberlo escuchado aquí al menos ${PARKINEO_LISTEN_MIN_SECONDS} segundos. Quien tiene un tema en el concurso no vota. Al cerrar la fase pasan los ${cut} primeros.`
+                    : `Listen and give half a star up to five. The users column is the public average. ${parkineoContestJuryLine(false)} give their rating, which weighs the same. The total is the average, out of 5, of the columns that already have a rating: anyone who has not rated yet does not count. Voting needs 20 tracks saved in the last 30 days, and to rate a track you need to have listened to at least ${PARKINEO_LISTEN_MIN_SECONDS} seconds of it here. Contestants do not vote. When the phase closes, the top ${cut} go through.`
                   : es
                     ? 'La votación de esta fase está cerrada. La tabla queda como terminó.'
                     : 'Voting for this phase is closed. The table stays as it finished.'}
@@ -511,6 +556,14 @@ export default function ParkineoContestStandings({
                   const rowTone = leader ? ROW_LEADER : inZone ? ROW_IN_CUT : 'bg-white'
                   const rating = marked[track.id] || 0
                   const own = ownIds.has(track.id)
+                  const heardSeconds = Math.min(PARKINEO_LISTEN_MIN_SECONDS - 1, heard[track.id.toLowerCase()]?.seconds || 0)
+                  const locked = !votingOpen || !mine || listenedEnough(track.id)
+                    ? undefined
+                    : rating > 0
+                      ? (es ? `Tu nota: ${formatParkineoPoints(rating)} · escucha ${PARKINEO_LISTEN_MIN_SECONDS} s` : `Your rating: ${formatParkineoPoints(rating)} · listen ${PARKINEO_LISTEN_MIN_SECONDS} s`)
+                      : heardSeconds > 0
+                        ? (es ? `Escuchado: ${heardSeconds} de ${PARKINEO_LISTEN_MIN_SECONDS} s` : `Listened: ${heardSeconds} of ${PARKINEO_LISTEN_MIN_SECONDS} s`)
+                        : (es ? `Escucha ${PARKINEO_LISTEN_MIN_SECONDS} s para puntuar` : `Listen ${PARKINEO_LISTEN_MIN_SECONDS} s to rate`)
                   const nextTrack = tracks[index + 1]
                   const showCutLine = anyAdvanced
                     ? inZone && Boolean(nextTrack) && !tracks.slice(index + 1).some((row, i) => inCut(row, index + 1 + i))
@@ -586,6 +639,7 @@ export default function ParkineoContestStandings({
                             <StarRating
                               value={rating}
                               disabled={!votingOpen || !mine}
+                              locked={locked}
                               es={es}
                               label={es ? `Puntuación para ${track.title}` : `Rating for ${track.title}`}
                               onPick={(next) => void rateTrack(track.id, next)}
