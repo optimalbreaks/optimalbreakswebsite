@@ -8,9 +8,11 @@ import {
   loadLabelCreditSkipMap,
   loadSelfCreditSkipMap,
   shouldSkipLabelSave,
+  splitArtistCreditsForRanking,
   type LabelCreditSkipMap,
   type SelfCreditSkipMap,
 } from '@/lib/artist-self-credit'
+import { extractRemixerNames } from '@/lib/remixer-credits'
 import { fallbackTrackCanonicalKey, normalizeTrackCanonicalUrl, trackDisplayIdentityKey } from '@/lib/track-canonical-key'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
@@ -112,6 +114,7 @@ type CatalogRow = {
   link_url?: string | null
   beatport_url?: string | null
   youtube_url?: string | null
+  source?: 'featured' | 'vinyl'
 }
 
 type PoolFeatured = CatalogRow & { link_url: string | null }
@@ -332,7 +335,7 @@ async function loadPublishedCatalog(sb: ServiceClient): Promise<CatalogRow[]> {
     const key = normalizeTrackCanonicalUrl(row.link_url) || fallbackTrackCanonicalKey('featured', row.id)
     if (seen.has(key)) continue
     seen.add(key)
-    out.push(row)
+    out.push({ ...row, source: 'featured' })
   }
   const vinylBest = new Map<string, { row: PoolVinyl; score: number }>()
   for (const row of vinyl) {
@@ -345,9 +348,34 @@ async function loadPublishedCatalog(sb: ServiceClient): Promise<CatalogRow[]> {
     const key = normalizeTrackCanonicalUrl(row.youtube_url) || fallbackTrackCanonicalKey('vinyl', row.id)
     if (seen.has(key)) continue
     seen.add(key)
-    out.push(row)
+    out.push({ ...row, source: 'vinyl' })
   }
   return out
+}
+
+function creditKeysOf(artists: string, mixName: string | null): Set<string> {
+  const keys = new Set<string>()
+  for (const name of splitArtistCreditsForRanking(artists)) {
+    const key = normalizeArtistKey(name)
+    if (key) keys.add(key)
+  }
+  for (const name of extractRemixerNames(mixName)) {
+    const key = normalizeArtistKey(name)
+    if (key) keys.add(key)
+  }
+  return keys
+}
+
+function labelKeysOf(label: string | null | undefined): Set<string> {
+  const keys = new Set<string>()
+  const raw = (label || '').trim()
+  if (!raw) return keys
+  for (const key of slugLookupKeys(raw, { labelSuffixes: true })) {
+    if (key) keys.add(key)
+    const spaced = normalizeArtistKey(key)
+    if (spaced) keys.add(spaced)
+  }
+  return keys
 }
 
 function countCatalogForBags(catalog: CatalogRow[], bags: Map<string, Bag>): Map<string, { name: Set<string>; label: Set<string> }> {
@@ -362,20 +390,38 @@ function countCatalogForBags(catalog: CatalogRow[], bags: Map<string, Bag>): Map
     if (labels.size) labelSkip.set(userId, labels)
   }
   for (const row of catalog) {
-    const artists = artistsLine(row.artists)
     const identity = catalogIdentity(row, row.id)
-    for (const userId of nameSkip.keys()) {
-      if (isArtistSelfCreditSave(nameSkip, userId, artists, row.mix_name)) {
-        counts.get(userId)!.name.add(identity)
+    const credits = creditKeysOf(artistsLine(row.artists), row.mix_name)
+    const labels = labelKeysOf(row.label)
+    for (const [userId, keys] of nameSkip) {
+      for (const key of keys) {
+        if (credits.has(key)) {
+          counts.get(userId)!.name.add(identity)
+          break
+        }
       }
     }
-    for (const userId of labelSkip.keys()) {
-      if (shouldSkipLabelSave(labelSkip, userId, row.label)) {
-        counts.get(userId)!.label.add(identity)
+    for (const [userId, keys] of labelSkip) {
+      for (const key of keys) {
+        if (labels.has(key)) {
+          counts.get(userId)!.label.add(identity)
+          break
+        }
       }
     }
   }
   return counts
+}
+
+function rememberCatalog(into: Map<string, Meta>, catalog: CatalogRow[]) {
+  for (const row of catalog) {
+    const meta = metaFromCatalog(row)
+    const canon =
+      normalizeTrackCanonicalUrl(row.link_url) ||
+      normalizeTrackCanonicalUrl(row.youtube_url) ||
+      normalizeTrackCanonicalUrl(row.beatport_url)
+    if (canon) remember(into, canon, meta)
+  }
 }
 
 function whyOf(userId: string, bag: Bag, meta: Meta, selfSkip: SelfCreditSkipMap, labelSkip: LabelCreditSkipMap): string[] {
@@ -421,7 +467,25 @@ async function emailsOf(sb: ServiceClient, ids: string[]): Promise<Map<string, s
   return out
 }
 
+const BOARD_TTL_MS = 30_000
+let boardCache: { at: number; board: CheatBoard } | null = null
+let boardInflight: Promise<CheatBoard> | null = null
+
 export async function loadCheatBoard(): Promise<CheatBoard> {
+  if (boardCache && Date.now() - boardCache.at < BOARD_TTL_MS) return boardCache.board
+  if (boardInflight) return boardInflight
+  boardInflight = loadCheatBoardFresh()
+    .then((board) => {
+      boardCache = { at: Date.now(), board }
+      return board
+    })
+    .finally(() => {
+      boardInflight = null
+    })
+  return boardInflight
+}
+
+async function loadCheatBoardFresh(): Promise<CheatBoard> {
   const sb = createServiceSupabase()
   const [artistRes, familyRes, labelRes, claimRes, selfSkip, labelSkip] = await Promise.all([
     sb.from('editorial_artist_marks').select('user_id, artist_key, artist_name'),
@@ -485,13 +549,18 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
 
   const byRef = new Map<string, Meta>()
   const byKey = new Map<string, Meta>()
+  rememberCatalog(byKey, catalog)
+  for (const row of catalog) {
+    if (!row.source) continue
+    byRef.set(`${row.source}:${row.id}`, metaFromCatalog(row))
+  }
   const chartIds: string[] = []
   const featIds: string[] = []
   const vinylIds: string[] = []
   for (const s of saves) {
     if (s.track_source === 'chart') chartIds.push(s.track_id)
-    else if (s.track_source === 'featured') featIds.push(s.track_id)
-    else if (s.track_source === 'vinyl') vinylIds.push(s.track_id)
+    else if (s.track_source === 'featured' && !byRef.has(`featured:${s.track_id}`)) featIds.push(s.track_id)
+    else if (s.track_source === 'vinyl' && !byRef.has(`vinyl:${s.track_id}`)) vinylIds.push(s.track_id)
   }
   const [charts, feats, vinyls] = await Promise.all([
     rowsIn<CatalogRow>(chartIds, (chunk) =>
@@ -687,7 +756,7 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
       a.name.localeCompare(b.name, 'es'),
   )
 
-  return {
+  const board = {
     people,
     accounts: people.length,
     nameVotes: people.reduce((n, p) => n + p.nameVotes, 0),
@@ -695,4 +764,5 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
     labelVotes: people.reduce((n, p) => n + p.labelVotes, 0),
     labelPlays: people.reduce((n, p) => n + p.labelPlays, 0),
   }
+  return board
 }

@@ -756,6 +756,8 @@ A «+» or a listen counts when the track credits that marked name (artist, clai
 
 Beside the unique-track counts, the card shows what share of that name’s (or label’s) published catalogue those tracks are: `45 temas · 50% de 90`. The denominator is published store + YouTube rows, the same cut as `/votatus20`, matched with the same self-credit test. A voted or listened track that is not in that catalogue (an old 40 Breaks row, a Beatport Top 10 save) still enters the denominator, so the share cannot go over 100%.
 
+The first load reads that published catalogue (about 29,000 rows) plus the marked accounts’ saves and listens. The page title shows at once, with a line that says what is loading. A second visit within 30 seconds reuses the same board. Reloading while it is still loading used to stack several full reads and stretch the wait past 40 seconds.
+
 Name self-votes and name self-listens are the ones the public lists already drop. Label rows still count on the public song chart; this page only shows the volume.
 
 ### Do not

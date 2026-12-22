@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { loadCheatBoard, type CheatMark, type CheatPerson, type CheatTrack } from '@/lib/cheat-board'
 
@@ -159,9 +160,43 @@ function PersonCard({ lang, rank, person }: { lang: string; rank: number; person
   )
 }
 
+function TrampasFallback() {
+  return (
+    <p className="text-[13px] leading-relaxed" style={MONO}>
+      Cargando las cuentas marcadas: sus «+», sus escuchas y el catálogo publicado de cada nombre. La primera vez
+      puede tardar unos segundos; no recargues mientras tanto.
+    </p>
+  )
+}
+
+async function TrampasBoard({ lang }: { lang: string }) {
+  const board = await loadCheatBoard()
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat label="Cuentas" value={String(board.accounts)} hint="Marcadas o reclamadas" />
+        <Stat label="«+» a su nombre" value={String(board.nameVotes)} hint="No suben el tema" />
+        <Stat label="Escuchas a su nombre" value={String(board.namePlays)} hint="No suben el tema" />
+        <Stat label="A su sello" value={String(board.labelVotes + board.labelPlays)} hint={`${board.labelVotes} «+» · ${board.labelPlays} escuchas`} />
+      </div>
+
+      {board.people.length ? (
+        <div className="flex flex-col gap-4">
+          {board.people.map((person, i) => (
+            <PersonCard key={person.userId} lang={lang} rank={i + 1} person={person} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-[13px]" style={MONO}>
+          No hay cuentas marcadas.
+        </p>
+      )}
+    </>
+  )
+}
+
 export default async function AdminTrampasPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params
-  const board = await loadCheatBoard()
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -183,24 +218,9 @@ export default async function AdminTrampasPage({ params }: { params: Promise<{ l
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Cuentas" value={String(board.accounts)} hint="Marcadas o reclamadas" />
-        <Stat label="«+» a su nombre" value={String(board.nameVotes)} hint="No suben el tema" />
-        <Stat label="Escuchas a su nombre" value={String(board.namePlays)} hint="No suben el tema" />
-        <Stat label="A su sello" value={String(board.labelVotes + board.labelPlays)} hint={`${board.labelVotes} «+» · ${board.labelPlays} escuchas`} />
-      </div>
-
-      {board.people.length ? (
-        <div className="flex flex-col gap-4">
-          {board.people.map((person, i) => (
-            <PersonCard key={person.userId} lang={lang} rank={i + 1} person={person} />
-          ))}
-        </div>
-      ) : (
-        <p className="text-[13px]" style={MONO}>
-          No hay cuentas marcadas.
-        </p>
-      )}
+      <Suspense fallback={<TrampasFallback />}>
+        <TrampasBoard lang={lang} />
+      </Suspense>
     </div>
   )
 }
