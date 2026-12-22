@@ -35,6 +35,8 @@ const CHART_NAME_TO_SLUG = {
   Mutantbreakz: 'mutant-breakz',
   'Huda Hudia': 'huda-hudia',
   'CURLY (CH)': 'curly-ch',
+  'Digital Base': 'digital-base-andy-vibes',
+  'Andy Vibes': 'digital-base-andy-vibes',
 }
 
 /** Bios mínimas al crear ficha; el agente editorial las sustituye. Sin mencionar Optimal Breaks ni charts. */

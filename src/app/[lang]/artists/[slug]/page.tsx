@@ -721,7 +721,9 @@ export default async function ArtistDetailPage({ params, searchParams }: Props) 
                 </h2>
                 <div className="flex flex-col gap-0">
                   {relatedArtistsForDisplay.map((relatedName: string, i: number) => {
-                    const segments = splitRelatedArtistNames(relatedName)
+                    const segments = resolveArtistSlug(relatedName, artistSlugByName)
+                      ? [relatedName.trim()]
+                      : splitRelatedArtistNames(relatedName)
                     const rowClass = 'py-1 border-b border-dashed border-white/10 w-full'
                     const rowStyle = {
                       fontFamily: "'Courier Prime', monospace",

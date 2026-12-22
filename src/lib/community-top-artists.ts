@@ -352,6 +352,11 @@ export function communityCountsForArtist(
     normalizeArtistKey(artist.name_display || ''),
     normalizeArtistKey(artist.slug.replace(/-/g, ' ')),
   ]
+  // El tablero parte «A & B» en dos créditos. La ficha única sigue leyendo
+  // el recuento del nombre con el que se guardan los temas.
+  if (artist.slug === 'digital-base-andy-vibes') {
+    keys.push('digital base', 'andy vibes')
+  }
   for (const key of keys) {
     const hit = key ? board[key] : undefined
     if (hit && hit.saves > 0) return hit

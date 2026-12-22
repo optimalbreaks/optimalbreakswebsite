@@ -95,6 +95,17 @@ const nextConfig = {
         destination: '/:lang/artists/aquasky-vs-masterblaster',
         permanent: true,
       },
+      /** Digital Base y Andy Vibes: un solo perfil (22 dic 2026). */
+      {
+        source: '/:lang/artists/digital-base',
+        destination: '/:lang/artists/digital-base-andy-vibes',
+        permanent: true,
+      },
+      {
+        source: '/:lang/artists/andy-vibes',
+        destination: '/:lang/artists/digital-base-andy-vibes',
+        permanent: true,
+      },
       /** José Rodríguez se publica como DJ Superbreak (24 oct 2026). */
       {
         source: '/:lang/artists/jose-rodriguez',

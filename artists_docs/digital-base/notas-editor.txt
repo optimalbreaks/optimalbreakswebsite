@@ -1,6 +1,8 @@
-Digital Base — ficha rehecha el 21 dic 2026
+Digital Base & Andy Vibes — ficha rehecha el 21 dic 2026; un solo perfil el 22 dic 2026
 
-Slug: digital-base · Beatport: https://www.beatport.com/artist/digital-base/50949 (id 50949)
+Slug: digital-base-andy-vibes · Beatport: https://www.beatport.com/artist/digital-base/50949 (id 50949)
+Nombre público: Digital Base & Andy Vibes. Las URL antiguas /artists/digital-base y /artists/andy-vibes redirigen aquí.
+Los créditos «Digital Base» y «Andy Vibes» siguen enlazando a esta ficha.
 Categoría: andalusian · País: ES · Era: 1990s-present
 
 BIOGRAFÍA PUBLICADA (21 dic 2026, noche, pedido de Narciso)
@@ -75,8 +77,6 @@ LO QUE DICE SU TEXTO Y NO SE AFIRMA TAL CUAL
 - «Pionero del techfunk»: la ficha dice que su nombre quedó ligado a ese sonido.
 
 PENDIENTE DE NARCISO
-- La ficha «Andy Vibes» (andy-vibes, Beatport 279852) es la misma persona y tiene un texto
-  genérico. No se ha tocado.
 - Cuatro temas de Divucsa Music del 11 abr 2000 (El Grillo?, El Grillo Mareado, El Pito K.O., El
   Subidón del Grillo) salen en su ficha acreditados a «Digital Base». No cuadran con su catálogo
   y no los menciona. Pueden ser de otro proyecto con el mismo nombre. No se han tocado.

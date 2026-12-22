@@ -64,6 +64,15 @@ export function slugLookupKeys(raw: string, opts?: SlugLookupOptions): string[] 
   return Array.from(keys).filter(Boolean)
 }
 
+/**
+ * Créditos que ya no coinciden con el nombre público de la ficha.
+ * Digital Base y Andy Vibes son un solo perfil (22 dic 2026).
+ */
+export const ARTIST_CREDIT_ALIASES: Record<string, string> = {
+  'digital base': 'digital-base-andy-vibes',
+  'andy vibes': 'digital-base-andy-vibes',
+}
+
 function addSlugKeys(
   map: Record<string, string>,
   raw: string | null | undefined,
@@ -83,6 +92,11 @@ export function buildFullArtistSlugMap(rows: ArtistSlugRow[]): Record<string, st
     addSlugKeys(map, r.name, r.slug)
     addSlugKeys(map, r.name_display, r.slug)
     addSlugKeys(map, r.slug, r.slug)
+  }
+  const slugs = new Set(rows.map((r) => r.slug))
+  for (const [alias, slug] of Object.entries(ARTIST_CREDIT_ALIASES)) {
+    if (!slugs.has(slug)) continue
+    addSlugKeys(map, alias, slug)
   }
   return map
 }

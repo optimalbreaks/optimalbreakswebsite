@@ -46,6 +46,8 @@ const CHART_NAME_TO_SLUG = {
   Mutantbreakz: 'mutant-breakz',
   'Huda Hudia': 'huda-hudia',
   'CURLY (CH)': 'curly-ch',
+  'Digital Base': 'digital-base-andy-vibes',
+  'Andy Vibes': 'digital-base-andy-vibes',
 }
 
 /** Slugs muy ambiguos → nota de desambiguación reforzada */
