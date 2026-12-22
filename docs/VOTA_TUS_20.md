@@ -39,7 +39,7 @@ Desde el 21 dic 2026 por la noche es **la urna**: todo el catálogo publicado, n
 - **Sin puestos ni recuentos de votos**, y **sin los temas que la cuenta ya tiene guardados**. El número que se ve arriba es cuántas canciones hay con esos filtros, no votos.
 - **Una exclusiva o un adelanto es una fila más**: sin fondo amarillo, sin banner rojo, sin PLAY FULL y sin DESCARGAR (decisión de Narciso, para no empujar el voto). La exclusiva suena entera igual. Solo en esta página: en el resto de listas sigue como siempre.
 - `noindex`.
-- **`/topalltimes` no cambia.** No convertirlo en la página de votar.
+- **`/topalltimes` y `/topactual` no cambian de oficio.** No convertirlos en la página de votar.
 
 Cómo está hecho: `GET /api/public/charts/section?kind=vote&seed=&eras=&scenes=&formats=&q=&batch=` (respuesta `private, no-store`, porque depende de la cuenta). `loadVoteBatch` (`src/lib/charts-sections.ts`) guarda 5 min en la lambda un índice fino del catálogo (id, época, escenas, artistas, texto del buscador), leído **por cursor** con el cliente cacheado; filtra, ordena con la semilla, corta la tanda y solo entonces pide las fichas completas de esos 50. En pantalla solo hay 50 canciones por tanda; lo que pesa es el índice. La primera versión lo leía en 60 páginas seguidas y tardaba unos 10 s en frío: Narciso lo notó al estrenarla. Ahora la tabla de tienda se lee en **ocho tramos del id a la vez**, cada uno por cursor (unos 2 s en frío), y un índice caducado **se sirve tal cual y se rehace por detrás** (`waitUntil`): solo espera la primera petición de cada lambda. Con el índice en memoria, 150 ms. No volver a leerlo en una sola fila ni pasar a `range()`.
 

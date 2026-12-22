@@ -472,7 +472,7 @@ export default function Header({ dict, lang }: HeaderProps) {
   const navItems = [
     { key: 'charts', href: `/${lang}/charts` },
     { key: 'topreleases', href: `/${lang}/topreleases` },
-    { key: 'top100', href: `/${lang}/topalltimes` },
+    { key: 'top100', href: `/${lang}/topoptimal` },
     ...(PARKINEO_CONTEST_PROMO ? [{ key: 'concurso', href: parkineoContestHref(lang) }] : []),
     { key: 'history', href: `/${lang}/history` },
     { key: 'artists', href: `/${lang}/artists` },
@@ -496,6 +496,16 @@ export default function Header({ dict, lang }: HeaderProps) {
       pathname.startsWith(`/${lang}/parkineo/detalles-concurso`)
     if (href === parkineoContestHref(lang)) return onContest
     if (href === `/${lang}/parkineo` && onContest) return false
+    if (href === `/${lang}/topoptimal`) {
+      return (
+        pathname === `/${lang}/topoptimal` ||
+        pathname.startsWith(`/${lang}/topoptimal/`) ||
+        pathname === `/${lang}/topalltimes` ||
+        pathname.startsWith(`/${lang}/topalltimes/`) ||
+        pathname === `/${lang}/topactual` ||
+        pathname.startsWith(`/${lang}/topactual/`)
+      )
+    }
     if (pathname === href) return true
     return pathname.startsWith(`${href}/`)
   }
@@ -748,6 +758,16 @@ function MobileNavPanel({
       pathname.startsWith(`/${lang}/parkineo/detalles-concurso`)
     if (href === parkineoContestHref(lang)) return onContest
     if (href === `/${lang}/parkineo` && onContest) return false
+    if (href === `/${lang}/topoptimal`) {
+      return (
+        pathname === `/${lang}/topoptimal` ||
+        pathname.startsWith(`/${lang}/topoptimal/`) ||
+        pathname === `/${lang}/topalltimes` ||
+        pathname.startsWith(`/${lang}/topalltimes/`) ||
+        pathname === `/${lang}/topactual` ||
+        pathname.startsWith(`/${lang}/topactual/`)
+      )
+    }
     if (pathname === href) return true
     return pathname.startsWith(`${href}/`)
   }
@@ -857,8 +877,12 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
   const onMusic =
     pathname === `/${lang}/charts` ||
     pathname.startsWith(`/${lang}/charts/`) ||
+    pathname === `/${lang}/topoptimal` ||
+    pathname.startsWith(`/${lang}/topoptimal/`) ||
     pathname === `/${lang}/topalltimes` ||
     pathname.startsWith(`/${lang}/topalltimes/`) ||
+    pathname === `/${lang}/topactual` ||
+    pathname.startsWith(`/${lang}/topactual/`) ||
     pathname === `/${lang}/topreleases` ||
     pathname.startsWith(`/${lang}/topreleases/`)
   const onContest = pathname === parkineoContestHref(lang) || pathname.startsWith(`${parkineoContestHref(lang)}/`)
@@ -869,7 +893,7 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
   if (!contestOn && (onHome || onMusic || !doors?.line)) return null
   const tracks = dict?.nav?.charts || 'Tracks'
   const drops = dict?.nav?.topreleases || 'Novedades'
-  const top = dict?.nav?.top100 || 'Top histórico'
+  const top = dict?.nav?.top100 || 'Top Optimal'
   const contest = dict?.nav?.concurso || (lang === 'es' ? 'Concurso' : 'Contest')
   return (
     <div data-saves-gate-hide className={`border-b-4 border-[var(--ink)] ${contestOn ? 'bg-[var(--red)] text-white' : 'bg-[var(--yellow)]'}`}>
@@ -905,7 +929,7 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
             {drops}
           </Link>
           <Link
-            href={`/${lang}/topalltimes`}
+            href={`/${lang}/topoptimal`}
             className="inline-flex min-h-11 items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--orange)] px-3 text-white no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--red)] hover:text-white"
             style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '12px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
           >

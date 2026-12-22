@@ -6,9 +6,10 @@
 // `/api/public/charts/community-monthly` (que ahora devuelve all-time;
 // el slug se conserva por compatibilidad — ver cabecera del endpoint).
 //
-// Se monta en `/[lang]/top100`. El top 10 de artistas replica el idioma
-// visual de los 40 Breaks (▲/▼/═/NUEVO + semanas) con movimiento
-// reconstruido en el endpoint a partir de `created_at`.
+// Se monta en `/[lang]/topalltimes` (histórico) y `/[lang]/topactual`
+// (últimos 90 días). El top 10 de artistas replica el idioma visual de
+// los 40 Breaks (▲/▼/═/NUEVO + semanas) con movimiento reconstruido
+// en el endpoint a partir de `created_at`.
 // ============================================
 
 'use client'
@@ -77,6 +78,8 @@ import type { SavedChartTrackSnapshot } from '@/types/database'
 const COMMUNITY_TOP_LIMIT = 100
 /** Primer vistazo del tablero de artistas; el resto hasta 50 va tras «Cargar más». */
 const ARTISTS_VISIBLE_INITIAL = 10
+/** Ventana de `/topactual`: mismos saves que el histórico, últimos 90 días. */
+export const TOP_ACTUAL_DAYS = 90
 
 type ChartTrackSource = 'chart' | 'featured' | 'vinyl' | 'beatport_top'
 type PlaybackKind = 'beatport' | 'bandcamp' | 'youtube'
@@ -171,6 +174,8 @@ interface Props {
    * recuentos, sin artistas ni países y sin los temas que la cuenta ya tenía al entrar.
    */
   pickMode?: boolean
+  /** `actual` = `/topactual` (90 días). Por defecto, el histórico. */
+  chart?: 'all' | 'actual'
 }
 
 /** Respuesta de `/api/public/charts/section?kind=vote`. */
@@ -407,9 +412,25 @@ function RankOrderBadge({ rank }: { rank: number }) {
   )
 }
 
-export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Props) {
+export default function CommunityMonthlyTop({ lang, dict, pickMode = false, chart = 'all' }: Props) {
   const c = dict.charts
   const cm = c.community_monthly || {}
+  const actual = chart === 'actual'
+  const chartPath = actual ? `/${lang}/topactual` : `/${lang}/topalltimes`
+  const chartCopy = {
+    kicker: actual ? (cm.actual_kicker || (lang === 'es' ? 'TOP ACTUAL' : 'CURRENT TOP')) : (cm.kicker || 'TOP HISTÓRICO'),
+    title: actual ? (cm.actual_title || (lang === 'es' ? 'Top actual' : 'Current top')) : (cm.title || 'Top histórico'),
+    subtitle: actual
+      ? (cm.actual_subtitle || (lang === 'es'
+        ? 'Las canciones más añadidas a "Mis Tracks" en los últimos 90 días. Mismo ranking que el histórico — saves reales — recortado a lo reciente.'
+        : 'The most-saved tracks in the last 90 days. Same ranking as the all-time top — real saves — cut to what is recent.'))
+      : (cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'),
+    artists_subtitle: actual
+      ? (cm.actual_artists_subtitle || (lang === 'es'
+        ? 'Los artistas que más salen en las canciones guardadas en los últimos 90 días. El puesto cambia en vivo con cada save; las flechas comparan con el puesto de hace 7 días en esta misma ventana.'
+        : 'The artists who show up most on tracks saved in the last 90 days. Rank moves live with each save; the arrows compare against the rank 7 days ago in this same window.'))
+      : (cm.artists_subtitle || 'Who shows up most across the tracks the community adds to My Tracks.'),
+  }
   const { isAdmin, loading: authLoading } = useAuth()
   const { userId: gateUserId, storeReady: savedStoreReady } = useSavesGate()
   const { saved: savedRows } = useSavedChartTracks()
@@ -500,7 +521,9 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
         setVoteNextBatch(1)
         json = { scope: 'all_time', totals: VOTE_TOTALS, top_tracks: batch.tracks }
       } else {
-        const res = await fetch(`/api/public/charts/community-monthly?limit=${COMMUNITY_TOP_LIMIT}`, { cache: 'no-store' })
+        const params = new URLSearchParams({ limit: String(COMMUNITY_TOP_LIMIT) })
+        if (actual) params.set('days', String(TOP_ACTUAL_DAYS))
+        const res = await fetch(`/api/public/charts/community-monthly?${params}`, { cache: 'no-store' })
         if (!res.ok) {
           const j = await res.json().catch(() => ({}))
           throw new Error(j.error || `HTTP ${res.status}`)
@@ -514,7 +537,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
     } finally {
       if (ticket === fetchTicket.current) setLoading(false)
     }
-  }, [pickMode, voteNothing, voteParams])
+  }, [pickMode, voteNothing, voteParams, actual])
 
   useEffect(() => {
     // La urna espera a saber quién es la cuenta: su baraja depende de ella.
@@ -716,7 +739,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
         // Vuelta al origen desde el mini reproductor: el Top 100 público (o la urna).
         // Las filas se montan al terminar el fetch; el reproductor reintenta
         // el scroll hasta encontrarlas.
-        originPath: pickMode ? `/${lang}/votatus20` : `/${lang}/topalltimes`,
+        originPath: pickMode ? `/${lang}/votatus20` : chartPath,
         save: t.primary.source === 'beatport_top' && t.external_url
           ? {
               mode: 'url',
@@ -733,7 +756,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             },
         share: shareForCommunityTop(t),
       }
-  }, [shareForCommunityTop, lang, pickMode])
+  }, [shareForCommunityTop, lang, pickMode, chartPath])
 
   // /votatus20 (bloqueo hasta 20 temas, src/lib/saves-gate.ts): las tandas llegan ya
   // barajadas del servidor (orden fijo por cuenta, sin repetir artista dentro de la
@@ -869,8 +892,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             className="text-sm sm:text-base text-[var(--ink)]/60"
             style={{ fontFamily: "'Courier Prime', monospace" }}
           >
-            {cm.artists_subtitle ||
-              'Who shows up most across the tracks the community adds to My Tracks.'}
+            {chartCopy.artists_subtitle}
           </p>
           {artistLeaderLine ? (
             <p
@@ -1270,7 +1292,9 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
 
   return (
     <>
-      {data?.frozen && !pickMode ? (
+      {pickMode ? null : <TopChartTabs lang={lang} chart={chart} cm={cm} />}
+
+      {data?.frozen && !pickMode && !actual ? (
         <p
           className="mx-2 sm:mx-0 mb-8 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-3 py-2 text-[12px] sm:text-[13px] font-bold text-[var(--ink)]"
           style={{ fontFamily: "'Courier Prime', monospace" }}
@@ -1291,13 +1315,13 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
           className="inline-block px-2 py-1 text-[10px] font-black tracking-[4px] bg-[var(--acid)] text-[var(--ink)] border-2 border-[var(--ink)] mb-3"
           style={{ fontFamily: "'Courier Prime', monospace" }}
         >
-          {pickMode ? (lang === 'es' ? 'VOTA TUS 20' : 'VOTE YOUR 20') : cm.kicker || 'TOP HISTÓRICO'}
+          {pickMode ? (lang === 'es' ? 'VOTA TUS 20' : 'VOTE YOUR 20') : chartCopy.kicker}
         </span>
         <h2
           className="text-3xl sm:text-5xl lg:text-6xl font-black leading-[0.95] mb-3"
           style={{ fontFamily: "'Unbounded', sans-serif", color: 'var(--ink)' }}
         >
-          {pickMode ? (lang === 'es' ? 'Todo el catálogo' : 'The whole catalogue') : cm.title || 'Top histórico'}
+          {pickMode ? (lang === 'es' ? 'Todo el catálogo' : 'The whole catalogue') : chartCopy.title}
         </h2>
         <p
           className="text-sm sm:text-base text-[var(--ink)]/60"
@@ -1307,7 +1331,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             ? lang === 'es'
               ? `Aquí no hay ranking: sale todo lo que hay en la web, en orden aleatorio, sin puestos ni recuentos. Busca lo tuyo o quita épocas y escenas, dale al play y pulsa + en las que te gusten${gateUserId ? '. Solo salen las que aún no tienes' : ''}.`
               : `There is no ranking here: everything on the site comes up in random order, with no positions and no counts. Search for what you like or switch off eras and scenes, press play and hit + on the ones you like${gateUserId ? '. Only the ones you don’t have yet show up' : ''}.`
-            : cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'}
+            : chartCopy.subtitle}
         </p>
       </header>
 
@@ -1433,12 +1457,16 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             <span className="inline-flex items-center gap-2">
               <VideoShareButtons
                 lang={lang}
-                title={lang === 'es' ? 'Top histórico | Optimal Breaks' : 'All-time top | Optimal Breaks'}
+                title={actual
+                  ? (lang === 'es' ? 'Top actual | Optimal Breaks' : 'Current top | Optimal Breaks')
+                  : (lang === 'es' ? 'Top histórico | Optimal Breaks' : 'All-time top | Optimal Breaks')}
                 fileBase="top100"
-                what={{ es: 'del top histórico (cuenta atrás del 10 al 1)', en: 'of the all-time top (countdown 10 to 1)' }}
+                what={actual
+                  ? { es: 'del top actual, últimos 90 días (cuenta atrás del 10 al 1)', en: 'of the current top, last 90 days (countdown 10 to 1)' }
+                  : { es: 'del top histórico (cuenta atrás del 10 al 1)', en: 'of the all-time top (countdown 10 to 1)' }}
                 tone="light"
                 makeVideo={(format: ReelFormat, onProgress: (r: number) => void) => top100Video(data.top_tracks, format, onProgress)}
-                makeCaption={(platform: SharePlatform) => top100Caption(data.top_tracks, lang, platform)}
+                makeCaption={(platform: SharePlatform) => top100Caption(data.top_tracks, lang, platform, chartPath)}
               />
             </span>
           )}
@@ -1450,7 +1478,9 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false }: Pr
             title={
               pickMode
                 ? lang === 'es' ? 'Cargando las canciones' : 'Loading the tracks'
-                : lang === 'es' ? 'Cargando el top histórico' : 'Loading the all-time top'
+                : actual
+                  ? (lang === 'es' ? 'Cargando el top actual' : 'Loading the current top')
+                  : (lang === 'es' ? 'Cargando el top histórico' : 'Loading the all-time top')
             }
             subtitle={
               pickMode
@@ -1803,8 +1833,42 @@ async function top100Video(tracks: CommunityTopTrack[], format: ReelFormat, onPr
   )
 }
 
-function top100Caption(tracks: CommunityTopTrack[], lang: Locale, platform: SharePlatform) {
-  const url = buildAbsoluteShareUrl(`/${lang}/topalltimes`)
+function TopChartTabs({ lang, chart, cm }: { lang: Locale; chart: 'all' | 'actual'; cm: Record<string, string> }) {
+  const tabs = [
+    { id: 'actual' as const, href: `/${lang}/topactual`, label: cm.tab_actual || (lang === 'es' ? 'Actual · 90 días' : 'Current · 90 days') },
+    { id: 'all' as const, href: `/${lang}/topalltimes`, label: cm.tab_all || (lang === 'es' ? 'Histórico' : 'All-time') },
+  ]
+  return (
+    <nav className="px-4 sm:px-0 mb-6 flex flex-wrap items-center gap-2" aria-label={lang === 'es' ? 'Top Optimal' : 'Top Optimal'}>
+      <Link
+        href={`/${lang}/topoptimal`}
+        className="mr-1 text-[11px] font-black tracking-wider text-[var(--ink)]/70 hover:text-[var(--red)] no-underline"
+        style={{ fontFamily: "'Courier Prime', monospace" }}
+      >
+        {cm.hub_back || 'TOP OPTIMAL'}
+      </Link>
+      {tabs.map((tab) => {
+        const on = chart === tab.id
+        return (
+          <Link
+            key={tab.id}
+            href={tab.href}
+            className={`inline-flex min-h-10 items-center border-[3px] border-[var(--ink)] px-3 text-[11px] font-black tracking-wider no-underline ${
+              on ? 'bg-[var(--ink)] text-[var(--paper)]' : 'bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--yellow)]'
+            }`}
+            style={{ fontFamily: "'Courier Prime', monospace" }}
+            aria-current={on ? 'page' : undefined}
+          >
+            {tab.label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
+}
+
+function top100Caption(tracks: CommunityTopTrack[], lang: Locale, platform: SharePlatform, path: string) {
+  const url = buildAbsoluteShareUrl(path)
   const top = tracks.slice(0, 10)
   const first = top[0] ? `${topReelTitle(top[0])} — ${top[0].artists}` : ''
   return aiShareCaption({

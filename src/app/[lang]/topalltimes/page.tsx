@@ -3,9 +3,9 @@
 // ----------------------------------------------
 // Ranking público de las canciones más añadidas a Mis Tracks desde el día uno.
 // La URL es /topalltimes. /top100 redirige aquí (next.config.js).
+// Cuelga de /topoptimal, junto a /topactual.
 // ============================================
 
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getDictionary } from '@/lib/dictionaries'
 import type { Locale } from '@/lib/i18n-config'
@@ -49,22 +49,10 @@ export default async function TopAllTimesPage({
   const { lang } = await params
   const dict = await getDictionary(lang)
 
-  const backLabel = lang === 'es' ? '← Volver a Charts' : '← Back to Charts'
-
   return (
     <main className="min-h-screen bg-[var(--paper)]">
       <div className="max-w-4xl mx-auto px-0 sm:px-4 py-6 sm:py-10">
-        <nav className="px-4 sm:px-0 mb-6">
-          <Link
-            href={`/${lang}/charts`}
-            className="inline-flex items-center gap-1.5 text-[11px] font-black tracking-wider text-[var(--ink)]/70 hover:text-[var(--red)] transition-colors no-underline"
-            style={{ fontFamily: "'Courier Prime', monospace" }}
-          >
-            {backLabel}
-          </Link>
-        </nav>
-
-        <CommunityMonthlyTop lang={lang} dict={dict} />
+        <CommunityMonthlyTop lang={lang} dict={dict} chart="all" />
       </div>
     </main>
   )

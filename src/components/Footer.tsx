@@ -128,7 +128,7 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
   const doors = dict.doors as { kicker?: string; line?: string; contest_kicker?: string; contest_line?: string; contest_cta?: string } | undefined
   const tracksLabel = dict.nav.charts || 'Tracks'
   const dropsLabel = dict.nav.topreleases || 'Novedades'
-  const topLabel = dict.nav.top100 || 'Top histórico'
+  const topLabel = dict.nav.top100 || 'Top Optimal'
   const contestOn = PARKINEO_CONTEST_PROMO && Boolean(doors?.contest_line)
   const siteKeys = SITE_KEYS.filter((key) => key !== 'concurso' || PARKINEO_CONTEST_PROMO)
 
@@ -172,7 +172,7 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
                 {dropsLabel}
               </Link>
               <Link
-                href={`/${lang}/topalltimes`}
+                href={`/${lang}/topoptimal`}
                 className="inline-flex min-h-12 flex-1 items-center justify-center border-[3px] border-white bg-[var(--orange)] px-4 text-white no-underline shadow-[4px_4px_0_var(--yellow)] hover:bg-white hover:text-[var(--orange)] sm:flex-none sm:px-6"
                 style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: '14px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
               >
@@ -211,7 +211,7 @@ export default function Footer({ dict, lang = 'en' }: FooterProps) {
               {siteKeys.map((key) => (
                 <li key={key}>
                   <Link
-                    href={key === 'home' ? `/${lang}` : key === 'concurso' ? parkineoContestHref(lang) : `/${lang}/${key === 'top100' ? 'topalltimes' : key}`}
+                    href={key === 'home' ? `/${lang}` : key === 'concurso' ? parkineoContestHref(lang) : `/${lang}/${key === 'top100' ? 'topoptimal' : key}`}
                     className={linkClass}
                   >
                     {dict.nav[key]}

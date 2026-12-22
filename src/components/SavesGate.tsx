@@ -265,12 +265,12 @@ export default function SavesGate({ lang }: { lang: Locale }) {
                 {es ? 'Mis almas gemelas' : 'My soulmates'}
               </Link>
               <Link
-                href={`/${lang}/topalltimes`}
+                href={`/${lang}/topoptimal`}
                 onClick={closeCelebration}
                 className={`${btn} bg-[var(--ink)] text-[var(--paper)]`}
                 style={btnStyle}
               >
-                {es ? 'Ver el Top histórico' : 'See the all-time top'}
+                {es ? 'Ver el Top Optimal' : 'See Top Optimal'}
               </Link>
             </div>
           </div>

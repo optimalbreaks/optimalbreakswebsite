@@ -1934,16 +1934,16 @@ export default function ChartView({
       {/* ================================================================ */}
       {(() => {
         const es = lang === 'es'
-        const kicker = es ? 'TOP HISTÓRICO' : 'ALL-TIME TOP'
-        const title = es ? 'Top histórico' : 'All-time top'
+        const kicker = es ? 'TOP OPTIMAL' : 'TOP OPTIMAL'
+        const title = es ? 'Top Optimal' : 'Top Optimal'
         const subtitle = es
-          ? 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'
-          : 'The most-saved tracks across the whole Optimal Breaks community. All-time ranking — no polls, no votes, just real saves.'
-        const cta = es ? 'VER TOP HISTÓRICO →' : 'OPEN ALL-TIME TOP →'
+          ? 'Dos caras: el histórico, con todos los saves desde el día uno, y el actual, con lo más guardado en los últimos 90 días.'
+          : 'Two sides: the all-time ranking, with every save since day one, and the current ranking, with the most-saved tracks of the last 90 days.'
+        const cta = es ? 'VER TOP OPTIMAL →' : 'OPEN TOP OPTIMAL →'
         return (
           <section id="community-top" className="mb-12 sm:mb-16 scroll-mt-24 px-2 sm:px-0">
             <Link
-              href={`/${lang}/topalltimes`}
+              href={`/${lang}/topoptimal`}
               className="block group border-[3px] border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--yellow)]/15 transition-colors no-underline"
             >
               <div className="px-4 sm:px-6 py-5 sm:py-7">

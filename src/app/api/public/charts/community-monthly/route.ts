@@ -9,12 +9,15 @@
 // estilo `beatport_top` con metadatos en snapshot) se agreguen como la
 // misma canción si comparten URL canónica.
 //
-// Uso: GET /api/public/charts/community-monthly[?limit=N][&view=artists][&cached=1][&since=YYYY-MM-DD&until=YYYY-MM-DD]
+// Uso: GET /api/public/charts/community-monthly[?limit=N][&view=artists][&cached=1][&since=YYYY-MM-DD&until=YYYY-MM-DD][&days=90]
 //
 //   - limit: opcional, 5–300 (default 40) — solo afecta top_tracks. Con los tops congelados, 100 como mucho.
 //   - since/until: solo cuentan los «+» de esas fechas (Madrid, ambos días
 //     incluidos), con las mismas reglas. Lo usa el artículo quincenal del blog
 //     (`generar-blog-agente.mjs --quincena`). Sin ellos, all-time.
+//   - days=90: ventana móvil de los últimos 90 días de Madrid (hoy incluido).
+//     Lo pide `/topactual`. Las flechas comparan con la misma ventana de 90
+//     días tal como estaba hace 7. No entra en la foto congelada.
 //   - view=artists: solo el top 10 de artistas (home). Mismas reglas de crédito,
 //     pero no arma la lista de temas, ni plays, ni países, y pide columnas
 //     finas. Con cached=1 la CDN lo guarda 5 min.
@@ -111,6 +114,21 @@ function addDaysYmdUtc(ymd: string, days: number): string {
   return ymdUtc(dt)
 }
 
+function madridTodayYmd(): string {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+}
+
+function madridDayOf(createdAt: string): string {
+  return new Date(createdAt).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+}
+
+/** `days=90` → 90 días de Madrid, hoy incluido. Fuera de 1–366, se ignora. */
+function rollingDaysParam(url: URL): number | null {
+  const n = Number(url.searchParams.get('days'))
+  if (!Number.isInteger(n) || n < 1 || n > 366) return null
+  return n
+}
+
 function mondayCutoffMs(mondayYmd: string): number {
   return Date.parse(`${mondayYmd}T00:00:00.000Z`)
 }
@@ -188,6 +206,35 @@ function artistMondaySnapshots(credits: ArtistCredit[], thisMonday: string): Map
     snapshots.set(monday, artistRankMap(agg))
   }
   return snapshots
+}
+
+/** Tablero de artistas a partir de un recorte de saves ya hidratados. */
+function artistRankMapFromSaves(
+  rows: SavedRow[],
+  byRefKey: Map<string, { artists: string; mix_name: string | null; label: string | null; canonical_key: string }>,
+  selfCreditSkip: Awaited<ReturnType<typeof loadSelfCreditSkipMap>>,
+  labelCreditSkip: Awaited<ReturnType<typeof loadLabelCreditSkipMap>>,
+): Map<string, number> {
+  const agg = new Map<string, ArtistAgg>()
+  for (const s of rows) {
+    const meta = byRefKey.get(`${s.track_source}:${s.track_id}`)
+    if (!meta) continue
+    if (shouldSkipLabelSave(labelCreditSkip, s.user_id, meta.label)) continue
+    const credited = new Map<string, string>()
+    for (const artistName of splitArtistCreditsForRanking(meta.artists || '')) {
+      const artistKey = normalizeArtistKey(artistName)
+      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, artistName.trim())
+    }
+    for (const remixer of extractRemixerNames(meta.mix_name)) {
+      const artistKey = normalizeArtistKey(remixer)
+      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, remixer.trim())
+    }
+    for (const artistName of Array.from(credited.values())) {
+      if (shouldSkipArtistSelfCredit(selfCreditSkip, s.user_id, artistName)) continue
+      bumpArtistInto(agg, artistName, s.user_id, meta.canonical_key)
+    }
+  }
+  return artistRankMap(agg)
 }
 
 function consecutiveWeeks(
@@ -472,7 +519,7 @@ type FrozenTop = {
  */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url)
-  const windowed = url.searchParams.has('since') || url.searchParams.has('until')
+  const windowed = url.searchParams.has('since') || url.searchParams.has('until') || rollingDaysParam(url) != null
   const freeze = windowed ? null : await getActivePageFreeze()
   if (freeze) {
     try {
@@ -528,15 +575,32 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
   const asofRaw = (url.searchParams.get('asof') || '').trim()
   const asofMs = Date.parse(asofRaw)
   const asof = asofRaw.includes('T') && Number.isFinite(asofMs) ? asofMs : null
-  const since = ymdParam('since')
-  const until = ymdParam('until')
-  const scope = asof != null ? 'asof' : since || until ? 'window' : 'all_time'
+  const rollingDays = asof == null ? rollingDaysParam(url) : null
+  const since = rollingDays ? addDaysYmdUtc(madridTodayYmd(), -(rollingDays - 1)) : ymdParam('since')
+  const until = rollingDays ? madridTodayYmd() : ymdParam('until')
+  const scope = asof != null ? 'asof' : rollingDays ? 'rolling' : since || until ? 'window' : 'all_time'
   const inWindow = (createdAt: string | null) => {
     if (scope === 'all_time') return true
     if (!createdAt) return false
     if (scope === 'asof') return Date.parse(createdAt) <= (asof as number)
-    const day = new Date(createdAt).toLocaleDateString('en-CA', { timeZone: 'Europe/Madrid' })
+    const day = madridDayOf(createdAt)
     return (!since || day >= since) && (!until || day <= until)
+  }
+  // Para las flechas de `/topactual` hace falta la ventana de 90 días de hace
+  // 7: se hidratan esos saves de más y el ranking solo cuenta los de ahora.
+  const hydrateSince = rollingDays && since ? addDaysYmdUtc(since, -7) : since
+  const inHydrateWindow = (createdAt: string | null) => {
+    if (!rollingDays) return inWindow(createdAt)
+    if (!createdAt || !hydrateSince || !until) return false
+    const day = madridDayOf(createdAt)
+    return day >= hydrateSince && day <= until
+  }
+  const inPreviousRollingWindow = (createdAt: string | null) => {
+    if (!rollingDays || !createdAt || !since || !until) return false
+    const day = madridDayOf(createdAt)
+    const prevUntil = addDaysYmdUtc(until, -7)
+    const prevSince = addDaysYmdUtc(since, -7)
+    return day >= prevSince && day <= prevUntil
   }
   const respond = (body: unknown) =>
     NextResponse.json(
@@ -590,9 +654,10 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
   const privateSet = new Set(
     ((privateProfiles as { id: string }[] | null) ?? []).map((p) => p.id),
   )
-  const saved = savedRaw.filter((s) => !privateSet.has(s.user_id) && inWindow(s.created_at))
+  const saved = savedRaw.filter((s) => !privateSet.has(s.user_id) && inHydrateWindow(s.created_at))
+  const savedNow = rollingDays ? saved.filter((s) => inWindow(s.created_at)) : saved
 
-  if (saved.length === 0) {
+  if (savedNow.length === 0) {
     return respond({
       scope,
       totals: { saves: 0, unique_tracks: 0, unique_users: 0 },
@@ -915,7 +980,7 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
   const artistAgg = new Map<string, ArtistAgg>()
   const artistCredits: ArtistCredit[] = []
 
-  for (const s of saved) {
+  for (const s of savedNow) {
     const meta = byRefKey.get(`${s.track_source}:${s.track_id}`)
     if (!meta) continue
     const key = meta.canonical_key
@@ -1116,7 +1181,14 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
   // mide siempre lo mismo, a cualquier hora, y no hay salto el lunes. Antes
   // (sep 2026) se comparaba con el lunes ISO anterior: la ventana iba de 7 a
   // 14 días según el día de la semana y nadie podía leer el periodo en la UI.
-  const previousRanks = artistRankMapAt(artistCredits, now.getTime() - MOVEMENT_WINDOW_MS)
+  const previousRanks = rollingDays
+    ? artistRankMapFromSaves(
+        saved.filter((s) => inPreviousRollingWindow(s.created_at)),
+        byRefKey,
+        selfCreditSkip,
+        labelCreditSkip,
+      )
+    : artistRankMapAt(artistCredits, now.getTime() - MOVEMENT_WINDOW_MS)
 
   let artistSlugMap: Record<string, string> = {}
   const catalogBySlug = new Map<string, { image_url: string | null; country: string | null }>()

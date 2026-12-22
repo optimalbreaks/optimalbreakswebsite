@@ -16,12 +16,12 @@
     "about": "About",
     "charts": "Tracks",
     "topreleases": "Releases",
-    "top100": "All-time",
+    "top100": "Top Optimal",
     "concurso": "Contest"
   },
   "doors": {
     "kicker": "The good stuff",
-    "line": "New releases and the all-time top. That's the music.",
+    "line": "New releases and Top Optimal. That's the music.",
     "contest_kicker": "Contest",
     "contest_line": "Listen, vote and add your rating.",
     "contest_cta": "Vote now"
@@ -164,7 +164,7 @@
       "title_1": "TOP 10",
       "title_2": "ARTISTS",
       "subtitle": "The artists the community saves most to My Tracks. No votes, no polls: just real saves, and it moves every week.",
-      "see_all": "SEE ALL-TIME TOP",
+      "see_all": "SEE TOP OPTIMAL",
       "saves": "saves",
       "fans": "fans",
       "new_entry": "NEW",
@@ -222,9 +222,9 @@
           "hint": "The most played of each fortnight and season"
         },
         {
-          "href": "/topalltimes",
-          "label": "All-time top",
-          "hint": "What the scene has saved since day one"
+          "href": "/topoptimal",
+          "label": "Top Optimal",
+          "hint": "All-time and current: what the scene saves most"
         },
         {
           "href": "/scenes",
@@ -658,7 +658,14 @@
       "countries_artist_one": "{n} artist with saves",
       "countries_medal_gold": "GOLD",
       "countries_medal_silver": "SILVER",
-      "countries_medal_bronze": "BRONZE"
+      "countries_medal_bronze": "BRONZE",
+      "actual_kicker": "CURRENT TOP",
+      "actual_title": "Current top",
+      "actual_subtitle": "The most-saved tracks in the last 90 days. The same ranking as the all-time top — real saves — cut to what is recent.",
+      "actual_artists_subtitle": "The artists who show up most on tracks saved in the last 90 days. Rank moves live with each save; the arrows compare against the rank 7 days ago in this same window.",
+      "tab_actual": "Current · 90 days",
+      "tab_all": "All-time",
+      "hub_back": "TOP OPTIMAL"
     }
   },
   "charts_promo": {
@@ -750,6 +757,14 @@
     "top100": {
       "title": "All-time top — the breaks the scene saves the most",
       "description": "All-time ranking of the breakbeat tracks most-saved to My Tracks by the Optimal Breaks community. No polls, no votes — just real saves, since day one."
+    },
+    "topoptimal": {
+      "title": "Top Optimal — all-time and current charts",
+      "description": "Top Optimal has two sides: the all-time ranking, with every save since day one, and the current ranking, with the most-saved tracks of the last 90 days."
+    },
+    "topactual": {
+      "title": "Current top — the breaks saved most in 90 days",
+      "description": "Ranking of the breakbeat tracks and artists most-saved to My Tracks over the last 90 days. Same rules as the all-time top, cut to what is recent."
     },
     "topreleases": {
       "title": "Top releases — the most played of each fortnight and season",

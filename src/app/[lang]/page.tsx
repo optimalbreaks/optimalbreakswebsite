@@ -129,7 +129,7 @@ function DoorButtons({ lang, tracks, drops, top, onRed = false }: { lang: Locale
         {drops}
       </Link>
       <Link
-        href={`/${lang}/topalltimes`}
+        href={`/${lang}/topoptimal`}
         className={`${DOOR_BTN} ${onRed ? 'bg-white text-[var(--red)]' : 'bg-[var(--orange)] text-white'}`}
         style={DOOR_BTN_STYLE}
       >

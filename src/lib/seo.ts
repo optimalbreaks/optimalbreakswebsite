@@ -68,6 +68,8 @@ export type SeoStaticKey =
   | 'parkineo'
   | 'charts'
   | 'top100'
+  | 'topoptimal'
+  | 'topactual'
   | 'topreleases'
   | 'about'
   | 'privacy'

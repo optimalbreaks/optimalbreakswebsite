@@ -102,7 +102,7 @@ export default async function VoicesPage({ params }: { params: Promise<{ lang: L
     : [`${SCENE_VOICES.length} voices`, 'Videos kept up to date', 'YouTube · Twitch · Instagram · Podcast']
 
   const listeners = [
-    { href: '/topalltimes', label: es ? 'Top histórico' : 'All-time top' },
+    { href: '/topoptimal', label: 'Top Optimal' },
     { href: '/topreleases', label: es ? 'Top novedades' : 'Top releases' },
     { href: '/mi-cuenta/almas-gemelas', label: es ? 'Almas gemelas' : 'Soulmates' },
     { href: '/parkineo', label: 'Parkineo' },
