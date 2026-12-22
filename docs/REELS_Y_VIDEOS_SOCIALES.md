@@ -221,6 +221,8 @@ Qué tiene de más frente al del navegador: nadie elige fragmentos (la fábrica 
 
 Lo que cuesta, y por eso es un botón y no algo automático: el PC de la cola tiene que estar encendido, son dos toques (FÁBRICA y, cuando está, R) y el vídeo solo sale en español. La selección se cura durante el día; se graba con la de ese momento. La **F** no cambia: se pinta en el navegador.
 
+**Se queda con botón (decisión de Narciso, 22 dic 2026).** Se le ofreció que la cola lo grabara sola un rato después de su último «+» del día, o a una hora fija, y eligió dejarlo así. Votar los temas del día es su última tarea; después pulsa FÁBRICA desde el móvil (no hace falta estar delante del PC, solo que esté encendido) y unos 7 minutos más tarde la R baja el vídeo. El reel de un día también se puede pedir al día siguiente. No automatizar el pedido si él no lo pide.
+
 Cómo va por dentro:
 
 - Tabla **`day_reels`** (migración 125, solo service role): `day`, `reel_status` (`pedir` · `en_cola` · `hecho` · `fallo`), `reel_url`, `picks_key`.
