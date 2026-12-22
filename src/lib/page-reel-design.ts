@@ -310,7 +310,7 @@ export function animTop(ctx: C, W: number, H: number, rows: TopRow[], t: number)
   slide(ctx, ph(t, 0.8, 0.5), 0, 20, () => {
     ctx.font = MONO(24, 400)
     ctx.fillStyle = MUTED
-    spaced(ctx, 'NO VOTES · NO POLLS · ONLY REAL SAVES', L.hx, L.sub + (V ? 0 : 0), 3)
+    spaced(ctx, 'EVERY + IS A VOTE · ONLY REAL SAVES', L.hx, L.sub + (V ? 0 : 0), 3)
   })
 
   // lista 10 → 2 (cuenta atrás)

@@ -453,7 +453,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
       ? (cm.actual_subtitle || (lang === 'es'
         ? 'Las canciones más añadidas a "Mis Tracks" en los últimos 90 días. Mismo ranking que el histórico — saves reales — recortado a lo reciente.'
         : 'The most-saved tracks in the last 90 days. Same ranking as the all-time top — real saves — cut to what is recent.'))
-      : (cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.'),
+      : (cm.subtitle || 'Las canciones más añadidas a "Mis Tracks" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno: cada «+» es un voto.'),
     artists_subtitle: actual
       ? (cm.actual_artists_subtitle || (lang === 'es'
         ? 'Los artistas que más salen en las canciones guardadas en los últimos 90 días. El puesto cambia en vivo con cada save; las flechas comparan con el puesto de hace 7 días en esta misma ventana.'

@@ -119,7 +119,7 @@
       "tag": "03 — COMUNIDAD",
       "title_1": "TOP 10",
       "title_2": "ARTISTAS",
-      "subtitle": "Los artistas que más guarda la comunidad en Mis Tracks. Sin votos ni encuestas: solo saves reales, y se mueve cada semana.",
+      "subtitle": "Los artistas que más guarda la comunidad en Mis Tracks. Cada «+» es un voto, y se mueve cada semana.",
       "see_all": "VER TOP OPTIMAL",
       "saves": "saves",
       "fans": "fans",
@@ -499,7 +499,7 @@
     "community_monthly": {
       "kicker": "TOP HISTÓRICO",
       "title": "Top histórico",
-      "subtitle": "Las canciones más añadidas a \"Mis Tracks\" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno — sin votos, sin encuestas, solo saves reales.",
+      "subtitle": "Las canciones más añadidas a \"Mis Tracks\" por toda la comunidad Optimal Breaks. Ranking acumulado desde el día uno: cada «+» es un voto.",
       "scope_label": "Histórico",
       "all_time": "Todo el tiempo",
       "summary": "{tracks} temas · {users} fans · {saves} saves",
@@ -636,7 +636,7 @@
     },
     "top100": {
       "title": "Top histórico — los breaks más guardados por la escena",
-      "description": "Ranking acumulado de los temas de breakbeat más añadidos a Mis Tracks por la comunidad Optimal Breaks. Sin votos ni encuestas: solo saves reales, desde el día uno."
+      "description": "Ranking acumulado de los temas de breakbeat más añadidos a Mis Tracks por la comunidad Optimal Breaks. Cada «+» es un voto, desde el día uno."
     },
     "topoptimal": {
       "title": "Top Optimal — los breaks más guardados, ahora y desde siempre",

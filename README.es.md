@@ -987,6 +987,14 @@ Casos (Kritycal System, Kaos Beat, BrainBass, Lady Waks y Orebeat; el lote del 1
 ### Cómic del lechón (`/comic`)
 
 Episodios en vídeo, en español e inglés. La ficha de cada uno vive en `COMIC_EPISODES` (`src/content/comic.ts`): base del archivo por idioma, título, duración, tema que suena y sinopsis. Los vídeos y portadas **no** van en el repo: bucket público `comic` de Supabase, `videos/<base>[_vertical].mp4` y `posters/<base>[_vertical].jpg` (ocho archivos por episodio: ES/EN × horizontal/vertical × vídeo/portada). Episodio nuevo = subir los ocho al bucket + una entrada al final de la lista. Lo pinta `ComicPlayer`. Episodios a 21 dic 2026: Super Lechón, El lechón de festival, El botellón, Especial Halloween, Cómo el Lechón conoció a Mar IA, La llegada del Futuro del Breakbeat, El primo y **Winter Festival** (21 dic 2026, 113 s, *It Up Wonderful* de Kritycal System). Los vídeos del cómic y de la guía de secciones no pasan por el bloqueo de invitados: no son canciones.
+### Vídeos «¿Cómo funciona esta página?» (guía de secciones)
+
+Franja amarilla arriba de la portada de cada sección: un personaje del cómic explica la página en unos 30 s. Lista en `src/content/section-guides.ts`, franja en `SectionGuide.tsx` (va en el layout) y la lista entera en `/channels#secciones`. Archivos en el bucket `comic`, `secciones/videos/<base>_<ES|EN>[_vertical].mp4` y `secciones/posters/…jpg`; se suben con `publicar.py` desde la Video Factory (`videos_promo/05_un_video_por_seccion`). Un vídeo sale cuando existe su póster horizontal.
+
+Son 14 publicados el 22–23 oct 2026. El 22 dic 2026 se subieron Tracks y Novedades rehechos (archivo desde 1975, Novedades por meses). Ese día se auditaron contra la web: Top, Parkineo y Mi cuenta se quedaron viejos (Top Optimal con pestañas, concurso, bloqueo de 20 votos y Top Users) y están encargados a la fábrica, junto con tres nuevos para Concurso, Top Users y Vota tus 20. Esos tres ya tienen entrada con `draft: true`: no salen en ninguna página hasta subir los archivos, rellenar `host` y `seconds` y quitar la marca. La franja ya no se esconde en `/votatus20` para la cuenta bloqueada: ahí irá el vídeo que explica el bloqueo. Auditoría: `05_un_video_por_seccion/AUDITORIA_2026-12-22.md`.
+
+Desde el 22 dic 2026 la web no dice «sin votos»: cada «+» es un voto (subtítulos del Top y del tablero de artistas, Voces, texto de compartir, reel y franja). La imagen de compartir del Top (`public/images/opengraph/sections/top100.png`) aún lo lleva escrito.
+
 ### Sin sesión no suena nada (21 dic 2026)
 
 Sin cuenta se navega, pero no se reproduce ni se guarda. Cada ▶ llama a `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) dentro del clic; sin sesión sale `GuestPlayNotice` («Lo sentimos, pero al no estar logueado…», entrar y volver a la misma página). El enlace compartido sigue con «Toca para escuchar»; el toque abre el aviso. Regla: `reproductor-exclusion-audio`.

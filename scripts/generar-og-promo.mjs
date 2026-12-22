@@ -282,7 +282,7 @@ const SECTIONS = {
       mainHeadline: 'TOP 100',
       sub: 'LAS MEJORES CANCIONES DE BREAKBEAT DE LA HISTORIA',
       plaqueTop: 'RANKING DEFINITIVO · LA ESCENA DECIDE',
-      plaqueBottom: 'SIN VOTOS · SOLO SAVES REALES',
+      plaqueBottom: 'CADA + ES UN VOTO · SAVES REALES',
       motifs:
         'a bold vertical numbered list strip showing ranks 1 2 3 in stencil type, a rubber stamp shape labelled "BEST" in red ink, a rubber stamp shape labelled "EVER", a trophy silhouette as bold black graphic crowned with a jagged crown shape (not a photo), three vinyl record sleeves stacked and slightly fanned, a hand-drawn tally cluster suggesting "100" (///// × 20 style), a rubber stamp shape labelled "#1" stamped hard and slightly rotated, explosive halftone dot bursts, scattered ink splatters, a torn chart printout strip with rank numbers, a bold exclamation mark block',
     },

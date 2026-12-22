@@ -121,8 +121,8 @@ export default async function VoicesPage({ params }: { params: Promise<{ lang: L
       n: '02',
       title: es ? 'Los oyentes' : 'The listeners',
       text: es
-        ? 'Los rankings los hacen los «+» y las escuchas de quien entra. Sin votos ni encuestas: lo que la gente guarda de verdad.'
-        : 'The rankings come from the «+» and the plays of whoever comes in. No votes, no polls: what people really save.',
+        ? 'Los rankings los hacen los «+» y las escuchas de quien entra. Cada «+» es un voto: lo que la gente guarda de verdad.'
+        : 'The rankings come from the «+» and the plays of whoever comes in. Every «+» is a vote: what people really save.',
       links: listeners.map((item) => ({ href: `/${lang}${item.href}`, label: item.label })),
     },
     {

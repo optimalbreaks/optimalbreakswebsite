@@ -164,7 +164,7 @@
       "tag": "03 — COMMUNITY",
       "title_1": "TOP 10",
       "title_2": "ARTISTS",
-      "subtitle": "The artists the community saves most to My Tracks. No votes, no polls: just real saves, and it moves every week.",
+      "subtitle": "The artists the community saves most to My Tracks. Every «+» is a vote, and it moves every week.",
       "see_all": "SEE TOP OPTIMAL",
       "saves": "saves",
       "fans": "fans",
@@ -625,7 +625,7 @@
     "community_monthly": {
       "kicker": "ALL-TIME TOP",
       "title": "All-time top",
-      "subtitle": "The most-saved tracks across the whole Optimal Breaks community. All-time ranking — no polls, no votes, just real saves.",
+      "subtitle": "The most-saved tracks across the whole Optimal Breaks community. All-time ranking: every «+» is a vote.",
       "scope_label": "Scope",
       "all_time": "All time",
       "summary": "{tracks} tracks · {users} fans · {saves} saves",
@@ -758,7 +758,7 @@
     },
     "top100": {
       "title": "All-time top — the breaks the scene saves the most",
-      "description": "All-time ranking of the breakbeat tracks most-saved to My Tracks by the Optimal Breaks community. No polls, no votes — just real saves, since day one."
+      "description": "All-time ranking of the breakbeat tracks most-saved to My Tracks by the Optimal Breaks community. Every «+» is a vote, since day one."
     },
     "topoptimal": {
       "title": "Top Optimal — the most-saved breaks, now and all-time",

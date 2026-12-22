@@ -108,6 +108,14 @@ This split helps the site feel both like an archive and like a living magazine w
 ### Pig comic (`/comic`)
 
 Video episodes in Spanish and English. Each entry lives in `COMIC_EPISODES` (`src/content/comic.ts`): file base per language, title, duration, track and synopsis. Videos and posters are **not** in the repo: public Supabase bucket `comic`, `videos/<base>[_vertical].mp4` and `posters/<base>[_vertical].jpg` (eight files per episode). New episode = upload the eight files + one entry at the end of the list. Rendered by `ComicPlayer`. Latest: **Winter Festival** (21 Dec 2026, 113 s, Kritycal System — *It Up Wonderful*). Comic and section-guide videos are not behind the guest play gate.
+### "How does this page work?" videos (section guides)
+
+Yellow strip at the top of each section landing page: a comic character explains the page in about 30 s. List in `src/content/section-guides.ts`, strip in `SectionGuide.tsx` (layout), full list at `/channels#secciones`. Files in the `comic` bucket under `secciones/`; uploaded from the Video Factory. A video shows once its horizontal poster exists.
+
+14 were published on 22–23 Oct 2026. On 22 Dec 2026 the remade Tracks and Releases videos went up, and all 14 were audited against the site: Top, Parkineo and My account are outdated and have been commissioned again, plus three new ones for Contest, Top Users and Vote your 20. Those three already have an entry with `draft: true`: nothing shows until the files are uploaded, `host` and `seconds` are filled in and the flag is removed. The strip is no longer hidden on `/votatus20` for a locked account.
+
+Since 22 Dec 2026 the site no longer says "no votes": every «+» is a vote. The Top share image (`public/images/opengraph/sections/top100.png`) still carries the old line.
+
 ### Guests cannot play (21 Dec 2026)
 
 Without a session you can browse but not play or save. Every play entry calls `guestPlaybackDenied()` (`src/lib/saves-gate.ts`) inside the click; guests get `GuestPlayNotice` (sign up / sign in, back to the same page). Shared links still show "tap to listen"; the tap opens the notice. Rule: `reproductor-exclusion-audio`.

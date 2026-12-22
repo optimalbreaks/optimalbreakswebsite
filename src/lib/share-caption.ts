@@ -322,7 +322,7 @@ export function buildPageVideoCaption(
     return [
       es ? '🏆 Los 10 breaks que más ha guardado la comunidad.' : '🏆 The 10 breaks our community saved the most.',
       d.first ? (es ? `El #1 ahora mismo: ${d.first}.` : `Current #1: ${d.first}.`) : '',
-      es ? 'Sin votos ni encuestas: solo saves reales.' : 'No votes, no polls: only real saves.',
+      es ? 'Cada «+» de la comunidad es un voto.' : 'Every «+» from the community is a vote.',
       es ? '¿Cuál pondrías tú en el #1? 👇' : 'Which one would you put at #1? 👇',
       '',
       link,

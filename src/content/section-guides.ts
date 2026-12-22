@@ -4,6 +4,8 @@
 // Vídeos en Supabase Storage (bucket público `comic`):
 //   secciones/videos/<base>_<ES|EN>[_vertical].mp4 · secciones/posters/<base>_<ES|EN>[_vertical].jpg
 // Un vídeo cuenta como publicado cuando su póster existe: subir primero el vídeo y después el póster.
+// Vídeo encargado y aún sin hacer: entrada con `draft: true`. No sale en ninguna página ni en /channels.
+// Cuando llegue: subir los ocho archivos con ese `base`, rellenar `host` y `seconds` y quitar `draft`.
 // ============================================
 
 import type { Locale } from '@/lib/i18n-config'
@@ -23,6 +25,8 @@ export type SectionGuide = {
   host: Copy
   text: Copy
   seconds: Record<Locale, number>
+  /** Encargado a la fábrica, sin publicar todavía. */
+  draft?: boolean
 }
 
 export function guideVideoUrl(g: SectionGuide, lang: Locale, vertical: boolean) {
@@ -37,26 +41,26 @@ export const GUIDE_COPY: Record<Locale, { kicker: string; watch: string; close: 
   en: { kicker: 'How does this page work?', watch: 'Watch the video', close: 'Close', all: 'All the videos' },
 }
 
-export const SECTION_GUIDES: SectionGuide[] = [
+const GUIDES: SectionGuide[] = [
   {
     base: '01_tracks', href: '/charts', match: ['/charts'],
     label: { es: 'Tracks', en: 'Tracks' },
     host: { es: 'El Futuro del Breakbeat', en: 'The Future of Breakbeat' },
-    text: { es: 'Las semanas, el adelanto, «Play all», el «+» para guardar y el archivo desde 1988.', en: 'The weeks, the advance tracks, Play all, the «+» to save and the archive back to 1988.' },
-    seconds: { es: 30, en: 31 },
+    text: { es: 'Las semanas, el adelanto, «Play all», el «+» para guardar y el archivo desde 1975.', en: 'The weeks, the advance tracks, Play all, the «+» to save and the archive back to 1975.' },
+    seconds: { es: 35, en: 34 },
   },
   {
     base: '02_novedades', href: '/topreleases', match: ['/topreleases'],
     label: { es: 'Novedades', en: 'Releases' },
     host: { es: 'El Capitán', en: 'The Captain' },
-    text: { es: 'Lo más escuchado de cada quincena, cómo escucharla entera y los artículos de cada temporada.', en: 'The most played tracks every fortnight, how to play it all and each season’s article.' },
-    seconds: { es: 25, en: 24 },
+    text: { es: 'Los lanzamientos del día, lo más escuchado de cada mes, cómo escucharlo entero y los artículos de cada temporada.', en: 'The releases of the day, the most played tracks each month, how to play it all and each season’s article.' },
+    seconds: { es: 30, en: 32 },
   },
   {
     base: '03_top_historico', href: '/topoptimal', match: ['/topoptimal', '/topalltimes', '/top100'],
     label: { es: 'Top Optimal', en: 'Top Optimal' },
     host: { es: 'El del Top 100', en: 'The Top 100 guy' },
-    text: { es: 'Cómo sale el Top 100: cada «+» suma. Sin encuestas, sin votos, sin algoritmo.', en: 'How the Top 100 is made: every «+» scores. No polls, no votes, no algorithm.' },
+    text: { es: 'Cómo sale el Top 100: cada «+» es un voto. Sin encuestas ni algoritmo.', en: 'How the Top 100 is made: every «+» is a vote. No polls, no algorithm.' },
     seconds: { es: 27, en: 24 },
   },
   {
@@ -136,7 +140,31 @@ export const SECTION_GUIDES: SectionGuide[] = [
     text: { es: 'El «+», Mis Tracks, tu lista pública, Almas Gemelas y tu ADN Breakbeat.', en: 'The «+», My Tracks, your public list, Soulmates and your Breakbeat DNA.' },
     seconds: { es: 26, en: 23 },
   },
+  {
+    base: '15_concurso', href: '/parkineo/concurso', match: ['/parkineo/concurso'], draft: true,
+    label: { es: 'Concurso', en: 'Contest' },
+    host: { es: '', en: '' },
+    text: { es: 'Cómo se puntúa cada tema, qué son las columnas del jurado y cómo sale el total.', en: 'How to rate each track, what the jury columns are and how the total is worked out.' },
+    seconds: { es: 0, en: 0 },
+  },
+  {
+    base: '16_top_users', href: '/topusers', match: ['/topusers'], draft: true,
+    label: { es: 'Top Users', en: 'Top Users' },
+    host: { es: '', en: '' },
+    text: { es: 'Las siete columnas, cómo se suman puntos y el premio de cada mes.', en: 'The seven columns, how to score points and the prize each month.' },
+    seconds: { es: 0, en: 0 },
+  },
+  {
+    base: '17_vota_tus_20', href: '/votatus20', match: ['/votatus20'], draft: true,
+    label: { es: 'Vota tus 20', en: 'Vote your 20' },
+    host: { es: '', en: '' },
+    text: { es: 'Por qué la web pide 20 votos, cómo se vota y qué se abre al llegar.', en: 'Why the site asks for 20 votes, how to vote and what opens when you get there.' },
+    seconds: { es: 0, en: 0 },
+  },
 ]
+
+/** Los publicados: los que ve la web. */
+export const SECTION_GUIDES: SectionGuide[] = GUIDES.filter((g) => !g.draft)
 
 /** Guía de la página actual (pathname con idioma, p. ej. /es/charts). Solo la portada de cada sección
  *  y sus subpáginas directas de listado; las fichas (artista, sello, evento…) no la llevan. */
