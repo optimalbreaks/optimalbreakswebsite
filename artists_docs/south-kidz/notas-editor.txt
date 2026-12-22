@@ -18,7 +18,7 @@ NO SE ESCRIBE
 - Nombre civil, edad, salas fijas.
 - El radio edit de Afterglow no está en el catálogo. En Spotify solo aparece ese radio edit (3:09). La fila del extended mix tenía spotify_url apuntando a ese radio edit: se deja sin enlace directo para no abrir otro corte. El botón de Spotify busca.
 - This is Marrakech no está en Beatport ni en el catálogo. No se importa: el alta no pedía la discografía, y no hay ficha de tienda.
-- La solicitud de claim sigue pendiente. Crear la ficha no la aprueba.
+- El 22 dic 2026, a petición de Narciso, se verificó la ficha para la cuenta que pidió el alta (solicitud 506942e8-32b8-442a-af7b-ee529d302cb9). claimed_by queda en esa cuenta. accepts_bookings sigue en false. El rol de la cuenta no cambia.
 - related_artists: DJ Tokyo, porque la remezcla de Crazy In Love es de los dos y DJ Tokyo tiene ficha.
   No hay ficha de Ivan Oaks. Four Motion y Bad Legs compartieron cartel; no se ponen solo por eso.
 
