@@ -25,7 +25,7 @@
 
 'use client'
 
-import { aiShareCaption, buildGiftVideoCaption, captionWithMentions, ensureCaptionHashtags } from '@/lib/share-caption'
+import { aiShareCaption, buildGiftVideoCaption, captionWithMentions, ensureCaptionHashtags, lastShareCaptionSource } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -40,10 +40,16 @@ import {
   buildVideoCaption,
   buildTrackSharePath,
   copyShareLink,
+  downloadShareBlob,
   extractBeatportTrackId,
   notifyTrackRemoved,
   parsePlayParam,
   releaseBadge,
+  reportShareVideo,
+  shareFileOrDownload,
+  shareNeedsSecondTap,
+  shareNotice,
+  shareTimeout,
   storyFromSharePath,
   type TrackStoryMeta,
 } from '@/lib/share-track'
@@ -94,6 +100,8 @@ type VideoData = {
   meta: string
   kicker: string
   artwork: string | null
+  /** Había carátula y el servidor no pudo bajarla: se avisa al terminar. */
+  artworkFailed?: boolean
   bpm?: number
   releaseDate?: string | null
   label?: string | null
@@ -193,25 +201,13 @@ export default function TrackShareButton(props: Props) {
     return params
   }
 
-  /** Comparte un archivo (móvil → Instagram) o lo descarga (escritorio). */
-  async function shareOrDownload(file: File, text?: string | null) {
-    const nav = typeof navigator !== 'undefined' ? navigator : null
-    if (nav?.canShare?.({ files: [file] })) {
-      try {
-        await nav.share({ files: [file], title: props.shareTitle, ...(text ? { text } : {}) })
-      } catch {
-        // Cancelación del usuario: no es un error.
-      }
-      return
-    }
-    const url = URL.createObjectURL(file)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = file.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 4000)
+  /** El enlace del tema se copia en el clic; aquí queda si el navegador lo permitió. */
+  const linkCopiedRef = useRef(true)
+
+  /** Un IG / R / F que no salió: queda apuntado y se dice en pantalla por qué. */
+  function failShare(button: 'story' | 'reel' | 'facebook', err: unknown, t0: number) {
+    console.error(`[${button}]`, err)
+    reportShareVideo({ es, button, what: storyPlay || 'track', ms: performance.now() - t0, error: err })
   }
 
   /** Datos del tema para los vídeos (siempre en inglés: público internacional). */
@@ -219,7 +215,7 @@ export default function TrackShareButton(props: Props) {
     const params = storyParams(play)
     params.set('format', 'json')
     params.set('lang', 'en')
-    const res = await fetch(`/api/og/story?${params.toString()}`)
+    const res = await fetch(`/api/og/story?${params.toString()}`, { signal: shareTimeout(45_000) })
     if (!res.ok) throw new Error(`reel data ${res.status}`)
     return { ...(await res.json()), lang: 'en' as const } as VideoData
   }
@@ -292,33 +288,6 @@ export default function TrackShareButton(props: Props) {
   }
 
   /**
-   * Tras un render largo, el gesto del clic ya caducó y el navegador rechaza
-   * `navigator.share`: en ese caso guardamos el archivo y pedimos un 2.º toque.
-   */
-  /** Aviso si el vídeo se abrió y no tenía audio. No llamarlo antes de `navigator.share`: el cuadro se come el gesto. */
-  function warnIfMuted(muted: boolean) {
-    if (!muted) return
-    window.alert(
-      es
-        ? 'Este navegador no ha podido meter el audio en el vídeo: sale mudo. Prueba en Chrome o desde el ordenador.'
-        : 'This browser could not add the audio to the video: it is silent. Try Chrome or a computer.',
-    )
-  }
-
-  function canShareFile(file: File): boolean {
-    try {
-      return !!navigator.canShare?.({ files: [file] })
-    } catch {
-      return false
-    }
-  }
-
-  function shareNeedsSecondTap(file: File): boolean {
-    const nav = navigator as Navigator & { userActivation?: { isActive: boolean } }
-    return !!nav.canShare?.({ files: [file] }) && !nav.userActivation?.isActive
-  }
-
-  /**
    * Botón "IG": Story de Instagram. Si el tema tiene audio (preview o audio
    * alojado), se elige el fragmento en `AudioSegmentPicker` y sale un MP4
    * 1080×1920 con el diseño de la Story (`/api/og/story?audio=1`, sin aviso)
@@ -329,7 +298,7 @@ export default function TrackShareButton(props: Props) {
   async function onStoryClick() {
     if (!storyPlay) return
     if (storyState === 'ready' && storyFile) {
-      await shareOrDownload(storyFile)
+      await shareFileOrDownload(storyFile, props.shareTitle)
       setStoryFile(null)
       setStoryState('done')
       setTimeout(() => setStoryState('idle'), 1800)
@@ -339,8 +308,9 @@ export default function TrackShareButton(props: Props) {
     logShare('story', fullUrl)
     setStoryState('busy')
     setStoryPct(0)
+    const t0 = performance.now()
     try {
-      await copyShareLink(fullUrl)
+      linkCopiedRef.current = await copyShareLink(fullUrl)
       const data = await getVideoData(storyPlay)
       if (data.audio) {
         setStoryState('idle')
@@ -349,8 +319,8 @@ export default function TrackShareButton(props: Props) {
       }
       await renderStory(null)
     } catch (err) {
-      console.error('[story]', err)
       setStoryState('idle')
+      failShare('story', err, t0)
     }
   }
 
@@ -358,14 +328,15 @@ export default function TrackShareButton(props: Props) {
     if (!storyPlay) return
     setStoryState('busy')
     setStoryPct(0)
+    const t0 = performance.now()
     try {
       const params = storyParams(storyPlay)
       if (segment) params.set('audio', '1')
-      const res = await fetch(`/api/og/story?${params.toString()}`)
+      const res = await fetch(`/api/og/story?${params.toString()}`, { signal: shareTimeout(45_000) })
       if (!res.ok) throw new Error(`story ${res.status}`)
       const png = await res.blob()
       let file: File
-      let muted = false
+      let made: { blob: Blob; ext: string; audioMissing?: boolean } = { blob: png, ext: 'png' }
       if (segment) {
         const image = await createImageBitmap(png)
         const { renderStillVideo } = await import('@/lib/reel-renderer')
@@ -376,30 +347,35 @@ export default function TrackShareButton(props: Props) {
         })
         image.close()
         file = new File([video.blob], `optimal-breaks-story.${video.ext}`, { type: video.mime })
-        muted = !!video.audioMissing
-        // Con audio confirmado en silencio y menú de compartir: el aviso va ahora
-        // y el archivo espera un segundo toque. Así el cuadro no se come el gesto.
-        if (muted && canShareFile(file)) {
-          setStoryFile(file)
-          setStoryState('ready')
-          warnIfMuted(true)
-          return
-        }
+        made = video
       } else {
         file = new File([png], 'optimal-breaks-story.png', { type: 'image/png' })
       }
+      // La Story la pinta el servidor con la misma carátula que los datos del tema.
+      const data = await getVideoData(storyPlay).catch(() => null)
+      const report = () =>
+        reportShareVideo({
+          es,
+          button: 'story',
+          what: storyPlay,
+          ms: performance.now() - t0,
+          result: { ...made, artMissing: data?.artworkFailed ? 1 : 0 },
+          caption: fullUrl,
+          copied: linkCopiedRef.current,
+        })
       if (shareNeedsSecondTap(file)) {
         setStoryFile(file)
         setStoryState('ready')
+        report()
         return
       }
-      await shareOrDownload(file)
+      await shareFileOrDownload(file, props.shareTitle)
       setStoryState('done')
       setTimeout(() => setStoryState('idle'), 1800)
-      warnIfMuted(muted)
+      report()
     } catch (err) {
-      console.error('[story]', err)
       setStoryState('idle')
+      failShare('story', err, t0)
     }
   }
 
@@ -414,17 +390,27 @@ export default function TrackShareButton(props: Props) {
     if (!storyPlay) return
     if (reelState === 'ready' && reelFile) {
       // Toque nuevo = gesto del usuario: copiar el texto aquí funciona también en iOS.
-      if (reelCaption) await copyShareLink(reelCaption)
-      await shareOrDownload(reelFile, reelCaption)
+      const copied = reelCaption ? await copyShareLink(reelCaption) : true
+      await shareFileOrDownload(reelFile, props.shareTitle, reelCaption)
       setReelFile(null)
       setReelState('done')
       setTimeout(() => setReelState('idle'), 2200)
+      if (!copied) {
+        shareNotice({
+          es,
+          tone: 'warn',
+          title: es ? 'El texto del post no se ha copiado.' : 'The post text was not copied.',
+          lines: [es ? 'El navegador lo ha bloqueado. Cópialo con el botón de abajo.' : 'The browser blocked it. Copy it with the button below.'],
+          copyText: reelCaption,
+        })
+      }
       return
     }
     if (anyBusy) return
     logShare('reel', fullUrl)
     setReelState('busy')
     setReelPct(0)
+    const t0 = performance.now()
     try {
       await copyShareLink(fullUrl)
       const data = await getVideoData(storyPlay)
@@ -436,9 +422,9 @@ export default function TrackShareButton(props: Props) {
       }
       await renderReelVideo(data, null)
     } catch (err) {
-      console.error('[reel]', err)
       setReelState('error')
       setTimeout(() => setReelState('idle'), 2500)
+      failShare('reel', err, t0)
     }
   }
 
@@ -491,9 +477,11 @@ export default function TrackShareButton(props: Props) {
   async function renderReelVideo(data: VideoData, segment: ShareAudioSegment | null) {
     setReelState('busy')
     setReelPct(0)
+    const t0 = performance.now()
     try {
       // Texto con GPT‑5.6 en paralelo al render (plantilla si falla).
       const captionP = videoCaption(data, 'instagram')
+      captionP.catch(() => undefined)
       const reel = isGiftFilm(data)
         ? await renderGiftFilm(data, segment, 'vertical', (r) => setReelPct(Math.min(99, Math.round(r * 100))))
         : await (await import('@/lib/reel-renderer')).renderReel(data, {
@@ -505,26 +493,33 @@ export default function TrackShareButton(props: Props) {
       const caption = await captionP
       setReelCaption(caption)
       const file = new File([reel.blob], `optimal-breaks-reel.${reel.ext}`, { type: reel.mime })
-      if (reel.audioMissing && canShareFile(file)) {
-        setReelFile(file)
-        setReelState('ready')
-        warnIfMuted(true)
-        return
-      }
+      const report = (copied: boolean | null) =>
+        reportShareVideo({
+          es,
+          button: 'reel',
+          what: storyPlay || 'track',
+          ms: performance.now() - t0,
+          result: reel,
+          caption,
+          copied,
+          captionSource: lastShareCaptionSource(),
+        })
       if (shareNeedsSecondTap(file)) {
+        // El texto se copia en el segundo toque, que es un gesto nuevo.
         setReelFile(file)
         setReelState('ready')
+        report(null)
         return
       }
-      await copyShareLink(caption)
-      await shareOrDownload(file, caption)
+      const copied = await copyShareLink(caption)
+      await shareFileOrDownload(file, props.shareTitle, caption)
       setReelState('done')
       setTimeout(() => setReelState('idle'), 2200)
-      warnIfMuted(!!reel.audioMissing)
+      report(copied)
     } catch (err) {
-      console.error('[reel]', err)
       setReelState('error')
       setTimeout(() => setReelState('idle'), 2500)
+      failShare('reel', err, t0)
     }
   }
 
@@ -539,6 +534,7 @@ export default function TrackShareButton(props: Props) {
     logShare('facebook', fullUrl)
     setFbState('busy')
     setFbPct(0)
+    const t0 = performance.now()
     try {
       await copyShareLink(fullUrl)
       const data = await getVideoData(storyPlay)
@@ -550,17 +546,19 @@ export default function TrackShareButton(props: Props) {
       }
       await renderFacebookVideo(data, null)
     } catch (err) {
-      console.error('[facebook video]', err)
       setFbState('error')
       setTimeout(() => setFbState('idle'), 2500)
+      failShare('facebook', err, t0)
     }
   }
 
   async function renderFacebookVideo(data: VideoData, segment: ShareAudioSegment | null) {
     setFbState('busy')
     setFbPct(0)
+    const t0 = performance.now()
     try {
       const captionP = videoCaption(data, 'facebook')
+      captionP.catch(() => undefined)
       const video = isGiftFilm(data)
         ? await renderGiftFilm(data, segment, 'horizontal', (r) => setFbPct(Math.min(99, Math.round(r * 100))))
         : await (await import('@/lib/reel-renderer')).renderReel(data, {
@@ -570,22 +568,25 @@ export default function TrackShareButton(props: Props) {
         onProgress: (r) => setFbPct(Math.min(99, Math.round(r * 100))),
       })
       const caption = await captionP
-      const url = URL.createObjectURL(video.blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `optimal-breaks-facebook.${video.ext}`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 4000)
-      await copyShareLink(caption)
+      downloadShareBlob(video.blob, `optimal-breaks-facebook.${video.ext}`)
+      // Sin gesto reciente el navegador puede negarse a copiar: el aviso trae el botón.
+      const copied = await copyShareLink(caption)
       setFbState('done')
       setTimeout(() => setFbState('idle'), 2200)
-      warnIfMuted(!!video.audioMissing)
+      reportShareVideo({
+        es,
+        button: 'facebook',
+        what: storyPlay || 'track',
+        ms: performance.now() - t0,
+        result: video,
+        caption,
+        copied,
+        captionSource: lastShareCaptionSource(),
+      })
     } catch (err) {
-      console.error('[facebook video]', err)
       setFbState('error')
       setTimeout(() => setFbState('idle'), 2500)
+      failShare('facebook', err, t0)
     }
   }
 

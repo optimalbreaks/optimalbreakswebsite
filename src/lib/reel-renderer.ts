@@ -31,6 +31,8 @@ export type ReelData = {
   kicker: string
   /** data: URL (o mismo origen) de la carátula cuadrada. */
   artwork: string | null
+  /** Había carátula (o cartel) y el servidor no pudo bajarla: el vídeo sale sin ella. */
+  artworkFailed?: boolean
   lang: 'es' | 'en'
   /** Pulso visual. Sin audio, solo marca el ritmo de la animación. */
   bpm?: number
@@ -76,6 +78,10 @@ export type ReelResult = {
   ext: 'mp4' | 'webm'
   /** Se pidió audio pero el vídeo final no suena (el navegador no pudo incrustarlo). */
   audioMissing?: boolean
+  /** Carátulas o carteles que no cargaron: en el vídeo salen como recuadro negro o sin funda. */
+  artMissing?: number
+  /** Había un vídeo hecho en la fábrica y no se pudo bajar: este es el del navegador. */
+  factoryMissing?: boolean
 }
 
 // Tamaño del lienzo del render en curso (lo fija `renderReel` según el formato).
@@ -1362,7 +1368,15 @@ export async function renderReel(data: ReelData, opts: ReelOptions = {}): Promis
       ? drawSetFrame(c, t, setData, setAssets, W, H, durationSec)
       : drawReelFrame(c, t, data, assets, durationSec)
 
-  return encodeCanvasVideo(W, H, durationSec, fps, draw, opts.onProgress, opts.audio)
+  const video = await encodeCanvasVideo(W, H, durationSec, fps, draw, opts.onProgress, opts.audio)
+  // Había carátula (o cartel) y no llegó al lienzo: el vídeo sale, pero hay que decirlo.
+  // Un tema que no tiene carátula no cuenta.
+  const artMissing =
+    !!data.artworkFailed ||
+    (setAssets
+      ? (!!data.artwork && !setAssets.cover) || (!!data.poster && !setAssets.poster)
+      : !!data.artwork && !assets.art)
+  return artMissing ? { ...video, artMissing: 1 } : video
 }
 
 /**

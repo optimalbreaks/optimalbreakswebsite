@@ -13,6 +13,7 @@
 // ============================================
 
 import type { Locale } from '@/lib/i18n-config'
+import { playerDiag } from '@/lib/player-diag'
 import { SITE_URL } from '@/lib/seo'
 import type { BeatportTopTrack } from '@/types/database'
 
@@ -664,7 +665,12 @@ export function buildAbsoluteShareUrl(pathOrUrl: string): string {
   return `${SITE_URL.replace(/\/$/, '')}${path}`
 }
 
-/** Copia texto al portapapeles; devuelve true si tuvo éxito. */
+/**
+ * Copia texto al portapapeles; devuelve true solo si de verdad se copió.
+ * Tras un render largo el navegador puede negarse (pestaña sin foco, gesto
+ * caducado): `execCommand` entonces devuelve false sin lanzar. Hasta el
+ * 22 dic 2026 eso contaba como copiado y se pegaba el texto anterior.
+ */
 export async function copyShareLink(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -680,12 +686,283 @@ export async function copyShareLink(text: string): Promise<boolean> {
     textarea.style.opacity = '0'
     document.body.appendChild(textarea)
     textarea.select()
-    document.execCommand('copy')
+    const ok = document.execCommand('copy')
     document.body.removeChild(textarea)
-    return true
+    return ok
   } catch {
     return false
   }
+}
+
+// ─── Entrega de los vídeos IG / R / F ───
+// Un solo sitio para los tres botones (`TrackShareButton`, `VideoShareButtons`,
+// `ShareButtons`): compartir o descargar, avisar de lo que falló y apuntar el
+// resultado. Cada botón conserva su estado; lo que se repetía vive aquí.
+
+/**
+ * Límite de espera para una petición de los botones: pasado ese tiempo el
+ * `fetch` falla con `TimeoutError` y el botón lo dice, en vez de quedarse
+ * girando. Un navegador sin `AbortSignal.timeout` sigue sin límite.
+ */
+export function shareTimeout(ms: number): AbortSignal | undefined {
+  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(ms)
+    : undefined
+}
+
+/** Descarga un archivo generado en el navegador. */
+export function downloadShareBlob(blob: Blob, name: string): void {
+  const href = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = href
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(href), 4000)
+}
+
+/** El sistema puede abrir el menú de compartir con este archivo (móvil). */
+export function canShareVideoFile(file: File): boolean {
+  try {
+    return !!navigator.canShare?.({ files: [file] })
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Tras un render largo el gesto del clic ya caducó y el navegador rechaza
+ * `navigator.share`: el archivo se guarda y se pide un segundo toque.
+ */
+export function shareNeedsSecondTap(file: File): boolean {
+  const nav = navigator as Navigator & { userActivation?: { isActive: boolean } }
+  return canShareVideoFile(file) && !nav.userActivation?.isActive
+}
+
+/** Menú de compartir (móvil → Instagram) o descarga (escritorio). Cancelar no es un error. */
+export async function shareFileOrDownload(file: File, title: string, text?: string | null): Promise<void> {
+  if (canShareVideoFile(file)) {
+    try {
+      await navigator.share({ files: [file], title, ...(text ? { text } : {}) })
+    } catch {
+      /* cancelado */
+    }
+    return
+  }
+  downloadShareBlob(file, file.name)
+}
+
+/** Motivo de un fallo, en una frase que se pueda leer y repetir. */
+export function shareErrorReason(err: unknown, es: boolean): string {
+  const name = err instanceof Error ? err.name : ''
+  const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : ''
+  if (name === 'TimeoutError' || name === 'AbortError') {
+    return es ? 'La web ha tardado demasiado en responder.' : 'The site took too long to answer.'
+  }
+  if (/^(reel data|video data|story)\b/.test(msg)) {
+    const status = /\b(\d{3})\b/.exec(msg)?.[1]
+    if (status === '401' || status === '403') {
+      return es ? 'La sesión ha caducado: entra otra vez y repite.' : 'The session expired: sign in again and retry.'
+    }
+    return es
+      ? `No se han podido leer los datos para el vídeo (error ${status ?? 'desconocido'}).`
+      : `The video data could not be read (error ${status ?? 'unknown'}).`
+  }
+  if (name === 'TypeError' && /fetch|network|load failed/i.test(msg)) {
+    return es ? 'No hay conexión con la web.' : 'There is no connection to the site.'
+  }
+  if (name === 'RangeError' || name === 'QuotaExceededError' || /memory|allocation/i.test(msg)) {
+    return es
+      ? 'El navegador se ha quedado sin memoria. Cierra otras pestañas o genera el vídeo desde el ordenador.'
+      : 'The browser ran out of memory. Close other tabs or generate the video on a computer.'
+  }
+  return msg ? msg.slice(0, 200) : es ? 'Error sin mensaje.' : 'Error with no message.'
+}
+
+/**
+ * Aviso en pantalla, sin bloquear (un `alert` se come el gesto de compartir).
+ * Se queda hasta que se cierra. Con `copyText` lleva un botón que copia el
+ * texto del post: ese clic es un gesto nuevo y el navegador ya lo permite.
+ */
+export function shareNotice(opts: {
+  es: boolean
+  tone: 'error' | 'warn'
+  title: string
+  lines?: string[]
+  copyText?: string | null
+  /** Texto del botón de copiar. Por defecto, «Copiar texto del post». */
+  copyLabel?: string
+}): void {
+  if (typeof document === 'undefined') return
+  document.getElementById('ob-share-notice')?.remove()
+  const box = document.createElement('div')
+  box.id = 'ob-share-notice'
+  box.setAttribute('role', 'alert')
+  box.style.cssText = [
+    'position:fixed',
+    'left:50%',
+    'bottom:calc(16px + env(safe-area-inset-bottom, 0px))',
+    'transform:translateX(-50%)',
+    'z-index:400',
+    'width:min(560px, calc(100vw - 24px))',
+    'max-height:70vh',
+    'overflow:auto',
+    'background:#1a1a1a',
+    'color:#fff',
+    `border:3px solid ${opts.tone === 'error' ? '#d62828' : '#f7e733'}`,
+    'padding:14px 16px',
+    "font-family:'Courier Prime', monospace",
+    'font-size:13px',
+    'line-height:1.45',
+    'box-shadow:6px 6px 0 rgba(0,0,0,.4)',
+    'text-align:left',
+  ].join(';')
+  const title = document.createElement('div')
+  title.textContent = opts.title
+  title.style.cssText = 'font-weight:700;margin-bottom:6px'
+  box.appendChild(title)
+  for (const line of opts.lines ?? []) {
+    const p = document.createElement('div')
+    p.textContent = line
+    p.style.cssText = 'margin-top:4px'
+    box.appendChild(p)
+  }
+  const row = document.createElement('div')
+  row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:12px'
+  const button = (label: string) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = label
+    b.style.cssText =
+      "font:inherit;font-weight:700;padding:8px 12px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer"
+    row.appendChild(b)
+    return b
+  }
+  const text = opts.copyText
+  if (text) {
+    const copy = button(opts.copyLabel || (opts.es ? 'Copiar texto del post' : 'Copy post text'))
+    copy.style.background = '#f7e733'
+    copy.style.borderColor = '#f7e733'
+    copy.style.color = '#1a1a1a'
+    copy.onclick = async () => {
+      if (await copyShareLink(text)) {
+        copy.textContent = opts.es ? 'Copiado ✓' : 'Copied ✓'
+        return
+      }
+      // Ni con el gesto: el texto queda a la vista para copiarlo a mano.
+      if (box.querySelector('textarea')) return
+      const area = document.createElement('textarea')
+      area.value = text
+      area.readOnly = true
+      area.style.cssText = 'width:100%;height:160px;margin-top:10px;font:inherit;color:#1a1a1a;background:#e8dcc8;padding:8px'
+      box.appendChild(area)
+      area.select()
+    }
+  }
+  button(opts.es ? 'Cerrar' : 'Close').onclick = () => box.remove()
+  box.appendChild(row)
+  document.body.appendChild(box)
+}
+
+/**
+ * Cierre de un IG / R / F: apunta el resultado en el diagnóstico
+ * (`player_diagnostics`, eventos `share_video_ok` / `share_video_err`) y, si
+ * algo no salió como debía, lo dice en pantalla. Un vídeo sin pegas no avisa.
+ */
+export function reportShareVideo(o: {
+  es: boolean
+  button: 'reel' | 'facebook' | 'story'
+  /** Qué se generaba (`track`, `dia-2026-12-21`, `top100`…). Solo para el registro. */
+  what: string
+  ms: number
+  result?: { blob?: Blob; ext?: string; audioMissing?: boolean; artMissing?: number; factoryMissing?: boolean } | null
+  caption?: string | null
+  /** false = el navegador no dejó copiar. null = se copia en el segundo toque. */
+  copied?: boolean | null
+  captionSource?: 'ai' | 'template' | null
+  /** Tras un fallo, el siguiente toque reutiliza los fragmentos de audio ya elegidos. */
+  keptAudio?: boolean
+  error?: unknown
+}): void {
+  const name = o.button === 'reel' ? 'reel' : o.button === 'facebook' ? (o.es ? 'vídeo' : 'video') : 'Story'
+  const failed = o.error !== undefined
+  const art = o.result?.artMissing ?? 0
+  playerDiag(failed ? 'share_video_err' : 'share_video_ok', {
+    button: o.button,
+    what: o.what.slice(0, 80),
+    ms: Math.round(o.ms),
+    ext: o.result?.ext,
+    mb: o.result?.blob ? Math.round((o.result.blob.size / 1_048_576) * 10) / 10 : undefined,
+    muted: o.result?.audioMissing ? true : undefined,
+    art_missing: art || undefined,
+    factory_missing: o.result?.factoryMissing ? true : undefined,
+    copied: o.copied ?? undefined,
+    caption: o.captionSource ?? undefined,
+    err_name: failed && o.error instanceof Error ? o.error.name : undefined,
+    err: failed ? (o.error instanceof Error ? o.error.message : String(o.error)).slice(0, 200) : undefined,
+  })
+  if (failed) {
+    shareNotice({
+      es: o.es,
+      tone: 'error',
+      title: o.es ? `No se ha podido generar el ${name}.` : `The ${name} could not be generated.`,
+      lines: [
+        shareErrorReason(o.error, o.es),
+        o.keptAudio
+          ? (o.es ? 'Vuelve a pulsar el botón: los fragmentos de audio que elegiste se conservan.' : 'Press the button again: the audio fragments you picked are kept.')
+          : (o.es ? 'Vuelve a pulsar el botón.' : 'Press the button again.'),
+      ],
+    })
+    return
+  }
+  const lines: string[] = []
+  // La Story copia el enlace del tema (va en el sticker de enlace); R y F, el texto del post.
+  const story = o.button === 'story'
+  if (o.result?.factoryMissing) {
+    lines.push(
+      o.es
+        ? 'El vídeo hecho en la fábrica no se ha podido descargar: este es el del navegador, sin su música. Vuelve a pulsar para intentarlo otra vez.'
+        : 'The factory-made video could not be downloaded: this is the browser one, without its music. Press again to retry.',
+    )
+  }
+  if (art > 0) {
+    lines.push(
+      o.es
+        ? `${art === 1 ? 'Una carátula no se ha podido cargar' : `${art} carátulas no se han podido cargar`}: en su sitio sale un hueco. Genéralo otra vez antes de publicarlo.`
+        : `${art === 1 ? 'One cover could not be loaded' : `${art} covers could not be loaded`}: a blank box shows in its place. Generate it again before posting.`,
+    )
+  }
+  if (o.result?.audioMissing) {
+    lines.push(
+      o.es
+        ? 'Este navegador no ha podido meter el audio: el vídeo sale mudo. Prueba en Chrome o desde el ordenador.'
+        : 'This browser could not add the audio: the video is silent. Try Chrome or a computer.',
+    )
+  }
+  if (o.copied === false) {
+    lines.push(
+      o.es
+        ? `${story ? 'El enlace del tema' : 'El texto del post'} no se ha copiado: el navegador lo ha bloqueado. Cópialo con el botón de abajo.`
+        : `The ${story ? 'track link' : 'post text'} was not copied: the browser blocked it. Copy it with the button below.`,
+    )
+  }
+  if (o.captionSource === 'template') {
+    lines.push(
+      o.es
+        ? 'El texto es el de plantilla: el redactor no ha respondido a tiempo.'
+        : 'The text is the template one: the writer did not answer in time.',
+    )
+  }
+  if (!lines.length) return
+  shareNotice({
+    es: o.es,
+    tone: 'warn',
+    title: o.es ? `El ${name} está hecho, con avisos.` : `The ${name} is done, with warnings.`,
+    lines,
+    copyText: o.copied === false ? o.caption : null,
+    copyLabel: story ? (o.es ? 'Copiar enlace' : 'Copy link') : undefined,
+  })
 }
 
 /** Facebook: popup con tamaño fijo; si el navegador lo bloquea (o devuelve about:blank), caer a pestaña nueva. */

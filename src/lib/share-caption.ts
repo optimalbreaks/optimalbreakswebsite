@@ -126,6 +126,13 @@ export function captionWithMentions(caption: string, mentions: string[], max = 2
   return `${withMentions}${tagBlock}`.trim()
 }
 
+let captionSource: 'ai' | 'template' = 'ai'
+
+/** Quién escribió el último pie: el redactor o la plantilla de respaldo. Los botones lo avisan. */
+export function lastShareCaptionSource(): 'ai' | 'template' {
+  return captionSource
+}
+
 export async function aiShareCaption(opts: {
   kind: ShareCaptionKind
   platform: SharePlatform
@@ -157,12 +164,14 @@ export async function aiShareCaption(opts: {
     })
     const j = (await res.json().catch(() => ({}))) as { caption?: string; mentions?: unknown }
     const mentions = Array.isArray(j.mentions) ? j.mentions.filter((m): m is string => typeof m === 'string') : []
-    const raw = res.ok ? j.caption?.trim() || fallback : fallback
+    const written = res.ok ? j.caption?.trim() : ''
+    captionSource = written ? 'ai' : 'template'
     return ensureCaptionHashtags(
-      captionWithMentions(withInstagramShareCta(raw, opts.platform), mentions),
+      captionWithMentions(withInstagramShareCta(written || fallback, opts.platform), mentions),
       opts.kind,
     )
   } catch {
+    captionSource = 'template'
     return ensureCaptionHashtags(withInstagramShareCta(fallback, opts.platform), opts.kind)
   }
 }

@@ -39,6 +39,7 @@ export type EventsReelInput = {
 }
 import { encodeCanvasVideo, type ReelFormat, type ReelResult } from './reel-renderer'
 import type { ShareAudioSegment } from './share-audio'
+import { shareTimeout } from './share-track'
 
 export type PageReelKind = 'top100' | 'week' | 'blog'
 
@@ -202,11 +203,21 @@ const PROXY_HOSTS = new Set([
   'yt3.ggpht.com',
 ])
 
-function loadImg(src: string): Promise<Img | null> {
+/** Carátulas pedidas que no llegaron al lienzo en el render en curso (un render cada vez). */
+const artMissing = new Set<string>()
+
+/** Una imagen que no responde en 20 s cuenta como fallida: el botón no se queda colgado. */
+function loadImg(src: string, cors = false): Promise<Img | null> {
   return new Promise((resolve) => {
     const im = new Image()
-    im.onload = () => resolve(im)
-    im.onerror = () => resolve(null)
+    const timer = setTimeout(() => resolve(null), 20_000)
+    const done = (img: Img | null) => {
+      clearTimeout(timer)
+      resolve(img)
+    }
+    if (cors) im.crossOrigin = 'anonymous'
+    im.onload = () => done(im)
+    im.onerror = () => done(null)
     im.src = src
   })
 }
@@ -223,16 +234,6 @@ function proxiedArtwork(url: string): string | null {
   }
 }
 
-function loadCorsImg(src: string): Promise<Img | null> {
-  return new Promise((resolve) => {
-    const im = new Image()
-    im.crossOrigin = 'anonymous'
-    im.onload = () => resolve(im)
-    im.onerror = () => resolve(null)
-    im.src = src
-  })
-}
-
 async function loadArtworkImg(dataUrl: string | null | undefined, source: string): Promise<Img | null> {
   if (dataUrl) {
     const img = await loadImg(dataUrl)
@@ -244,7 +245,7 @@ async function loadArtworkImg(dataUrl: string | null | undefined, source: string
     if (img) return img
   }
   if (/^https:\/\//i.test(source)) {
-    const img = await loadCorsImg(source)
+    const img = await loadImg(source, true)
     if (img) return img
   }
   return null
@@ -261,6 +262,8 @@ async function loadArtworks(urls: (string | null)[], mode: 'cover' | 'poster' = 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(mode === 'poster' ? { urls: batch, mode: 'poster' } : { urls: batch }),
+      // La API tiene 60 s en Vercel; pasado ese tiempo se sigue por image-proxy, carátula a carátula.
+      signal: shareTimeout(65_000),
     })
       .then((r) => (r.ok ? r.json() : { images: [] }))
       .then((j: { images?: (string | null)[] }) => j.images || [])
@@ -274,7 +277,14 @@ async function loadArtworks(urls: (string | null)[], mode: 'cover' | 'poster' = 
       })
     })
   }
-  return Promise.all(urls.map((u) => (u ? imageCache.get(cacheKey(u)) || Promise.resolve(null) : Promise.resolve(null))))
+  const imgs = await Promise.all(
+    urls.map((u) => (u ? imageCache.get(cacheKey(u)) || Promise.resolve(null) : Promise.resolve(null))),
+  )
+  imgs.forEach((img, i) => {
+    const u = urls[i]
+    if (u && !img) artMissing.add(u)
+  })
+  return imgs
 }
 
 async function loadFonts() {
@@ -430,7 +440,19 @@ async function renderGiftReel(
   return encodeCanvasVideo(W, H, GIFT_DUR, 30, (c, t) => animGift(c, W, H, data, t), onProgress, audio)
 }
 
+/** Vídeo R/F de una página. Si alguna carátula no cargó, el resultado lo dice (`artMissing`). */
 export async function renderPageReel(
+  input: PageReelInput,
+  format: ReelFormat,
+  onProgress?: (ratio: number) => void,
+  audio?: ShareAudioSegment | null,
+): Promise<ReelResult> {
+  artMissing.clear()
+  const video = await drawPageReel(input, format, onProgress, audio)
+  return artMissing.size > 0 ? { ...video, artMissing: artMissing.size } : video
+}
+
+async function drawPageReel(
   input: PageReelInput,
   format: ReelFormat,
   onProgress?: (ratio: number) => void,

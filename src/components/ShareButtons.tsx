@@ -17,12 +17,16 @@ import {
   copyShareLink,
   openFacebookShareDialog,
   releaseBadge,
+  reportShareVideo,
+  shareFileOrDownload,
+  shareNeedsSecondTap,
+  shareTimeout,
 } from '@/lib/share-track'
 import { aiShareCaption, buildGiftVideoCaption, buildPageVideoCaption, captionWithMentions, dayReelTense, ensureCaptionHashtags, type SharePlatform } from '@/lib/share-caption'
 import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import type { DayReelInput, MonthReelInput, PageReelInput } from '@/lib/page-reel'
 import { dayAudioSlots, dayCardSeconds, DAY_MAX_TRACKS, dayReelDuration, monthReelPlan, monthStampName } from '@/lib/page-reel-design'
-import type { ReelData, ReelFormat } from '@/lib/reel-renderer'
+import type { ReelData, ReelFormat, ReelResult } from '@/lib/reel-renderer'
 import { SHARE_SEGMENT_SEC, type ShareAudioSegment } from '@/lib/share-audio'
 type BlogReelInput = Extract<PageReelInput, { kind: 'blog' }>
 
@@ -95,7 +99,7 @@ interface ShareButtonsProps {
 export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false)
   const [copiedShort, setCopiedShort] = useState(false)
-  const [storyState, setStoryState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [storyState, setStoryState] = useState<'idle' | 'busy' | 'ready' | 'done'>('idle')
   const { isAdmin, isClaimedArtist } = useAuth()
   const canPromo = isAdmin || isClaimedArtist
   const es = lang === 'es'
@@ -141,35 +145,52 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     }
   }
 
+  /** Story ya generada a la espera del segundo toque (el gesto caduca si la imagen tarda). */
+  const [storyFile, setStoryFile] = useState<File | null>(null)
+
   const shareStory = async () => {
     if (!storyPlay || storyState === 'busy') return
+    if (storyFile) {
+      await shareFileOrDownload(storyFile, title)
+      setStoryFile(null)
+      setStoryState('done')
+      setTimeout(() => setStoryState('idle'), 1800)
+      return
+    }
     setStoryState('busy')
     logShare('story', fullUrl)
+    const t0 = performance.now()
     try {
-      await copyShareLink(fullUrl)
+      const copied = await copyShareLink(fullUrl)
       const params = new URLSearchParams({ play: storyPlay, lang })
-      const res = await fetch(`/api/og/story?${params.toString()}`)
+      const res = await fetch(`/api/og/story?${params.toString()}`, { signal: shareTimeout(45_000) })
       if (!res.ok) throw new Error(`story ${res.status}`)
       const blob = await res.blob()
       const file = new File([blob], 'optimal-breaks-story.png', { type: 'image/png' })
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title })
-        } catch { /* user cancelled */ }
-      } else {
-        const href = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = href
-        a.download = 'optimal-breaks-story.png'
-        document.body.appendChild(a)
-        a.click()
-        a.remove()
-        URL.revokeObjectURL(href)
+      const report = () =>
+        reportShareVideo({
+          es,
+          button: 'story',
+          what: storyPlay,
+          ms: performance.now() - t0,
+          result: { blob, ext: 'png' },
+          caption: fullUrl,
+          copied,
+        })
+      if (shareNeedsSecondTap(file)) {
+        setStoryFile(file)
+        setStoryState('ready')
+        report()
+        return
       }
+      await shareFileOrDownload(file, title)
       setStoryState('done')
       setTimeout(() => setStoryState('idle'), 1800)
-    } catch {
+      report()
+    } catch (err) {
+      console.error('[story]', err)
       setStoryState('idle')
+      reportShareVideo({ es, button: 'story', what: storyPlay, ms: performance.now() - t0, error: err })
     }
   }
 
@@ -182,7 +203,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     if (!setDataRef.current) {
       const play = pageReel?.trackPlay || (storyPlay as string)
       const params = new URLSearchParams({ play, lang: 'en', format: 'json' })
-      setDataRef.current = fetch(`/api/og/story?${params.toString()}`)
+      setDataRef.current = fetch(`/api/og/story?${params.toString()}`, { signal: shareTimeout(45_000) })
         .then(async (res) => {
           if (!res.ok) throw new Error(`video data ${res.status}`)
           return { ...(await res.json()), lang: 'en' as const } as SetVideoData
@@ -196,16 +217,25 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   }
 
   /** R/F: sesión (`storyPlay` mix:…) o artículo del blog (`pageReel`). */
-  const makeVideo = async (format: ReelFormat, onProgress: (r: number) => void, audio: ShareAudioSegment | null) => {
+  const makeVideo = async (format: ReelFormat, onProgress: (r: number) => void, audio: ShareAudioSegment | null): Promise<ReelResult> => {
     if (format === 'vertical' && pageReel?.reelUrl) {
       onProgress(0.3)
-      const res = await fetch(pageReel.reelUrl, { cache: 'no-store' })
-      if (res.ok) {
-        const blob = await res.blob()
+      // Si el vídeo de la fábrica no baja (red, archivo borrado), sale el del
+      // navegador y el aviso lo dice: ese no lleva la música de la fábrica.
+      const blob = await fetch(pageReel.reelUrl, { cache: 'no-store', signal: shareTimeout(90_000) })
+        .then((res) => (res.ok ? res.blob() : null))
+        .catch(() => null)
+      if (blob && blob.size > 0) {
         onProgress(1)
         return { blob, mime: 'video/mp4', ext: 'mp4' as const }
       }
+      return { ...(await drawVideo(format, onProgress, audio)), factoryMissing: true }
     }
+    return drawVideo(format, onProgress, audio)
+  }
+
+  /** El vídeo dibujado en el navegador. */
+  const drawVideo = async (format: ReelFormat, onProgress: (r: number) => void, audio: ShareAudioSegment | null): Promise<ReelResult> => {
     if (pageReel?.trackPlay) {
       const data = await getSetData()
       const { renderReel } = await import('@/lib/reel-renderer')
@@ -540,7 +570,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           onClick={shareStory}
           disabled={storyState === 'busy'}
           className={`inline-flex items-center justify-center h-9 px-3 border-2 transition-all duration-150 cursor-pointer ${
-            storyState === 'done'
+            storyState === 'done' || storyState === 'ready'
               ? 'bg-[var(--acid)] border-[var(--acid)] text-white'
               : 'border-white/30 bg-[var(--ink)] text-white/80 hover:border-white hover:text-white'
           }`}
@@ -553,13 +583,15 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
           title={
             storyState === 'done'
               ? (es ? 'Imagen lista · enlace copiado' : 'Image ready · link copied')
-              : (es
-                  ? 'Story de Instagram: genera la imagen y copia el enlace'
-                  : 'Instagram Story: generate image and copy link')
+              : storyState === 'ready'
+                ? (es ? 'Imagen lista: toca para compartir' : 'Image ready: tap to share')
+                : (es
+                    ? 'Story de Instagram: genera la imagen y copia el enlace'
+                    : 'Instagram Story: generate image and copy link')
           }
           aria-label={es ? 'Story de Instagram' : 'Instagram Story'}
         >
-          {storyState === 'done' ? '✓ IG' : storyState === 'busy' ? '…' : 'IG'}
+          {storyState === 'done' ? '✓ IG' : storyState === 'ready' ? '↗ IG' : storyState === 'busy' ? '…' : 'IG'}
         </button>
       )}
 

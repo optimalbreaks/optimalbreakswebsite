@@ -353,6 +353,8 @@ async function mixStoryResponse(slug: string, es: boolean, json = false): Promis
         meta: [sameAsArtist ? null : editionName || festivalName, city].filter(Boolean).join(' · ').toUpperCase().slice(0, 48),
         kicker: (festivalName || 'DJ SET').toUpperCase().slice(0, 28),
         artwork: artworkDataUrl,
+        // Había imagen y no se pudo bajar: R y F lo avisan en vez de salir sin portada.
+        artworkFailed: !artworkDataUrl && !!(cover || yt),
         bpm: null,
         releaseDate: (eventDate || mix.published_at || '').slice(0, 10) || null,
         stampLabel: 'LIVE ON',
@@ -607,6 +609,8 @@ export async function GET(request: NextRequest) {
         year: year && year > 0 ? year : null,
         kicker,
         artwork: artworkDataUrl,
+        // Había carátula y no se pudo bajar: R y F lo avisan en vez de salir sin funda.
+        artworkFailed: !artworkDataUrl && !!artworkSource,
         bpm,
         lang,
         // Audio del tema (mismo origen) para incrustarlo en IG/R/F; null = sin preview.

@@ -30,6 +30,8 @@ const FLUSH_NOW = new Set([
   'ended', 'error', 'play_err', 'watchdog', 'watchdog_give_up', 'hidden', 'freeze', 'pagehide',
   'interrupted', 'stop', 'ms_next', 'ms_prev', 'stuck',
   'share_listen_ok', 'share_listen_err',
+  // Resultado de un IG / R / F (`reportShareVideo` en share-track.ts).
+  'share_video_ok', 'share_video_err',
 ])
 
 let sid = ''

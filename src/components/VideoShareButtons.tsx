@@ -16,10 +16,17 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { copyShareLink } from '@/lib/share-track'
+import {
+  copyShareLink,
+  downloadShareBlob,
+  reportShareVideo,
+  shareFileOrDownload,
+  shareNeedsSecondTap,
+  shareNotice,
+} from '@/lib/share-track'
 import type { ReelFormat, ReelResult } from '@/lib/reel-renderer'
-import type { SharePlatform } from '@/lib/share-caption'
-import { stitchShareSegments, type ShareAudioSegment } from '@/lib/share-audio'
+import { lastShareCaptionSource, type SharePlatform } from '@/lib/share-caption'
+import { stitchShareSegments, unlockAudioContext, type ShareAudioSegment } from '@/lib/share-audio'
 import type { Locale } from '@/lib/i18n-config'
 import AudioSegmentPicker from './AudioSegmentPicker'
 
@@ -77,45 +84,24 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
       ? (es ? audioHint.es : audioHint.en)
       : es ? 'sin audio' : 'no audio'
 
-  /** Aviso si el vídeo salió mudo. Después de compartir: el cuadro se come el gesto. */
-  const warnIfMuted = (muted?: boolean) => {
-    if (!muted) return
-    window.alert(
-      es
-        ? 'Este navegador no ha podido meter el audio en el vídeo: sale mudo. Prueba en Chrome o desde el ordenador.'
-        : 'This browser could not add the audio to the video: it is silent. Try Chrome or a computer.',
-    )
-  }
-
-  const shareOrDownload = async (file: File, text?: string | null) => {
-    if (navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title, ...(text ? { text } : {}) })
-      } catch {
-        /* cancelado */
-      }
-      return
-    }
-    download(file)
-  }
-
-  const download = (file: Blob & { name?: string }, name?: string) => {
-    const href = URL.createObjectURL(file)
-    const a = document.createElement('a')
-    a.href = href
-    a.download = name || (file as File).name || 'optimal-breaks-video.mp4'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(href), 4000)
+  /**
+   * Audio de un render que falló. El siguiente toque lo reutiliza: tras un
+   * fallo no hay que volver a elegir los fragmentos (hasta 8 en el día).
+   */
+  const retryRef = useRef<{ buffer: AudioBuffer; start: number } | null>(null)
+  /** Llamar de forma síncrona en el clic: el AudioContext nuevo se desbloquea con ese gesto. */
+  const takeRetry = (): ShareAudioSegment | null => {
+    const kept = retryRef.current
+    return kept ? { ...kept, ctx: unlockAudioContext() } : null
   }
 
   const finish = (set: (s: VideoState) => void) => {
     set('done')
     setTimeout(() => set('idle'), 2200)
   }
-  const fail = (set: (s: VideoState) => void, err: unknown, tag: string) => {
-    console.error(`[${tag}]`, err)
+  const fail = (set: (s: VideoState) => void, err: unknown, button: 'reel' | 'facebook', t0: number) => {
+    console.error(`[${fileBase} ${button}]`, err)
+    reportShareVideo({ es, button, what: fileBase, ms: performance.now() - t0, error: err, keptAudio: !!retryRef.current })
     set('error')
     setTimeout(() => set('idle'), 2500)
   }
@@ -124,12 +110,23 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
     if (busy && reelState !== 'ready') return
     if (reelState === 'ready' && reelFile) {
       // Toque nuevo (gesto del usuario): copiar y compartir funciona también en iOS.
-      if (reelCaption) await copyShareLink(reelCaption)
-      await shareOrDownload(reelFile, reelCaption)
+      const copied = reelCaption ? await copyShareLink(reelCaption) : true
+      await shareFileOrDownload(reelFile, title, reelCaption)
       setReelFile(null)
       finish(setReelState)
+      if (!copied) {
+        shareNotice({
+          es,
+          tone: 'warn',
+          title: es ? 'El texto del post no se ha copiado.' : 'The post text was not copied.',
+          lines: [es ? 'El navegador lo ha bloqueado. Cópialo con el botón de abajo.' : 'The browser blocked it. Copy it with the button below.'],
+          copyText: reelCaption,
+        })
+      }
       return
     }
+    const retry = takeRetry()
+    if (retry) return renderReel(retry)
     if (queue) {
       pickedRef.current = []
       setClipAt(0)
@@ -142,30 +139,47 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
   const renderReel = async (segment: ShareAudioSegment | null) => {
     setReelState('busy')
     setReelPct(0)
+    const t0 = performance.now()
+    retryRef.current = segment ? { buffer: segment.buffer, start: segment.start } : null
     try {
       const captionP = makeCaption('instagram')
+      captionP.catch(() => undefined)
       const video = await makeVideo('vertical', (r) => setReelPct(Math.min(99, Math.round(r * 100))), segment)
       const caption = await captionP
+      retryRef.current = null
       setReelCaption(caption)
       const file = new File([video.blob], `optimal-breaks-${fileBase}-reel.${video.ext}`, { type: video.mime })
-      const nav = navigator as Navigator & { userActivation?: { isActive: boolean } }
-      if (nav.canShare?.({ files: [file] }) && !nav.userActivation?.isActive) {
+      const report = (copied: boolean | null) =>
+        reportShareVideo({
+          es,
+          button: 'reel',
+          what: fileBase,
+          ms: performance.now() - t0,
+          result: video,
+          caption,
+          copied,
+          captionSource: lastShareCaptionSource(),
+        })
+      if (shareNeedsSecondTap(file)) {
+        // El texto se copia en el segundo toque, que es un gesto nuevo.
         setReelFile(file)
         setReelState('ready')
-        warnIfMuted(video.audioMissing)
+        report(null)
         return
       }
-      await copyShareLink(caption)
-      await shareOrDownload(file, caption)
+      const copied = await copyShareLink(caption)
+      await shareFileOrDownload(file, title, caption)
       finish(setReelState)
-      warnIfMuted(video.audioMissing)
+      report(copied)
     } catch (err) {
-      fail(setReelState, err, `${fileBase} reel`)
+      fail(setReelState, err, 'reel', t0)
     }
   }
 
   const onFacebook = async () => {
     if (busy) return
+    const retry = takeRetry()
+    if (retry) return renderFacebook(retry)
     if (queue) {
       pickedRef.current = []
       setClipAt(0)
@@ -178,16 +192,30 @@ export default function VideoShareButtons({ lang, title, fileBase, what, makeVid
   const renderFacebook = async (segment: ShareAudioSegment | null) => {
     setFbState('busy')
     setFbPct(0)
+    const t0 = performance.now()
+    retryRef.current = segment ? { buffer: segment.buffer, start: segment.start } : null
     try {
       const captionP = makeCaption('facebook')
+      captionP.catch(() => undefined)
       const video = await makeVideo('horizontal', (r) => setFbPct(Math.min(99, Math.round(r * 100))), segment)
       const caption = await captionP
-      download(video.blob, `optimal-breaks-${fileBase}-facebook.${video.ext}`)
-      await copyShareLink(caption)
+      retryRef.current = null
+      downloadShareBlob(video.blob, `optimal-breaks-${fileBase}-facebook.${video.ext}`)
+      // Sin gesto reciente el navegador puede negarse a copiar: el aviso trae el botón.
+      const copied = await copyShareLink(caption)
       finish(setFbState)
-      warnIfMuted(video.audioMissing)
+      reportShareVideo({
+        es,
+        button: 'facebook',
+        what: fileBase,
+        ms: performance.now() - t0,
+        result: video,
+        caption,
+        copied,
+        captionSource: lastShareCaptionSource(),
+      })
     } catch (err) {
-      fail(setFbState, err, `${fileBase} facebook`)
+      fail(setFbState, err, 'facebook', t0)
     }
   }
 
