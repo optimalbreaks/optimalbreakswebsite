@@ -212,7 +212,7 @@ Pedido de Narciso: darle a un botón, como en las factorías de YouTube, y que s
 | El botón dice | Qué pasa |
 |---|---|
 | **FÁBRICA** | No hay reel grabado. Al pulsar se encarga a la cola de render del PC. |
-| **EN COLA…** (amarillo) | Pedido. La cola lo recoge en un minuto y tarda unos 10 en grabar 2:30 (más si tiene otro vídeo delante). La página lo mira cada 30 s; no hace falta recargar. |
+| **EN COLA…** (amarillo) | Pedido. La cola lo recoge en un minuto y tarda unos 6 en grabar 2:30 (más si tiene otro vídeo delante). La página lo mira cada 30 s; no hace falta recargar. |
 | **✓ FÁBRICA** (verde) | Grabado. La **R** baja ese MP4, con la música ya mezclada, y no abre el selector de fragmentos. Pulsar aquí solo sirve para grabarlo otra vez (pregunta antes). |
 | **REHACER** (amarillo) | La selección del día ha cambiado desde que se grabó. La R vuelve a pintarlo en el navegador hasta que se pida otro. |
 | **✕ FÁBRICA** (rojo) | La cola no pudo grabarlo (el log queda en la cola). Se puede pedir otra vez. |
@@ -229,6 +229,8 @@ Cómo va por dentro:
 - En la web: `ShareButtons.tsx` (botón, estado y `reelUrl` de la R) y `VideoShareButtons.tsx` (con `reelReady` no se abre el selector aunque haya fragmentos).
 
 La página pública del día no lee `day_reels`: el estado lo pide el navegador del admin. Sin sesión de admin no hay botón ni petición.
+
+**Primera prueba (22 dic 2026, 20:04).** Se pidió el del 21 dic escribiendo `pedir` en la tabla, que es lo que hace el botón. La cola lo recogió en menos de un minuto y lo grabó en 6,3 min: 8 temas, 2:28,7, 42 MB, audio continuo. En la hoja de fotogramas el cierre salía flojo: 8 carátulas pequeñas arriba a la izquierda (la rejilla de 5 por fila pensada para los 20 del mes) y la del mismo EP repetida. Se corrigió en la composición (`Cierre` de `E_Super.jsx`: con 10 temas o menos, carátulas sin repetir, más grandes y centradas; el mes no cambia) y se grabó otra vez (5,9 min). Ese día ya tiene «✓ FÁBRICA». Lo que falta por ver es el botón y la descarga de la R en el navegador, que prueba Narciso en producción.
 
 ## Texto del post con GPT‑5.6 (todos los R/F)
 

@@ -151,8 +151,8 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         title: es ? 'El reel ya está pedido a la fábrica.' : 'The reel is already ordered.',
         lines: [
           es
-            ? 'La cola de render del PC lo recoge en un minuto y tarda unos 10 en grabarlo (más si tiene otro vídeo delante). Este botón cambia solo cuando está.'
-            : 'The render queue on the PC picks it up within a minute and takes about 10 to render it (longer if another video is ahead). This button updates on its own.',
+            ? 'La cola de render del PC lo recoge en un minuto y tarda unos 6 en grabarlo (más si tiene otro vídeo delante). Este botón cambia solo cuando está.'
+            : 'The render queue on the PC picks it up within a minute and takes about 6 to render it (longer if another video is ahead). This button updates on its own.',
         ],
       })
       return
@@ -187,12 +187,12 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         title: es ? 'Reel pedido a la fábrica.' : 'Reel ordered.',
         lines: es
           ? [
-              'Lo graba el PC de la cola de render: tiene que estar encendido. Lo recoge en un minuto y tarda unos 10 en grabarlo (más si tiene otro vídeo delante).',
+              'Lo graba el PC de la cola de render: tiene que estar encendido. Lo recoge en un minuto y tarda unos 6 en grabarlo (más si tiene otro vídeo delante).',
               'Cuando esté, este botón pasa a «✓ FÁBRICA» y la R baja ese vídeo, ya con su música. Mientras tanto, la R lo sigue pintando aquí.',
               'Se graba con la selección de ese momento: si después cambias los «+», hay que pedirlo otra vez.',
             ]
           : [
-              'The render-queue PC makes it: it has to be on. It picks the order up within a minute and takes about 10 to render it (longer if another video is ahead).',
+              'The render-queue PC makes it: it has to be on. It picks the order up within a minute and takes about 6 to render it (longer if another video is ahead).',
               'Once ready, this button turns into “✓ FACTORY” and R downloads that video, music included. Until then R keeps drawing it here.',
               'It is rendered with the selection at that moment: if you change the “+” later, order it again.',
             ],
