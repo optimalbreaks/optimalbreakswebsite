@@ -433,20 +433,21 @@ Script: [`scripts/upload-storage-media.mjs`](scripts/upload-storage-media.mjs). 
 
 Helpers: `src/lib/auth-callback.ts` (`normalizeRelativeNext`, `isSafeAppPath`, `parseOtpFromAuthCallbackParams`, etc.). Middleware skips session refresh on paths containing `/auth/callback` and `/auth/confirm` so auth cookies are not disturbed mid-flow.
 
-**Google OAuth (live since 19 Dec 2026, commit `b76a3a63`):**
+**Google OAuth (live since 19 Dec 2026, commit `b76a3a63`; own-domain callback 22 Dec 2026):**
 
+- **Own-domain OAuth flow (`src/app/api/auth/google/route.ts`, 0 €/mo):** instead of routing through Supabase's `/auth/v1/callback` (which made Google's consent screen display `wfekymvossnjdncbvtua.supabase.co`), `signInWithGoogle(nextPath?)` sends the user to **`/api/auth/google`**. The same route handles both start (sets an `HttpOnly` state/nonce cookie and redirects to Google with `redirect_uri=https://www.optimalbreaks.com/api/auth/google`) and callback (validates `state` in constant time, exchanges `code` at `oauth2.googleapis.com/token`, and calls `supabase.auth.signInWithIdToken({ provider: 'google', token: id_token, access_token, nonce })` writing the `@supabase/ssr` session cookies directly onto the redirect response). Google's consent screen therefore displays **`www.optimalbreaks.com`** with no Supabase Custom Domain add-on.
 - **Google Cloud Console:** account `contacto@optimalbreaks.com`, project **`Optimal Breaks`** (`optimal-breaks`, number `329041278760`).
-  - **Branding:** app name `Optimal Breaks`, support/developer email `contacto@optimalbreaks.com`, homepage `https://www.optimalbreaks.com`, privacy `/es/privacy`, terms `/es/terms`, authorized domains `optimalbreaks.com` and `wfekymvossnjdncbvtua.supabase.co`. **No logo** uploaded intentionally so Google does not hold the consent screen for brand review (basic scopes `openid` / `email` / `profile` work immediately).
+  - **Branding:** app name `Optimal Breaks`, support/developer email `contacto@optimalbreaks.com`, homepage `https://www.optimalbreaks.com`, privacy `/es/privacy`, terms `/es/terms`, authorized domains `optimalbreaks.com` (and legacy `wfekymvossnjdncbvtua.supabase.co`). **No logo** uploaded so basic scopes (`openid` / `email` / `profile`) stay live without waiting for brand review.
   - **Audience:** External, status **In production** (any Google account can sign in).
-  - **OAuth 2.0 Web Client:** `Optimal Breaks Web (Supabase)` (client ID `329041278760-d8e3uog9nisf8k3n5fg96kjfersmk2l6.apps.googleusercontent.com`; client secret stored **only** in Supabase Auth, never in Git or `.env*`).
+  - **OAuth 2.0 Web Client:** `Optimal Breaks Web (Supabase)` (client ID `329041278760-d8e3uog9nisf8k3n5fg96kjfersmk2l6.apps.googleusercontent.com`; client secrets stored **only** in Vercel env vars `GOOGLE_OAUTH_CLIENT_ID` / `GOOGLE_OAUTH_CLIENT_SECRET` and Supabase Auth, never in Git).
     - Authorized JS origins: `https://www.optimalbreaks.com`, `https://optimalbreaks.com`, `http://localhost:3000`.
-    - Authorized redirect URI: `https://wfekymvossnjdncbvtua.supabase.co/auth/v1/callback`.
-- **Supabase Auth (`wfekymvossnjdncbvtua`):** Google provider enabled under **Authentication → Sign In / Providers → Google**. Allowed Redirect URLs: `https://www.optimalbreaks.com/**`, `https://optimalbreaks.com/**`, `http://localhost:3000/**`.
+    - Authorized redirect URIs: `https://www.optimalbreaks.com/api/auth/google`, `http://localhost:3000/api/auth/google` (plus legacy `https://wfekymvossnjdncbvtua.supabase.co/auth/v1/callback`).
+- **Supabase Auth (`wfekymvossnjdncbvtua`):** Google provider enabled under **Authentication → Sign In / Providers → Google** (validates `id_token` audience and SHA-256 `nonce` in `signInWithIdToken`). Allowed Redirect URLs: `https://www.optimalbreaks.com/**`, `https://optimalbreaks.com/**`, `http://localhost:3000/**`.
 - **Database & avatars (no migration required):** `on_auth_user_created` (`public.handle_new_user()`) already maps Google metadata (`full_name` / `name` → `profiles.display_name`, `avatar_url` / `picture` → `profiles.avatar_url`) with safe defaults (`role = 'user'`, `is_tracks_public = true`). Existing email/password accounts using the same Google address link automatically in Supabase Auth preserving `id`, saves, favorites, role and artist claims. `ProfileSection` renders `profile.avatar_url` (`referrerPolicy="no-referrer"`, fallback to initial), `lh3.googleusercontent.com` is allowed in `next.config.js`, and `/[lang]/privacy` §9 discloses Google sign-in data.
 
 **Redirects from the app (must match [URL Configuration](https://supabase.com/dashboard/project/_/auth/url-configuration) allow list):**
 
-- **Google OAuth** — `signInWithGoogle(nextPath?)` (`AuthProvider.tsx`) → `https://…/{lang}/auth/callback?next=…` (defaults to `/{lang}/dashboard`).
+- **Google OAuth** — `signInWithGoogle(nextPath?)` (`AuthProvider.tsx`) → `/api/auth/google?lang=…&next=…` (server handles Google OAuth + `signInWithIdToken` and redirects to `next`, default `/{lang}/dashboard`).
 - **Sign up** — `emailRedirectTo` → `https://…/{lang}/auth/confirm` (email link should hit this route with `token_hash` + `type`; see templates below).
 - **Password reset** — `redirectTo` → `https://…/{lang}/auth/confirm` (same; after `verifyOtp`, user is sent to `/{lang}/reset-password`).
 

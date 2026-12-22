@@ -134,15 +134,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const normalized = normalizeRelativeNext(nextPath ?? null)
       const candidate = normalized ? appPathOnly(normalized) : null
       const dest = candidate && isSafeAppPath(candidate) ? candidate : `/${lang}/dashboard`
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${window.location.origin}/${lang}/auth/callback?next=${encodeURIComponent(dest)}`,
-        },
-      })
-      return { error: error?.message || null }
+      const url = `/api/auth/google?lang=${encodeURIComponent(lang)}&next=${encodeURIComponent(dest)}`
+      window.location.assign(url)
+      return { error: null }
     },
-    [supabase.auth, lang]
+    [lang]
   )
 
   const signInWithEmail = async (email: string, password: string) => {
