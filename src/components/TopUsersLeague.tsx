@@ -33,13 +33,25 @@ const HEAD = {
 
 type FacetKey = keyof LeagueScores
 
-const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; helpEn: string }> = [
+// `help*` dice qué mide la columna (botón «i»); `tip*`, cómo sumar en ella
+// (bloque «Cómo ganar puntos»). Ninguno lleva la fórmula ni las cifras de los topes.
+const FACETS: Array<{
+  key: FacetKey
+  es: string
+  en: string
+  helpEs: string
+  helpEn: string
+  tipEs: string
+  tipEn: string
+}> = [
   {
     key: 'fidelity',
     es: 'Fidelidad',
     en: 'Loyalty',
     helpEs: 'Días distintos de los últimos 30 en los que has entrado o has tenido actividad. Cuantos más días, más puntos. Entrar muchas veces el mismo día no suma más.',
     helpEn: 'Distinct days in the last 30 on which you visited or did something. More days means more points. Visiting many times on the same day does not add more.',
+    tipEs: 'Entra con tu sesión iniciada varios días a la semana, aunque sea un rato. Una visita corta cuenta lo mismo que pasar el día entero en la web.',
+    tipEn: 'Drop by several days a week while signed in, even for a few minutes. A short visit counts the same as a whole day on the site.',
   },
   {
     key: 'votes',
@@ -47,6 +59,8 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Votes',
     helpEs: 'Tus «+» de los últimos 30 días. Cada día cuenta hasta un tope, así que guardar muchos temas de golpe no llena la columna.',
     helpEn: 'Your saves over the last 30 days. Each day counts up to a cap, so saving a lot of tracks at once does not fill the column.',
+    tipEs: 'Pulsa «+» en los temas que te gustan, unos pocos cada día. Repartir los votos a lo largo del mes sube más que guardar cien en una tarde.',
+    tipEn: 'Hit "+" on the tracks you like, a few each day. Spreading your votes across the month lifts this more than saving a hundred in one afternoon.',
   },
   {
     key: 'listens',
@@ -54,6 +68,8 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Listening',
     helpEs: 'Temas distintos que has puesto a sonar. Cada día cuenta hasta un tope: dejar la lista sonando toda la noche no llena la columna.',
     helpEn: 'Distinct tracks you have played. Each day counts up to a cap, so leaving a playlist running all night does not fill the column.',
+    tipEs: 'Pon a sonar temas distintos cada día. Lo que cuenta es la variedad: repetir el mismo tema el mismo día no suma.',
+    tipEn: 'Play different tracks every day. Variety is what counts: playing the same track again on the same day does not add.',
   },
   {
     key: 'time',
@@ -61,6 +77,8 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Time',
     helpEs: 'Minutos que ha sonado la música en tu cuenta. Cuenta el audio de la web. Los vídeos de YouTube y SoundCloud no suman. Cada día tiene un tope.',
     helpEn: 'Minutes of music played on your account. It counts audio hosted on the site. YouTube and SoundCloud videos do not. Each day has a cap.',
+    tipEs: 'Deja sonar los temas y las sesiones en el reproductor de la web. Saltar de tema a los pocos segundos casi no suma: cuentan los minutos que suena de verdad.',
+    tipEn: 'Let tracks and sets play in the site player. Skipping after a few seconds adds next to nothing: what counts is the minutes that actually play.',
   },
   {
     key: 'taste',
@@ -68,6 +86,8 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Taste',
     helpEs: 'Qué parte de tus «+» la habías escuchado antes de votar. Votar sin escuchar deja esta columna baja.',
     helpEn: 'How much of what you saved you had listened to first. Saving without listening keeps this column low.',
+    tipEs: 'Escucha el tema antes de darle al «+». La columna llega arriba cuando llevas unos cuantos votos así; con uno o dos todavía no.',
+    tipEn: 'Listen to the track before you hit "+". The column only gets to the top once you have a fair number of votes like that; one or two is not enough.',
   },
   {
     key: 'fresh',
@@ -75,6 +95,8 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Up to date',
     helpEs: 'Novedades de los últimos 30 días que has escuchado. Cada día cuenta hasta un tope.',
     helpEn: 'Releases from the last 30 days that you have played. Each day counts up to a cap.',
+    tipEs: 'Escucha lo que acaba de salir. Lo tienes en Tracks, en las últimas semanas de New Releases.',
+    tipEn: 'Listen to what has just come out. You will find it in Tracks, in the latest New Releases weeks.',
   },
   {
     key: 'shares',
@@ -82,6 +104,32 @@ const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; hel
     en: 'Sharing',
     helpEs: 'Veces que has pulsado compartir. Cada día cuenta hasta un tope, y repetir el mismo enlace el mismo día no suma.',
     helpEn: 'Times you have tapped share. Each day counts up to a cap, and sharing the same link again on the same day does not add.',
+    tipEs: 'Usa el botón de compartir de un tema, una sesión, un artista, un evento o un artículo. Cada enlace distinto suma una vez al día.',
+    tipEn: 'Use the share button on a track, a set, an artist, an event or an article. Each different link adds once a day.',
+  },
+]
+
+/** Lo que vale para todas las columnas, debajo de las siete tarjetas. */
+const LEAGUE_NOTES: Array<{ es: string; en: string }> = [
+  {
+    es: 'Hace falta tener la sesión iniciada. Lo que escuchas, votas o compartes sin entrar en tu cuenta no suma.',
+    en: 'You need to be signed in. What you play, vote or share while signed out does not add.',
+  },
+  {
+    es: 'Todas las columnas tienen un tope diario. Gana la constancia: un día fuerte no compensa tres semanas sin entrar.',
+    en: 'Every column has a daily cap. Consistency wins: one big day does not make up for three weeks away.',
+  },
+  {
+    es: 'Cuentan los últimos 30 días. Lo de hace más de un mes deja de sumar, así que el puesto hay que mantenerlo.',
+    en: 'Only the last 30 days count. Anything older stops adding, so a rank has to be kept up.',
+  },
+  {
+    es: 'La tabla se recalcula cada pocos minutos. Si acabas de votar o de escuchar, espera un poco y recarga.',
+    en: 'The table is recalculated every few minutes. If you have just voted or listened, wait a little and reload.',
+  },
+  {
+    es: 'Tiempo y Compartir empezaron a contarse el 22 de diciembre de 2026. Por eso ahora salen bajas para todo el mundo.',
+    en: 'Time and Sharing started being counted on 22 December 2026. That is why they are low for everyone right now.',
   },
 ]
 
@@ -191,6 +239,13 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Solo tú ves tu puesto y tus notas; todos los demás aparecen ocultos. El botón i de cada columna dice qué mide. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
                     : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your rank and scores; everyone else stays hidden. The i button on each column says what it measures. Listen, vote, drop by often and share to figure out how to climb.'}
               </p>
+              <a
+                href="#como-subir"
+                className="mt-4 inline-block border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-2 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper)]"
+                style={{ ...DISPLAY, fontSize: '11px' }}
+              >
+                {es ? 'Cómo ganar puntos ↓' : 'How to earn points ↓'}
+              </a>
             </div>
 
             <dl className="m-0 grid grid-cols-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)] self-start lg:self-end">
@@ -506,18 +561,123 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             </table>
           </div>
 
-          {/* Nota al pie + accesos */}
-          <div className="mt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <p className="m-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
+          {/* Nota al pie de la tabla */}
+          <p className="mt-6 mb-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
+            {es
+              ? view?.isAdmin
+                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                : 'La tabla se actualiza con los últimos 30 días de actividad y no muestra datos ni notas de ningún otro usuario. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+              : view?.isAdmin
+                ? 'Admin view: you see the name and scores of the Top 15. Everyone else still sees question marks. The i button on each column says what it measures, without the exact formula.'
+                : 'The table refreshes on a rolling 30-day window and never reveals any other user’s identity or scores. The i button on each column says what it measures, without the exact formula.'}
+          </p>
+
+          {/* Cómo ganar puntos: qué mide cada columna y cómo sumar en ella */}
+          <div id="como-subir" className="mt-12 sm:mt-16 scroll-mt-28">
+            <div className="sec-tag bg-[var(--yellow)]">
+              {es ? 'Cómo ganar puntos' : 'How to earn points'}
+            </div>
+            <h2 className="m-0 mt-3" style={{ ...DISPLAY, fontSize: 'clamp(22px, 4vw, 36px)', lineHeight: 1.1 }}>
+              {es ? '¿No estás en la lista o quieres subir puestos?' : 'Not on the list, or want to climb?'}
+            </h2>
+            <p
+              className="mt-4 mb-0 max-w-[760px]"
+              style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
+            >
               {es
-                ? view?.isAdmin
-                  ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
-                  : 'La tabla se actualiza con los últimos 30 días de actividad y no muestra datos ni notas de ningún otro usuario. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
-                : view?.isAdmin
-                  ? 'Admin view: you see the name and scores of the Top 15. Everyone else still sees question marks. The i button on each column says what it measures, without the exact formula.'
-                  : 'The table refreshes on a rolling 30-day window and never reveals any other user’s identity or scores. The i button on each column says what it measures, without the exact formula.'}
+                ? 'La liga puntúa siete cosas de 0 a 10 y tu nota final es la media. Aquí tienes qué mide cada columna y qué hacer para sumar en ella.'
+                : 'The league scores seven things from 0 to 10 and your final score is the average. Here is what each column measures and what to do to score in it.'}
             </p>
-            <div className="flex flex-wrap gap-2">
+
+            <ol className="m-0 mt-6 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+              {FACETS.map((f, idx) => (
+                <li
+                  key={f.key}
+                  className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)]"
+                >
+                  <div className="flex items-center gap-3 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--paper)]">
+                    <span
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center bg-[var(--yellow)] text-[var(--ink)]"
+                      style={{ ...DISPLAY, fontSize: '13px' }}
+                      aria-hidden
+                    >
+                      {idx + 1}
+                    </span>
+                    <h3 className="m-0" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                      {es ? f.es : f.en}
+                    </h3>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-3 px-3 py-3">
+                    <div>
+                      <div className="opacity-70" style={{ ...HEAD, fontSize: '10px' }}>
+                        {es ? 'Qué mide' : 'What it measures'}
+                      </div>
+                      <p className="m-0 mt-1" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
+                        {es ? f.helpEs : f.helpEn}
+                      </p>
+                    </div>
+                    <div className="mt-auto border-t-[2px] border-dashed border-[var(--ink)] pt-3">
+                      <div style={{ ...HEAD, fontSize: '10px', color: 'var(--red)' }}>
+                        {es ? 'Cómo sumar' : 'How to score'}
+                      </div>
+                      <p className="m-0 mt-1" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
+                        {es ? f.tipEs : f.tipEn}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+              <li className="flex flex-col border-[3px] border-[var(--ink)] bg-[var(--acid)] shadow-[5px_5px_0_var(--ink)]">
+                <div className="flex items-center gap-3 border-b-[3px] border-[var(--ink)] bg-[var(--ink)] px-3 py-2 text-[var(--yellow)]">
+                  <span
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center bg-[var(--yellow)] text-[var(--ink)]"
+                    style={{ ...DISPLAY, fontSize: '13px' }}
+                    aria-hidden
+                  >
+                    =
+                  </span>
+                  <h3 className="m-0" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                    Total
+                  </h3>
+                </div>
+                <div className="flex flex-1 flex-col gap-3 px-3 py-3">
+                  <div>
+                    <div className="opacity-70" style={{ ...HEAD, fontSize: '10px' }}>
+                      {es ? 'Qué es' : 'What it is'}
+                    </div>
+                    <p className="m-0 mt-1" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
+                      {es ? TOTAL_HELP.es : TOTAL_HELP.en}
+                    </p>
+                  </div>
+                  <div className="mt-auto border-t-[2px] border-dashed border-[var(--ink)] pt-3">
+                    <div style={{ ...HEAD, fontSize: '10px' }}>
+                      {es ? 'Cómo subirlo' : 'How to raise it'}
+                    </div>
+                    <p className="m-0 mt-1" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
+                      {es
+                        ? 'Haz un poco de todo. Llenar una sola columna y dejar las demás a cero te deja abajo.'
+                        : 'Do a bit of everything. Filling one column and leaving the rest at zero keeps you low.'}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            </ol>
+
+            <div className="mt-6 border-[3px] border-[var(--ink)] bg-[var(--paper)] px-4 py-4 sm:px-5 shadow-[5px_5px_0_var(--ink)]">
+              <h3 className="m-0" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                {es ? 'Ten en cuenta' : 'Keep in mind'}
+              </h3>
+              <ul className="m-0 mt-3 grid list-none gap-2 p-0 md:grid-cols-2">
+                {LEAGUE_NOTES.map((note) => (
+                  <li key={note.en} className="flex gap-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.5 }}>
+                    <span aria-hidden style={{ fontWeight: 700 }}>→</span>
+                    <span>{es ? note.es : note.en}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-6 flex flex-wrap gap-2">
               <Link
                 href={`/${lang}/charts`}
                 className="inline-block border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-2 text-[var(--ink)] no-underline shadow-[3px_3px_0_var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--yellow)]"

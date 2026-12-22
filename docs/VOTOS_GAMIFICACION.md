@@ -192,6 +192,8 @@ Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y emp
     6. **Al día:** novedades distintas escuchadas (`chart_featured_tracks.release_date` de los últimos 30 días) con tope de 10/día → 60 con tope = 10.
     7. **Compartir:** filas en `share_events` con tope de 2/día → 15 con tope = 10.
   - El botón «i» de cada columna dice qué mide, sin la fórmula exacta ni los topes. La chapa Top X % y el objetivo del mes se quedan en «My Breaks».
+  - **Bloque «Cómo ganar puntos» (22 dic 2026, noche; pedido de Narciso):** debajo de la tabla y antes del pie, con el título «¿No estás en la lista o quieres subir puestos?» (`#como-subir`, enlazado desde la cabecera). Ocho tarjetas: las siete columnas, cada una con «Qué mide» y «Cómo sumar», y el Total. Debajo, «Ten en cuenta»: hace falta sesión, hay tope diario, cuentan 30 días, la tabla se recalcula cada pocos minutos y Tiempo y Compartir empezaron a contarse el 22 dic. Los textos están en `FACETS` (`tipEs` / `tipEn`) y `LEAGUE_NOTES` de `TopUsersLeague.tsx`. Dicen que hay tope diario, no cuánto es, y no dan la fórmula. La nota de Tiempo y Compartir se quita cuando esas columnas ya tengan datos.
+  - **Tamaño de la lista:** se queda en 15. El 22 dic, ya sin colaboradores ni reclamados, las 75 cuentas en liga tenían media por encima de cero (10.º 1,53; 15.º 0,64). Los ceros que se ven son de Tiempo y Compartir, que empezaron ese día. Narciso quiere que no salga nadie a cero: cuando esas dos columnas lleven unos días, se vuelve a mirar si la lista se queda en 15 o baja a 10.
 
 ## Ideas para incentivar (ninguna decidida)
 
