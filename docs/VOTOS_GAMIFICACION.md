@@ -171,7 +171,7 @@ Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y emp
 
 - **Las 7 columnas:** **Fidelidad** (días que entra), **Votos** («+» con tope diario), **Escucha** (temas distintos), **Tiempo** (minutos escuchados), **Criterio** (vota lo que ha escuchado), **Al día** (novedades de los últimos 30 días) y **Compartir** (botón de compartir pulsado).
 - **En el menú no se quita nada:** la chapa Top X % y el objetivo del mes se quedan; la liga va independiente.
-- **Dónde vive:** en una página propia llamada **Top Users**. Las cuentas admin (Optimal Breaks) no entran.
+- **Dónde vive:** en una página propia llamada **Top Users**. No entran las cuentas admin, los colaboradores ni los artistas con ficha reclamada.
 - **Base de datos (migración `123_user_league_data.sql`, aplicada el 22 dic 2026):**
   - `user_active_days (user_id, day)` — se apunta al llamar a `GET /api/vote-standing` (y al sumar tiempo escuchado), con caché en memoria por lambda (`src/lib/user-league.ts`).
   - `user_listen_days (user_id, day, seconds)` + RPC `add_user_listen_seconds` (tope 120 s por envío y no más que el tiempo de reloj desde el envío anterior + 15 s) — oyente pasivo `watchListenTime` (`src/lib/track-play-log.ts`) conectado a los `<audio>` compartidos de preview y mixes MP3 en `src/lib/audio-unlock.ts` (sin tocar `DeckAudioProvider` ni el camino de iPhone). Manda cada 60 s y al ocultar/cerrar la página vía `POST /api/track-play`. YouTube y SoundCloud incrustados no suman tiempo.
@@ -181,7 +181,8 @@ Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y emp
 - **Página Top Users implementada el 22 dic 2026 (`/[lang]/topusers`, `GET /api/top-users`, `src/components/TopUsersLeague.tsx`, `src/lib/user-league.ts`):**
   - Enlace en el desplegable «My Breaks» y en el menú de navegación (`nav.topusers`).
   - **Tabla:** Top **15** + fila propia abajo con su puesto real si la cuenta está fuera del Top 15 (o `—` si tiene 0 actividad). Arriba del todo, tarjeta resumen con sus 7 notas para que en móvil se lean sin scroll lateral.
-  - **Privacidad:** una cuenta normal recibe solo `topSize`, `totalUsers`, `windowDays`, `isAdmin` y su objeto `me`. Las demás filas se pintan como `Usuario anónimo #N` con `?`. La cuenta admin no entra en el ranking, pero sí recibe `rows` con el nombre público y las notas del Top 15 (nunca el id ni el correo). El resto de cuentas no recibe `rows`.
+  - **Quién no entra (22 dic 2026, noche):** las cuentas admin, los colaboradores (`profiles.role = collaborator`: Isaías, zarzote, Godino y Afghan Headspin) y los artistas con ficha reclamada (`artists.claimed_by`). El fichaje editorial y el familiar sí compiten. Esas cuentas pueden abrir la página; no tienen puesto ni fila propia.
+  - **Privacidad:** una cuenta normal recibe solo `topSize`, `totalUsers`, `windowDays`, `isAdmin`, `excluded` y su objeto `me`. Las demás filas se pintan como `Usuario anónimo #N` con `?`. La cuenta admin no entra en el ranking, pero sí recibe `rows` con el nombre público y las notas del Top 15 (nunca el id ni el correo). El resto de cuentas no recibe `rows`.
   - **Escalas secretas (0–10, 1 decimal; Total = media de las 7, 2 decimales; ventana móvil de 30 días de Madrid; caché de 5 min en la lambda):**
     1. **Fidelidad:** días activos distintos (unión de `user_active_days` + días con voto + días con escucha) sobre 30 → 30 días = 10.
     2. **Votos:** «+» con tope de 5/día → 100 con tope = 10.

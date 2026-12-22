@@ -4,6 +4,7 @@
 // Tabla estilo liga del concurso: Top 15 + fila propia abajo si está fuera.
 // Una cuenta normal ve las demás filas como «Usuario anónimo #N» y «?».
 // Una cuenta admin ve el nombre público y las notas de cada fila.
+// Colaboradores y artistas con ficha reclamada no compiten ni salen en la lista.
 // El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
 // ============================================
 
@@ -144,9 +145,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
       value: view
         ? view.isAdmin
           ? 'ADMIN'
-          : me?.rank
-            ? `#${me.rank}`
-            : '—'
+          : view.excluded
+            ? '—'
+            : me?.rank
+              ? `#${me.rank}`
+              : '—'
         : '…',
     },
     {
@@ -239,6 +242,14 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               {es
                 ? 'Tu cuenta es de administración (Optimal Breaks) y no entra en la clasificación. Ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes.'
                 : 'Your account is an admin account (Optimal Breaks) and does not compete in the league. You see the name and scores of the Top 15. Everyone else still sees question marks.'}
+            </div>
+          )}
+
+          {view?.excluded && !view.isAdmin && (
+            <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
+              {es
+                ? 'Tu cuenta no entra en esta clasificación. Puedes ver la tabla; las demás filas siguen ocultas.'
+                : 'Your account does not compete in this league. You can still see the table; the other rows stay hidden.'}
             </div>
           )}
 

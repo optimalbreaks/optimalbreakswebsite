@@ -70,6 +70,8 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 // 7 columnas de 0 a 10 sobre los últimos 30 días de Madrid, media aritmética.
 // Todas llevan tope diario para que un volcado o una cola dejada toda la noche
 // no gane. Las cuentas admin (Optimal Breaks) no entran.
+// Fuera de la liga: admin, colaboradores (`profiles.role`) y artistas con
+// ficha reclamada (`artists.claimed_by`). El fichaje editorial sí compite.
 // Al cliente normal solo va su fila. La cuenta admin recibe, además, el nombre
 // y las notas del Top 15. Nunca el id ni el correo.
 
@@ -115,6 +117,8 @@ export interface LeagueView {
   totalUsers: number
   windowDays: number
   isAdmin: boolean
+  /** Admin, colaborador o artista con ficha reclamada: no compite. */
+  excluded: boolean
   me: {
     rank: number | null
     scores: LeagueScores
@@ -144,6 +148,7 @@ type RankedUser = {
 let cachedBoard: {
   at: number
   adminIds: Set<string>
+  excludedIds: Set<string>
   byUser: Map<string, RankedUser>
   totalUsers: number
 } | null = null
@@ -173,7 +178,7 @@ async function loadLeagueBoard(svc: Svc) {
   const since60Iso = new Date(now - 60 * DAY_MS).toISOString()
   const sinceDay = madridDayKey(now - (LEAGUE_WINDOW_DAYS - 1) * DAY_MS)
 
-  const [saves, plays60, freshRows, activeDays, listenDays, shareRows, admins] = await Promise.all([
+  const [saves, plays60, freshRows, activeDays, listenDays, shareRows, staff, claimed] = await Promise.all([
     fetchAllPagesByCursor<{
       id: string
       user_id: string
@@ -247,10 +252,30 @@ async function loadLeagueBoard(svc: Svc) {
         .order('id')
         .range(from, to),
     ),
-    svc.from('profiles').select('id').eq('role', 'admin'),
+    fetchAllPages<{ id: string; role: string }>((from, to) =>
+      svc
+        .from('profiles')
+        .select('id, role')
+        .in('role', ['admin', 'collaborator'])
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllPages<{ id: string; claimed_by: string | null }>((from, to) =>
+      svc
+        .from('artists')
+        .select('id, claimed_by')
+        .not('claimed_by', 'is', null)
+        .order('id')
+        .range(from, to),
+    ),
   ])
 
-  const adminIds = new Set((admins.data ?? []).map((r) => r.id))
+  const adminIds = new Set(staff.filter((r) => r.role === 'admin').map((r) => r.id))
+  const excludedIds = new Set(adminIds)
+  for (const row of staff) excludedIds.add(row.id)
+  for (const row of claimed) {
+    if (row.claimed_by) excludedIds.add(row.claimed_by)
+  }
 
   const freshKeys = new Set<string>()
   for (const f of freshRows) {
@@ -293,7 +318,7 @@ async function loadLeagueBoard(svc: Svc) {
   // Primera reproducción por (usuario, pista) en los últimos 60 días (para Criterio).
   const firstPlayAt = new Map<string, number>()
   for (const p of plays60) {
-    if (!p.user_id || adminIds.has(p.user_id)) continue
+    if (!p.user_id || excludedIds.has(p.user_id)) continue
     const key = normalizeTrackCanonicalUrl(p.canonical_key) || p.canonical_key.trim().toLowerCase()
     if (!key) continue
     const ts = Date.parse(p.created_at)
@@ -316,7 +341,7 @@ async function loadLeagueBoard(svc: Svc) {
   }
 
   for (const s of saves) {
-    if (adminIds.has(s.user_id)) continue
+    if (excludedIds.has(s.user_id)) continue
     const a = accOf(s.user_id)
     const ts = Date.parse(s.created_at)
     const d = madridDayKey(ts)
@@ -331,19 +356,19 @@ async function loadLeagueBoard(svc: Svc) {
   }
 
   for (const r of activeDays) {
-    if (adminIds.has(r.user_id)) continue
+    if (excludedIds.has(r.user_id)) continue
     accOf(r.user_id).days.add(r.day)
   }
 
   for (const r of listenDays) {
-    if (adminIds.has(r.user_id) || r.seconds <= 0) continue
+    if (excludedIds.has(r.user_id) || r.seconds <= 0) continue
     const a = accOf(r.user_id)
     a.days.add(r.day)
     a.listenSecByDay.set(r.day, (a.listenSecByDay.get(r.day) ?? 0) + r.seconds)
   }
 
   for (const r of shareRows) {
-    if (adminIds.has(r.user_id)) continue
+    if (excludedIds.has(r.user_id)) continue
     const a = accOf(r.user_id)
     a.days.add(r.day)
     a.sharesByDay.set(r.day, (a.sharesByDay.get(r.day) ?? 0) + 1)
@@ -402,6 +427,7 @@ async function loadLeagueBoard(svc: Svc) {
   cachedBoard = {
     at: Date.now(),
     adminIds,
+    excludedIds,
     byUser,
     totalUsers: list.length,
   }
@@ -417,7 +443,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   const board = await loadLeagueBoard(svc)
   const topSize = Math.min(LEAGUE_TOP_SIZE, board.totalUsers)
   if (!userId) {
-    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, me: null }
+    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, excluded: false, me: null }
   }
   if (board.adminIds.has(userId)) {
     const top = [...board.byUser.values()]
@@ -437,6 +463,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
       totalUsers: board.totalUsers,
       windowDays: LEAGUE_WINDOW_DAYS,
       isAdmin: true,
+      excluded: true,
       me: null,
       rows: top.map((row) => ({
         rank: row.rank,
@@ -446,12 +473,23 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
       })),
     }
   }
+  if (board.excludedIds.has(userId)) {
+    return {
+      topSize,
+      totalUsers: board.totalUsers,
+      windowDays: LEAGUE_WINDOW_DAYS,
+      isAdmin: false,
+      excluded: true,
+      me: null,
+    }
+  }
   const mine = board.byUser.get(userId)
   return {
     topSize,
     totalUsers: board.totalUsers,
     windowDays: LEAGUE_WINDOW_DAYS,
     isAdmin: false,
+    excluded: false,
     me: mine
       ? { rank: mine.rank, scores: mine.scores, total: mine.total }
       : { rank: null, scores: ZERO_SCORES, total: 0 },

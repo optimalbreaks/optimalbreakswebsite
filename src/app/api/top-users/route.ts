@@ -1,9 +1,9 @@
 // ============================================
 // OPTIMAL BREAKS — Top Users (liga de usuarios, 22 dic 2026)
 // ----------------------------------------------
-// Una cuenta normal recibe su puesto y sus notas. Una cuenta admin recibe,
-// además, el nombre público y las notas del Top 15. Nunca el id ni el correo,
-// y nunca esos datos si quien pide no es admin.
+// Una cuenta normal recibe su puesto y sus notas. Admin, colaboradores y
+// artistas con ficha reclamada no compiten. Solo el admin recibe, además,
+// el nombre público y las notas del Top 15. Nunca el id ni el correo.
 // ============================================
 
 import { NextResponse } from 'next/server'
