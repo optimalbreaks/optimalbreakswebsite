@@ -141,8 +141,8 @@ export default function ProfileSection({ lang }: { lang: string }) {
               style={{ fontFamily: "'Courier Prime', monospace" }}
             >
               {es
-                ? 'Al estar activado, tus saves de "Mis Tracks" se cuentan en el Top de la Comunidad y permiten calcular tus Almas Gemelas. Si lo desactivas, tu lista detallada en /u/<id>/tracks sigue siendo accesible vía link directo, pero no apareces en cruces de afinidad ni en rankings agregados.'
-                : 'When enabled, your saves count toward the Community Top and feed Soulmates affinity. When disabled, your detailed list at /u/<id>/tracks is still reachable via direct link, but you’re excluded from affinity matches and aggregate rankings.'}
+                ? 'Al estar activado, tus saves de "Mis Tracks" se cuentan en el Top de la Comunidad y permiten calcular tus Almas Gemelas, y tu nombre de perfil sale en Top Users si entras en el Top 15 (solo el nombre, nunca tus notas). Si lo desactivas, tu lista detallada en /u/<id>/tracks sigue siendo accesible vía link directo, pero no apareces en cruces de afinidad ni en rankings agregados, y en Top Users sales como usuario anónimo.'
+                : 'When enabled, your saves count toward the Community Top and feed Soulmates affinity, and your profile name is shown in Top Users if you make the Top 15 (name only, never your scores). When disabled, your detailed list at /u/<id>/tracks is still reachable via direct link, but you’re excluded from affinity matches and aggregate rankings, and you appear in Top Users as an anonymous user.'}
             </span>
           </span>
         </label>

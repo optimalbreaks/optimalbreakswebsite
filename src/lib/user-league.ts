@@ -72,8 +72,10 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 // no gane. Las cuentas admin (Optimal Breaks) no entran.
 // Fuera de la liga: admin, colaboradores (`profiles.role`) y artistas con
 // ficha reclamada (`artists.claimed_by`). El fichaje editorial sí compite.
-// Al cliente normal solo va su fila. La cuenta admin recibe, además, el nombre
-// y las notas del Top 15. Nunca el id ni el correo.
+// Al cliente van su fila y los nombres del Top 15 de quien tiene la lista
+// pública en su perfil (`profiles.is_tracks_public`); quien la tiene apagada
+// sale sin nombre. Las notas de los demás solo las recibe la cuenta admin.
+// Nunca el id ni el correo.
 
 export const LEAGUE_WINDOW_DAYS = 30
 export const LEAGUE_TOP_SIZE = 15
@@ -104,12 +106,18 @@ export interface LeagueScores {
   shares: number
 }
 
-/** Una fila del Top 15. Solo viaja al navegador si quien pide es admin. */
-export interface LeagueAdminRow {
+/**
+ * Una fila del Top 15. `name` va vacío si la cuenta tiene la lista pública
+ * apagada (o no tiene nombre). `scores`, `total` y `hidden` solo viajan si
+ * quien pide es admin.
+ */
+export interface LeagueRow {
   rank: number
   name: string
-  scores: LeagueScores
-  total: number
+  scores?: LeagueScores
+  total?: number
+  /** Solo admin: el resto de cuentas ve esta fila sin nombre. */
+  hidden?: boolean
 }
 
 export interface LeagueView {
@@ -124,8 +132,8 @@ export interface LeagueView {
     scores: LeagueScores
     total: number
   } | null
-  /** Presente solo en la respuesta de una cuenta admin. */
-  rows?: LeagueAdminRow[]
+  /** El Top 15, en orden. Notas solo para la cuenta admin. */
+  rows: LeagueRow[]
 }
 
 const ZERO_SCORES: LeagueScores = {
@@ -150,6 +158,8 @@ let cachedBoard: {
   adminIds: Set<string>
   excludedIds: Set<string>
   byUser: Map<string, RankedUser>
+  /** El Top 15 con su nombre de perfil y si la cuenta lo deja ver. */
+  top: Array<RankedUser & { name: string; isPublic: boolean }>
   totalUsers: number
 } | null = null
 
@@ -424,40 +434,58 @@ async function loadLeagueBoard(svc: Svc) {
     byUser.set(item.userId, { ...item, rank: idx + 1 })
   })
 
+  // Nombres del Top 15. Se guardan con el tablero: el interruptor del perfil
+  // tarda como mucho lo que dura la caché en notarse aquí.
+  const topRanked = list.slice(0, LEAGUE_TOP_SIZE).map((item, idx) => ({ ...item, rank: idx + 1 }))
+  const profileOf = new Map<string, { name: string; isPublic: boolean }>()
+  if (topRanked.length > 0) {
+    const { data } = await svc
+      .from('profiles')
+      .select('id, display_name, username, is_tracks_public')
+      .in('id', topRanked.map((row) => row.userId))
+    for (const row of data ?? []) {
+      const name = (row.display_name || '').trim() || (row.username || '').trim()
+      profileOf.set(row.id, {
+        // Un nombre con forma de correo no se enseña.
+        name: name.includes('@') ? '' : name,
+        isPublic: row.is_tracks_public !== false,
+      })
+    }
+  }
+  const top = topRanked.map((row) => {
+    const p = profileOf.get(row.userId)
+    // Si el perfil no se pudo leer, la fila sale sin nombre.
+    return { ...row, name: p?.name ?? '', isPublic: p?.isPublic ?? false }
+  })
+
   cachedBoard = {
     at: Date.now(),
     adminIds,
     excludedIds,
     byUser,
+    top,
     totalUsers: list.length,
   }
   return cachedBoard
 }
 
 /**
- * Devuelve la vista permitida para el navegador. Una cuenta normal recibe su
- * fila. Una cuenta admin recibe, además, el nombre público y las notas del
- * Top 15. El id y el correo no salen.
+ * Devuelve la vista permitida para el navegador: la fila propia y el Top 15
+ * con el nombre de quien tiene la lista pública en su perfil (vacío si no).
+ * Una cuenta admin recibe, además, todos los nombres y las notas del Top 15.
+ * El id y el correo no salen.
  */
 export async function loadUserLeagueView(svc: Svc, userId: string | null): Promise<LeagueView> {
   const board = await loadLeagueBoard(svc)
   const topSize = Math.min(LEAGUE_TOP_SIZE, board.totalUsers)
+  const publicRows: LeagueRow[] = board.top.map((row) => ({
+    rank: row.rank,
+    name: row.isPublic ? row.name : '',
+  }))
   if (!userId) {
-    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, excluded: false, me: null }
+    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, excluded: false, me: null, rows: publicRows }
   }
   if (board.adminIds.has(userId)) {
-    const top = [...board.byUser.values()]
-      .filter((row) => row.rank <= topSize)
-      .sort((a, b) => a.rank - b.rank)
-    const ids = top.map((row) => row.userId)
-    const names = new Map<string, string>()
-    if (ids.length > 0) {
-      const { data } = await svc.from('profiles').select('id, display_name, username').in('id', ids)
-      for (const row of data ?? []) {
-        const name = (row.display_name || '').trim() || (row.username || '').trim()
-        if (name) names.set(row.id, name)
-      }
-    }
     return {
       topSize,
       totalUsers: board.totalUsers,
@@ -465,11 +493,12 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
       isAdmin: true,
       excluded: true,
       me: null,
-      rows: top.map((row) => ({
+      rows: board.top.map((row) => ({
         rank: row.rank,
-        name: names.get(row.userId) || '',
+        name: row.name,
         scores: row.scores,
         total: row.total,
+        hidden: !row.isPublic || !row.name,
       })),
     }
   }
@@ -481,6 +510,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
       isAdmin: false,
       excluded: true,
       me: null,
+      rows: publicRows,
     }
   }
   const mine = board.byUser.get(userId)
@@ -490,6 +520,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
     windowDays: LEAGUE_WINDOW_DAYS,
     isAdmin: false,
     excluded: false,
+    rows: publicRows,
     me: mine
       ? { rank: mine.rank, scores: mine.scores, total: mine.total }
       : { rank: null, scores: ZERO_SCORES, total: 0 },

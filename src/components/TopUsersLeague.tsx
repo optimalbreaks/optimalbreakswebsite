@@ -2,8 +2,9 @@
 // OPTIMAL BREAKS — Top Users (liga de usuarios, 22 dic 2026)
 // ----------------------------------------------
 // Tabla estilo liga del concurso: Top 15 + fila propia abajo si está fuera.
-// Una cuenta normal ve las demás filas como «Usuario anónimo #N» y «?».
-// Una cuenta admin ve el nombre público y las notas de cada fila.
+// Las demás filas salen con el nombre de perfil si esa cuenta tiene la lista
+// pública (`is_tracks_public`); si no, «Usuario anónimo #N». Las notas de los
+// demás son «?». Una cuenta admin ve todos los nombres y las notas.
 // Colaboradores y artistas con ficha reclamada no compiten ni salen en la lista.
 // El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
 // ============================================
@@ -14,7 +15,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import type { Locale } from '@/lib/i18n-config'
-import type { LeagueAdminRow, LeagueScores, LeagueView } from '@/lib/user-league'
+import type { LeagueRow, LeagueScores, LeagueView } from '@/lib/user-league'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = {
@@ -131,6 +132,10 @@ const LEAGUE_NOTES: Array<{ es: string; en: string }> = [
     es: 'Tiempo y Compartir empezaron a contarse el 22 de diciembre de 2026. Por eso ahora salen bajas para todo el mundo.',
     en: 'Time and Sharing started being counted on 22 December 2026. That is why they are low for everyone right now.',
   },
+  {
+    es: 'Si entras en el Top 15 sale tu nombre de perfil, nunca tus notas. Si prefieres salir como usuario anónimo, apaga «Lista pública» en Mi cuenta › Perfil › Privacidad.',
+    en: 'If you make the Top 15 your profile name is shown, never your scores. To appear as an anonymous user instead, turn off "Public list" under My account › Profile › Privacy.',
+  },
 ]
 
 const TOTAL_HELP = {
@@ -174,7 +179,9 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const loading = view === null && !error
 
   const me = view?.me ?? null
-  const adminRows: LeagueAdminRow[] | null = view?.isAdmin && Array.isArray(view.rows) ? view.rows : null
+  const isAdmin = Boolean(view?.isAdmin)
+  const topRows: LeagueRow[] = Array.isArray(view?.rows) ? view.rows : []
+  const rowAt = (pos: number) => topRows.find((row) => row.rank === pos)
   const topSize = view?.topSize ?? 15
   const inTop = Boolean(me && me.rank !== null && me.rank <= topSize)
   const showOutsideRow = Boolean(me && !inTop)
@@ -236,8 +243,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
                     : 'Seven scores from 0 to 10 over the last 30 days and an overall average. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
                   : es
-                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Solo tú ves tu puesto y tus notas; todos los demás aparecen ocultos. El botón i de cada columna dice qué mide. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
-                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your rank and scores; everyone else stays hidden. The i button on each column says what it measures. Listen, vote, drop by often and share to figure out how to climb.'}
+                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
+                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures. Listen, vote, drop by often and share to figure out how to climb.'}
               </p>
               <a
                 href="#como-subir"
@@ -295,16 +302,16 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           {view?.isAdmin && (
             <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
               {es
-                ? 'Tu cuenta es de administración (Optimal Breaks) y no entra en la clasificación. Ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes.'
-                : 'Your account is an admin account (Optimal Breaks) and does not compete in the league. You see the name and scores of the Top 15. Everyone else still sees question marks.'}
+                ? 'Tu cuenta es de administración (Optimal Breaks) y no entra en la clasificación. Ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. Una fila con la etiqueta «oculto» sale como usuario anónimo para los demás.'
+                : 'Your account is an admin account (Optimal Breaks) and does not compete in the league. You see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. A row tagged "hidden" shows as an anonymous user to everyone else.'}
             </div>
           )}
 
           {view?.excluded && !view.isAdmin && (
             <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
               {es
-                ? 'Tu cuenta no entra en esta clasificación. Puedes ver la tabla; las demás filas siguen ocultas.'
-                : 'Your account does not compete in this league. You can still see the table; the other rows stay hidden.'}
+                ? 'Tu cuenta no entra en esta clasificación. Puedes ver la tabla; las notas de los demás siguen ocultas.'
+                : 'Your account does not compete in this league. You can still see the table; everyone else’s scores stay hidden.'}
             </div>
           )}
 
@@ -425,6 +432,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 ) : (
                   <>
                     {rows.map((pos) => {
+                      const row = rowAt(pos)
                       const isMe = Boolean(me && me.rank === pos)
                       const isLeader = pos === 1
                       const rowBg = isMe
@@ -453,10 +461,20 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             </span>
                           </td>
                           <td className="py-3 px-3">
-                            {adminRows ? (
-                              <span style={{ ...DISPLAY, fontSize: '13px' }}>
-                                {adminRows.find((row) => row.rank === pos)?.name || (es ? 'Sin nombre' : 'No name')}
-                              </span>
+                            {isAdmin ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span style={{ ...DISPLAY, fontSize: '13px' }}>
+                                  {row?.name || (es ? 'Sin nombre' : 'No name')}
+                                </span>
+                                {row?.hidden && (
+                                  <span
+                                    className="inline-block border-2 border-[var(--ink)] px-1.5 py-0.5 opacity-70"
+                                    style={{ ...MONO, fontWeight: 700, fontSize: '10px', letterSpacing: '1px', textTransform: 'uppercase' }}
+                                  >
+                                    {es ? 'oculto' : 'hidden'}
+                                  </span>
+                                )}
+                              </div>
                             ) : isMe ? (
                               <div className="flex items-center gap-2">
                                 <span
@@ -469,6 +487,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                                   {es ? 'Tu cuenta' : 'Your account'}
                                 </span>
                               </div>
+                            ) : row?.name ? (
+                              <span style={{ ...DISPLAY, fontSize: '13px' }}>{row.name}</span>
                             ) : (
                               <span className="opacity-70" style={{ ...MONO, fontWeight: 700, fontSize: '13px' }}>
                                 {es ? `Usuario anónimo #${pos}` : `Anonymous user #${pos}`}
@@ -476,8 +496,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             )}
                           </td>
                           {FACETS.map((f) => {
-                            const adminRow = adminRows?.find((row) => row.rank === pos)
-                            const shown = adminRow ? fmt1(adminRow.scores[f.key], es) : isMe && me ? fmt1(me.scores[f.key], es) : null
+                            const shown = isAdmin && row?.scores
+                              ? fmt1(row.scores[f.key], es)
+                              : isMe && me
+                                ? fmt1(me.scores[f.key], es)
+                                : null
                             return (
                               <td
                                 key={f.key}
@@ -492,10 +515,10 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             className={`py-3 px-3 text-center border-l-[3px] border-[var(--ink)] ${
                               isMe ? 'bg-[var(--acid)] text-[var(--ink)]' : ''
                             }`}
-                            style={{ ...DISPLAY, fontSize: isMe || adminRows ? '17px' : '15px' }}
+                            style={{ ...DISPLAY, fontSize: isMe || isAdmin ? '17px' : '15px' }}
                           >
-                            {adminRows
-                              ? fmt2(adminRows.find((row) => row.rank === pos)?.total ?? 0, es)
+                            {isAdmin
+                              ? fmt2(row?.total ?? 0, es)
                               : isMe && me
                                 ? fmt2(me.total, es)
                                 : <span className="opacity-45" aria-label={es ? 'Oculto' : 'Hidden'}>?</span>}
@@ -565,11 +588,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           <p className="mt-6 mb-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
             {es
               ? view?.isAdmin
-                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
-                : 'La tabla se actualiza con los últimos 30 días de actividad y no muestra datos ni notas de ningún otro usuario. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                : 'La tabla se actualiza con los últimos 30 días de actividad. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
               : view?.isAdmin
-                ? 'Admin view: you see the name and scores of the Top 15. Everyone else still sees question marks. The i button on each column says what it measures, without the exact formula.'
-                : 'The table refreshes on a rolling 30-day window and never reveals any other user’s identity or scores. The i button on each column says what it measures, without the exact formula.'}
+                ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures, without the exact formula.'
+                : 'The table refreshes on a rolling 30-day window. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures, without the exact formula.'}
           </p>
 
           {/* Cómo ganar puntos: qué mide cada columna y cómo sumar en ella */}
