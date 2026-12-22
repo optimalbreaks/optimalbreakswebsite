@@ -532,6 +532,8 @@ After each pass, add a row here: marked (and in the tables above) or **left unma
 
 A list that is ~60% one artist **and** has a real rest (other names, not a copy of the marked account's list) stays a maybe. Krognok (17/28 D-Fast, 11 others) and Mario (15/22 Devis, 7 others) were left unmarked for that reason.
 
+**A fan is not a cheat (Narciso, 22 Dec 2026).** Someone who arrives because an artist recommended the site and saves 13 of that artist's tracks is a signup we owe to that artist. If the list has other names, or the account comes back and saves other people, it is a fan who stayed. Since 21 Dec 2026 the 20-save gate also pushes a new account to save 20 at once, and going to a favourite artist is the obvious way to do it: a first-day list piled on one or two names is expected. What the pass reports as loud is a list that is **only** that artist (Danitfc 15/15), a copy of the artist's own list, or the artist's own account. A claimed artist who votes himself to reach 20 gains nothing: those «+» do not count for the 20 or for the charts.
+
 **What a mark does, from 6 Oct 2026.** Artist, claim or family: that «+» does not raise the song and does not credit that name. Other names on the track still credit on the artist board. My Tracks stays. A label mark still does not remove the song. Admin Awards song categories still count the fichado «+».
 
 **Songs checked the same day.**
