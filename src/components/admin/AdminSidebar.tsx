@@ -51,7 +51,7 @@ export default function AdminSidebar({
   return (
     <aside
       id="admin-sidebar-nav"
-      className={`flex w-[15.5rem] shrink-0 min-h-0 flex-col border-r-4 border-[var(--ink)] bg-[var(--paper)] py-5 transition-transform duration-200 ease-out max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:h-full max-md:min-h-0 max-md:overflow-y-auto max-md:shadow-[6px_0_0_var(--ink)] md:relative md:translate-x-0 ${
+      className={`flex w-[15.5rem] shrink-0 min-h-0 flex-col border-r-4 border-[var(--ink)] bg-[var(--paper)] py-5 pb-32 scroll-pb-32 transition-transform duration-200 ease-out max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:h-full max-md:min-h-0 max-md:overflow-y-auto max-md:shadow-[6px_0_0_var(--ink)] md:relative md:z-20 md:h-full md:overflow-y-auto md:translate-x-0 ${
         mobileOpen ? 'max-md:translate-x-0' : 'max-md:-translate-x-full'
       }`}
     >

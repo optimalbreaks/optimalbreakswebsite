@@ -737,19 +737,30 @@ main {
   min-height: 60vh;
   min-width: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, no hidden: hidden convierte overflow-y visible en auto y el
+     sticky del menú admin (y cualquier sticky dentro de main) deja de
+     pegarse a la ventana. */
+  overflow-x: clip;
 }
 
 /* === Admin (mismo lenguaje fanzine / brutalist que el front) === */
 .admin-shell {
   display: flex;
-  min-height: min(70vh, calc(100vh - 120px));
+  align-items: stretch;
+  /* Cabecera fija/sticky 60px + danger-bar 14px. El menú y el contenido
+     hacen scroll cada uno por su lado: Trampas y el resto de ítems de
+     abajo no se van con la página ni quedan debajo del FAB. */
+  height: calc(100dvh - 74px);
+  min-height: 0;
+  overflow: hidden;
   background: var(--paper);
   color: var(--ink);
 }
 
 .admin-main {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
