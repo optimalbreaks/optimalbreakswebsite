@@ -236,6 +236,37 @@ La página pública del día no lee `day_reels`: el estado lo pide el navegador 
 
 **Primera prueba (22 dic 2026, 20:04).** Se pidió el del 21 dic escribiendo `pedir` en la tabla, que es lo que hace el botón. La cola lo recogió en menos de un minuto y lo grabó en 6,3 min: 8 temas, 2:28,7, 42 MB, audio continuo. En la hoja de fotogramas el cierre salía flojo: 8 carátulas pequeñas arriba a la izquierda (la rejilla de 5 por fila pensada para los 20 del mes) y la del mismo EP repetida. Se corrigió en la composición (`Cierre` de `E_Super.jsx`: con 10 temas o menos, carátulas sin repetir, más grandes y centradas; el mes no cambia) y se grabó otra vez (5,9 min). Ese día ya tiene «✓ FÁBRICA». Lo que falta por ver es el botón y la descarga de la R en el navegador, que prueba Narciso en producción.
 
+## Reel de un tema, grabado por la fábrica al guardarlo (22 dic 2026)
+
+Pedido de Narciso: los días se quedan a demanda, pero las canciones las comparte de corrido y quiere el vídeo ya hecho. Cuando una cuenta **admin** guarda (+) un tema de New Releases o del archivo de tienda, la cola de render del PC graba sola su reel de 30 s y lo sube. La **R** de ese tema baja el MP4 en vez de dibujarlo. No hay botón nuevo ni nada que pedir.
+
+Qué sale: composición **G · Tema**, diseño «Recortes», elegido por Narciso sobre cinco propuestas. Portada con la carátula y el título en letras recortadas, ficha con el disco y el BPM, carátula con los datos y cierre. Lleva el sello con peso y no lleva tonalidad (la quitó él: «totalmente irrelevante»). El título se parte en una, dos o tres líneas según lo largo que sea. Textos en español.
+
+Qué dice del tema, y cuándo deja de valer:
+
+| Estado (`tone`) | Rótulo | Qué pasa después |
+|---|---|---|
+| `soon` | ADELANTO · SALE EL 24 DIC | El día que sale, la cola lo graba otra vez como novedad (`redo_on`). Mientras tanto la R dibuja el del navegador. |
+| `new` | NOVEDAD · YA DISPONIBLE | A los 150 días pasa a archivo: la R deja de servirlo y dibuja el del navegador. No se regraba solo. |
+| `archive` | DE ARCHIVO · 2019 | No caduca. |
+| `full` | TEMA ENTERO · GRATIS EN LA WEB | Exclusiva con `full_audio_url`. Suena el tema alojado. |
+
+No hay «sale hoy»: obligaría a grabar cada tema tres veces. Un tema sin audio que bajar (solo SoundCloud) y el regalo de Woter (tiene su vídeo propio) quedan en `omitido` y la R sigue como siempre.
+
+Peso y sitio: **unos 14 MB** por vídeo (CRF 22, decisión de Narciso entre 38, 14 y 9 MB), en el bucket público `blog-reels` como `tema-<id>.mp4`. En Dropbox no queda el vídeo, solo la carpeta del encargo. Con unos 180 «+» del admin al mes son unos 2,5 GB al mes. El 22 dic 2026 el proyecto ocupaba 2,7 GB de Storage.
+
+Qué entra: los «+» de las cuentas admin desde el 22 dic 2026 por la noche (`OB_TEMAS_DESDE` en `cola_motor.py`). Los anteriores no se graban solos. Ese día se pidieron a mano los 21 adelantos y lanzamientos del día que ya estaban guardados. Para pedir uno suelto: una fila en `track_reels` con `reel_status = pedir`.
+
+Cómo va por dentro:
+
+- Tabla **`track_reels`** (migración 128, solo service role): `track_id` (el de `chart_featured_tracks`), `reel_status` (`pedir` · `en_cola` · `hecho` · `fallo` · `omitido`), `reel_url`, `tone`, `redo_on`.
+- El guardado no cambia. La cola (`cola_motor.py`, `vigilar_blog_optimal`) mira cada minuto los «+» recientes de las cuentas admin en `saved_chart_tracks` y apunta los nuevos como `pedir`. Después deja un encargo `optimal_reel` por cada `pedir`, con el slug `tema-<id>`.
+- **`/api/blog-reel/tema-<id>`** (la misma ruta). Con la clave de servicio: `GET` devuelve el guion `molde: "super"`, `kind: "tema"` y apunta `tone` y `redo_on`; `POST` apunta el estado. Con sesión de admin o de artista reclamado: `GET` devuelve `{ status, url }`, y `url` solo viene si el vídeo está hecho y sigue diciendo la verdad.
+- `fabrica.optimal_reel` (`tema_reel`) monta G · Tema, recodifica a CRF 22, sube el archivo y avisa.
+- En la web: `factoryReelBlob` en `TrackShareButton.tsx`. Si hay vídeo, la R no abre el selector de fragmento (la música ya va mezclada) y el pie se escribe igual. Si no lo hay, o no baja, la R hace lo de siempre. La **F** y la historia **IG** no cambian.
+
+Lo que cuesta: el PC de la cola tiene que estar encendido, cada vídeo tarda algo más de un minuto y va por la misma cola que los vídeos de YouTube. Si Narciso guarda 20 temas seguidos, son unos 25 minutos de cola.
+
 ## Texto del post con GPT‑5.6 (todos los R/F)
 
 `/api/admin/share-caption` escribe el pie con GPT‑5.6 (`OPENAI_SHARE_CAPTION_MODEL` u `OPENAI_MODEL`) con un tono por tipo (`track`, `set`, `top100`, `week`, `blog`, `events`, `digest`, `day`, `gift`). **`digest` (24 oct 2026)** es el resumen de `/topreleases` (quincena, trimestre o adelantos de la semana): recibe las cifras del vídeo (temas, artistas, sellos, periodo anterior, top 5 de escuchas y de «+», artistas y sellos más activos, estrellas del Top 100, BPM, tonalidad, debutantes) y escribe un pie largo como el de un tema. Antes iba como `blog` con solo título y extracto, y el texto no decía nada de los datos. **Pie bilingüe (25 oct 2026):** español arriba y, tras «🇬🇧 EN», un bloque en inglés con su propio gancho, datos clave y pregunta. Siempre en ese orden, también si se genera desde `/en`: el público y los artistas son sobre todo españoles (decisión de Narciso). Los rótulos del vídeo de tema y de sesión siguen en inglés. Tema y resumen: 1.100–1.300 + 500–600 caracteres (≤ 2.050 con hashtags; Instagram corta en 2.200). El resto: 450–550 cada idioma. Enlace («🔗 Enlace en la bio · Link in bio») y hashtags una sola vez, al final. Se eligió frente a publicar dos veces (Instagram resta alcance al contenido repetido y reparte la interacción) y frente a 50/50 (señal de idioma difusa; el público es sobre todo español). La plantilla sin IA se monta igual (`bilingualCaption` en `share-caption.ts`). En todos: gancho en la primera línea, datos reales, llamada a comentar/guardar, «enlace en la bio» (IG) o la URL (FB) y **máx. 5 hashtags genéricos de gran difusión**. Nunca hashtags de artistas, sellos, festivales ni de Optimal Breaks (se filtran también en el servidor). El cuerpo nombra artistas y sellos sin @. El admin puede pedir todos los tipos. Un artista reclamado solo `track` y `set`.
@@ -260,13 +291,13 @@ Casi todo se dibuja en el navegador de quien pulsa, en ese momento. No hay servi
 
 **En código, al pulsar** (`reel-renderer` para un tema o una sesión; `page-reel` para una página):
 
-- Cada tema, en cualquier lista (charts, ficha, Top 10 de Beatport, Mis Tracks, Top histórico). El regalo de Woter en la fila usa `animGift`.
+- Cada tema, en cualquier lista (charts, ficha, Top 10 de Beatport, Mis Tracks, Top histórico), salvo la R de un tema que ya tiene reel de la fábrica (`track_reels`, apartado de arriba). El regalo de Woter en la fila usa `animGift`.
 - Cada sesión, en `/mixes/<slug>`.
 - La cabecera de cada semana de New Releases, en `/charts`.
 - El botón de la página del Top histórico.
 - El artículo del día, en `/topreleases/dia`, mientras no tenga reel de la fábrica (o si la selección cambió después de grabarlo). La F, siempre.
 - Un artículo del blog que todavía no tiene `reel_url`: disco, quincena, mes, trimestre, agenda, regalo y exclusiva. La exclusiva, si el artículo no tiene archivo de la fábrica, es el mismo reel que la R de su fila.
 
-**Ya renderizado.** La **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`, y la **R** del día cuando el admin la ha pedido con el botón FÁBRICA y está hecha (`day_reels`). Lo graba el PC (cola `fabrica.optimal_reel`), no el botón. El resto de artículos: vertical de 60 s, sin voz, diseño A · Fanzine. El mes y el trimestre: el minuto y medio de los 20 más escuchados (`D-Carta`), con los fragmentos ya mezclados; no se abre el selector. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
+**Ya renderizado.** La **R** de un artículo del blog cuando `blog_posts.reel_url` apunta al MP4 del bucket público `blog-reels`, la **R** del día cuando el admin la ha pedido con el botón FÁBRICA y está hecha (`day_reels`), y la **R** de un tema que el admin guardó (`track_reels`, G · Tema, 30 s). Lo graba el PC (cola `fabrica.optimal_reel`), no el botón. El resto de artículos: vertical de 60 s, sin voz, diseño A · Fanzine. El mes y el trimestre: el minuto y medio de los 20 más escuchados (`D-Carta`), con los fragmentos ya mezclados; no se abre el selector. Entra cada artículo publicado desde el 8 nov 2026. Uno anterior no lo tiene hasta `reel_status = pedir`. Al pulsar R se baja ese archivo (`cache: no-store`) y no se abre el selector de fragmento (`reelReady`). Si la descarga falla, la R lo pinta en el navegador como antes. La **F** de ese mismo artículo no está hecha: se sigue generando en horizontal. El pie se escribe igual, en el momento.
 
 `makeVideo` en `ShareButtons.tsx` mira primero el vertical con `reel_url`. Si no hay, y el artículo es una exclusiva (`trackPlay`), pinta el reel del tema. Si no, pinta el de la página. Una sesión no tiene `reel_url`: siempre el pase de festival.

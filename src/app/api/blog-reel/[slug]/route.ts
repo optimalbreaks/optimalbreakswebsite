@@ -13,10 +13,16 @@
  * el estado. Con sesión de admin: GET da solo el estado y POST `{ status: "pedir" }` lo encarga.
  * GET `?caption=1` (clave de servicio) → { caption, source }: el pie de Instagram del día, el
  * mismo que copia la R. La fábrica lo guarda en `INSTAGRAM.txt`, al lado del MP4.
+ *
+ * Un tema suelto (22 dic 2026): slug `tema-<id de chart_featured_tracks>`. Su estado vive en
+ * `track_reels` (migración 128). Nadie lo pide desde la web: la cola del PC lo encarga sola
+ * cuando una cuenta admin guarda (+) el tema. Con la clave de servicio, GET da el guion
+ * `molde: "super"`, `kind: "tema"` (G · Tema, 30 s) y POST marca el estado. Con sesión de admin
+ * o de artista reclamado, GET da { status, url }: la R del tema baja ese MP4 ya hecho.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
-import { requireAdmin } from '@/lib/admin-auth'
+import { requireAdmin, requireAdminOrClaimedArtist } from '@/lib/admin-auth'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { isGpt5Family, openAiChatCompletionsBody, resolveOpenAiModel } from '@/lib/openai-editorial'
 import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
@@ -24,7 +30,8 @@ import { isGiftDownloadTrack } from '@/lib/gift-download'
 import { MIN_RELEASE_DAY, getFortnightLive, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
 import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
 import { aiShareCaption, buildPageVideoCaption, dayReelTense, lastShareCaptionSource } from '@/lib/share-caption'
-import type { BeatportTopTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
+import { releaseBadge } from '@/lib/share-track'
+import type { BeatportTopTrack, ChartFeaturedTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -691,8 +698,158 @@ async function dayAdminOrder(day: string) {
   return NextResponse.json({ ok: true, status: 'pedir', url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
 }
 
+// ── Un tema suelto: `tema-<id de chart_featured_tracks>` ──────────────────────
+
+const TRACK_REEL_S = 30
+const TRACK_STATUSES = ['en_cola', 'hecho', 'fallo', 'pedir', 'omitido']
+
+type TrackReelFeat = Pick<
+  ChartFeaturedTrack,
+  'id' | 'title' | 'mix_name' | 'artists' | 'label' | 'platform' | 'link_url' | 'artwork_url' | 'sample_url' | 'bpm' | 'release_year' | 'release_date'
+> & { full_audio_url?: string | null }
+
+function trackOfSlug(slug: string): string | null {
+  const m = /^tema-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/.exec(slug)
+  return m ? m[1] : null
+}
+
+async function trackReelMaterial(id: string) {
+  const sb = createServiceSupabase()
+  const [{ data: track }, { data: row }] = await Promise.all([
+    sb
+      .from('chart_featured_tracks')
+      .select('id, title, mix_name, artists, label, platform, link_url, artwork_url, sample_url, bpm, release_year, release_date, full_audio_url')
+      .eq('id', id)
+      .maybeSingle(),
+    sb.from('track_reels').select('reel_status, reel_url, tone, reel_updated_at').eq('track_id', id).maybeSingle(),
+  ])
+  return { sb, track: (track as TrackReelFeat | null) ?? null, row }
+}
+
+/** Audio que la fábrica puede bajar: el tema entero alojado, el preview de Bandcamp o el de Beatport. */
+function trackReelAudio(f: TrackReelFeat): string | null {
+  const full = (f.full_audio_url || '').trim()
+  if (full) return cartaAudio(full)
+  const platform = (f.platform || '').toLowerCase()
+  if (platform === 'bandcamp' && /^https:\/\//i.test(f.link_url || '')) {
+    return `${SITE}/api/bandcamp-preview?track=${encodeURIComponent(f.link_url)}`
+  }
+  if (platform === 'soundcloud') return null
+  return cartaAudio(f.sample_url)
+}
+
+/**
+ * Lo que el vídeo dice del tema. `tone` se guarda con el vídeo: si ya no es verdad (el adelanto
+ * salió, la novedad pasó a archivo), la R deja de servirlo. `redoOn`: día en que la cola lo
+ * vuelve a grabar sola. Sin «sale hoy»: obligaría a grabar cada tema tres veces.
+ */
+function trackReelState(f: TrackReelFeat) {
+  const iso = /^\d{4}-\d{2}-\d{2}/.test(f.release_date || '') ? String(f.release_date).slice(0, 10) : null
+  const badge = releaseBadge(iso, f.release_year)
+  const year = iso ? iso.slice(0, 4) : f.release_year ? String(f.release_year) : ''
+  const short = iso ? `${Number(iso.slice(8, 10))} ${DAY_MONTHS_SHORT[Number(iso.slice(5, 7)) - 1] || ''}`.trim() : ''
+  const long = iso ? `${dayReelTense(iso, true).when} DE ${year}` : year
+  if ((f.full_audio_url || '').trim()) {
+    return { tone: 'full', redoOn: null, strip: 'TEMA ENTERO · GRATIS EN LA WEB', stamp: ['TEMA ENTERO', 'GRATIS EN LA WEB'], bar: 'TEMA ENTERO · GRATIS EN OPTIMALBREAKS.COM', close: 'ESCÚCHALO ENTERO GRATIS', date: long }
+  }
+  if (badge?.tone === 'soon' && iso) {
+    return { tone: 'soon', redoOn: iso, strip: `ADELANTO · SALE EL ${short}`, stamp: ['ADELANTO', `SALE EL ${short}`], bar: `ADELANTO · SALE EL ${long}`, close: 'ESCÚCHALO EN LA WEB', date: long }
+  }
+  if (badge?.tone === 'new') {
+    return { tone: 'new', redoOn: null, strip: 'NOVEDAD · YA DISPONIBLE', stamp: ['NOVEDAD', 'YA DISPONIBLE'], bar: `NOVEDAD · ${long}`, close: 'ESCÚCHALO EN LA WEB', date: long }
+  }
+  if (badge?.tone === 'archive' && year) {
+    return { tone: 'archive', redoOn: null, strip: `DE ARCHIVO · ${year}`, stamp: ['DE ARCHIVO', `DE ${year}`], bar: `SELECCIÓN DE ARCHIVO · ${year}`, close: 'ESCÚCHALO EN LA WEB', date: year }
+  }
+  return { tone: 'none', redoOn: null, strip: 'SELECCIÓN OPTIMAL BREAKS', stamp: ['SELECCIÓN', 'OPTIMAL BREAKS'], bar: 'SELECCIÓN OPTIMAL BREAKS', close: 'ESCÚCHALO EN LA WEB', date: '' }
+}
+
+/**
+ * Guion G · Tema (diseño «Recortes»): portada, ficha, carátula con los datos y cierre, 30 s.
+ * Sin tonalidad, con el sello a la vista. La fábrica ajusta cada bloque a compases enteros.
+ */
+function trackSuperSpec(f: TrackReelFeat, audio: string) {
+  const state = trackReelState(f)
+  const mix = (f.mix_name || '').trim()
+  const title = txt(mix && !/^original( mix)?$/i.test(mix) && !f.title.toLowerCase().includes(mix.toLowerCase()) ? `${f.title} (${mix})` : f.title, 60)
+  const artists = txt((Array.isArray(f.artists) ? f.artists : []).map((a) => (a?.name || '').trim()).filter(Boolean).join(', '), 80)
+  const label = txt(f.label, 40)
+  const bpm = f.bpm && f.bpm > 60 && f.bpm < 200 ? String(Math.round(f.bpm)) : ''
+  const num = bpm ? { num: bpm, numPie: 'BPM' } : {}
+  const art = (f.artwork_url || '').trim()
+  return {
+    molde: 'super',
+    slug: `tema-${f.id}`,
+    lang: 'es',
+    kind: 'tema',
+    orden: 'sube',
+    total: TRACK_REEL_S,
+    barra: state.bar,
+    lineas: [artists.toUpperCase(), title.toUpperCase(), state.date].filter(Boolean),
+    gancho: [state.strip],
+    cifras: [],
+    marquesina: [
+      [state.stamp[0], artists.toUpperCase(), title.toUpperCase()].join(' · '),
+      [label.toUpperCase(), state.stamp[1]].filter(Boolean).join(' · '),
+    ],
+    cierre: { titulo: state.close, url: 'OPTIMALBREAKS.COM', pie: 'ENLACE EN LA BIO', unica: true },
+    temas: [
+      {
+        titulo: title,
+        artistas: artists,
+        sello: label,
+        escuchas: 0,
+        portada: art ? (art.startsWith('/') ? `${SITE}${art}` : (bigArt(art) || art)) : null,
+        audio,
+        bpm: f.bpm || 0,
+      },
+    ],
+    bloques: [
+      { tipo: 'gancho', audio: 0, seg: 5.2 },
+      { tipo: 'ficha', i: 0, seg: 10.4, ...num, sello: state.stamp },
+      { tipo: 'podio', i: 0, seg: 8.7, ...num, cinta: state.stamp[1] },
+      { tipo: 'cierre', audio: 0 },
+    ],
+  }
+}
+
+/** La fábrica pide el guion. Se apunta qué dice el vídeo y cuándo hay que rehacerlo. */
+async function trackFactoryGet(id: string) {
+  const m = await trackReelMaterial(id)
+  if (!m.track) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  // El regalo tiene su vídeo propio (`animGift`), y sin audio que bajar no hay reel de fábrica.
+  const audio = isGiftDownloadTrack(m.track.full_audio_url) ? null : trackReelAudio(m.track)
+  if (!audio) return NextResponse.json({ error: 'sin audio' }, { status: 422 })
+  const state = trackReelState(m.track)
+  const { error } = await m.sb
+    .from('track_reels')
+    .upsert({ track_id: id, tone: state.tone, redo_on: state.redoOn }, { onConflict: 'track_id' })
+  if (error) console.error('[blog-reel] track_reels', error.message)
+  return NextResponse.json({
+    spec: trackSuperSpec(m.track, audio),
+    reel_status: m.row?.reel_status ?? null,
+    reel_url: m.row?.reel_url ?? null,
+  })
+}
+
+/** La R del tema pregunta si el vídeo está hecho. Solo da la URL si sigue diciendo la verdad. */
+async function trackReelGet(id: string) {
+  const m = await trackReelMaterial(id)
+  if (!m.track) return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE })
+  const status = m.row?.reel_status ?? null
+  const fresh = status === 'hecho' && !!m.row?.reel_url && m.row.tone === trackReelState(m.track).tone
+  return NextResponse.json({ status, url: fresh ? m.row?.reel_url : null }, { headers: NO_STORE })
+}
+
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params
+  const track = trackOfSlug(slug)
+  if (track) {
+    if (authorized(req)) return trackFactoryGet(track)
+    const who = await requireAdminOrClaimedArtist()
+    if (!who.ok) return who.response
+    return trackReelGet(track)
+  }
   const day = dayOfSlug(slug)
   if (day) {
     if (authorized(req)) {
@@ -760,6 +917,25 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   }
   if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const body = (await req.json().catch(() => ({}))) as { status?: string; url?: string }
+  const track = trackOfSlug(slug)
+  if (track) {
+    const state = TRACK_STATUSES.includes(String(body.status)) ? String(body.status) : null
+    if (!state) return NextResponse.json({ error: 'status' }, { status: 400 })
+    if (state === 'hecho' && !/^https:\/\//.test(String(body.url || ''))) return NextResponse.json({ error: 'url' }, { status: 400 })
+    const { error } = await createServiceSupabase()
+      .from('track_reels')
+      .upsert(
+        {
+          track_id: track,
+          reel_status: state,
+          reel_updated_at: new Date().toISOString(),
+          ...(state === 'hecho' ? { reel_url: String(body.url) } : {}),
+        },
+        { onConflict: 'track_id' },
+      )
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true, status: state })
+  }
   const status = ['en_cola', 'hecho', 'fallo', 'pedir'].includes(String(body.status)) ? String(body.status) : null
   if (!status) return NextResponse.json({ error: 'status' }, { status: 400 })
   const patch: Record<string, unknown> = { reel_status: status, reel_updated_at: new Date().toISOString() }

@@ -548,6 +548,12 @@ export interface Database {
         Update: Partial<Omit<DayReelRow, 'day'>>
         Relationships: DbRelationship[]
       }
+      track_reels: {
+        Row: TrackReelRow
+        Insert: Pick<TrackReelRow, 'track_id'> & Partial<Omit<TrackReelRow, 'track_id'>>
+        Update: Partial<Omit<TrackReelRow, 'track_id'>>
+        Relationships: DbRelationship[]
+      }
       top_freezes: {
         Row: TopFreezeRow
         Insert: Pick<TopFreezeRow, 'until'> & Partial<Pick<TopFreezeRow, 'frozen_at' | 'note'>>
@@ -820,6 +826,19 @@ export interface DayReelRow extends Record<string, unknown> {
   reel_url: string | null
   /** Selección con la que se grabó. Si cambia, hay que rehacerlo. */
   picks_key: string | null
+  reel_updated_at: string
+}
+
+/** Reel de la fábrica de un tema de `chart_featured_tracks` (migración 128). Solo service role. */
+export interface TrackReelRow extends Record<string, unknown> {
+  track_id: string
+  /** pedir · en_cola · hecho · fallo · omitido */
+  reel_status: string | null
+  reel_url: string | null
+  /** Lo que dice el vídeo del tema: soon · new · archive · full · none. */
+  tone: string | null
+  /** Día en que hay que volver a grabarlo (el adelanto, el día que sale). */
+  redo_on: string | null
   reel_updated_at: string
 }
 

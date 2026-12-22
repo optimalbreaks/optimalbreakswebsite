@@ -413,7 +413,14 @@ export default function TrackShareButton(props: Props) {
     const t0 = performance.now()
     try {
       await copyShareLink(fullUrl)
+      const factoryP = factoryReelBlob(storyPlay)
       const data = await getVideoData(storyPlay)
+      // Si la fábrica ya lo tiene hecho, sale ese: lleva su música y no hay fragmento que elegir.
+      const factory = await factoryP
+      if (factory) {
+        await renderReelVideo(data, null, factory)
+        return
+      }
       if (data.audio) {
         setReelState('idle')
         const segmentSec = isGiftFilm(data) ? (await import('@/lib/page-reel-design')).GIFT_DUR : undefined
@@ -474,15 +481,39 @@ export default function TrackShareButton(props: Props) {
     )
   }
 
-  async function renderReelVideo(data: VideoData, segment: ShareAudioSegment | null) {
+  /**
+   * Reel de la fábrica de un tema (`track_reels`, 22 dic 2026): la cola del PC lo graba sola
+   * cuando el admin guarda el tema. Devuelve el MP4 ya hecho, o null y la R lo dibuja aquí
+   * (no hay vídeo, ya no dice la verdad —el adelanto salió— o no baja).
+   */
+  async function factoryReelBlob(play: string): Promise<Blob | null> {
+    const id = /^featured:([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(play)?.[1]
+    if (!id) return null
+    try {
+      const res = await fetch(`/api/blog-reel/tema-${id.toLowerCase()}`, { cache: 'no-store', signal: shareTimeout(8_000) })
+      if (!res.ok) return null
+      const { url } = (await res.json()) as { url?: string | null }
+      if (!url) return null
+      setReelPct(30)
+      const video = await fetch(url, { cache: 'no-store', signal: shareTimeout(90_000) })
+      const blob = video.ok ? await video.blob() : null
+      return blob && blob.size > 0 ? blob : null
+    } catch {
+      return null
+    }
+  }
+
+  async function renderReelVideo(data: VideoData, segment: ShareAudioSegment | null, factory?: Blob) {
     setReelState('busy')
-    setReelPct(0)
+    setReelPct(factory ? 99 : 0)
     const t0 = performance.now()
     try {
       // Texto con GPT‑5.6 en paralelo al render (plantilla si falla).
       const captionP = videoCaption(data, 'instagram')
       captionP.catch(() => undefined)
-      const reel = isGiftFilm(data)
+      const reel = factory
+        ? { blob: factory, mime: 'video/mp4', ext: 'mp4' as const }
+        : isGiftFilm(data)
         ? await renderGiftFilm(data, segment, 'vertical', (r) => setReelPct(Math.min(99, Math.round(r * 100))))
         : await (await import('@/lib/reel-renderer')).renderReel(data, {
         format: 'vertical',
