@@ -6,9 +6,11 @@
 // `/api/public/charts/community-monthly` (que ahora devuelve all-time;
 // el slug se conserva por compatibilidad — ver cabecera del endpoint).
 //
-// Se monta en `/[lang]/topalltimes` (histórico) y `/[lang]/topactual`
-// (últimos 90 días). El top 10 de artistas replica el idioma visual de
-// los 40 Breaks (▲/▼/═/NUEVO + semanas) con movimiento reconstruido
+// Top Optimal: una sola página con dos pestañas. `/[lang]/topoptimal`
+// abre en «Actual» (últimos 90 días) y `/[lang]/topalltimes` en
+// «Histórico». Cambiar de pestaña cambia la vista ahí mismo, sin navegar:
+// solo se reescribe la URL. El top 10 de artistas replica el idioma visual
+// de los 40 Breaks (▲/▼/═/NUEVO + semanas) con movimiento reconstruido
 // en el endpoint a partir de `created_at`.
 // ============================================
 
@@ -16,6 +18,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Locale } from '@/lib/i18n-config'
 import { usePreviewAudioGated } from '@/hooks/useGatedDeckAudio'
@@ -78,8 +81,21 @@ import type { SavedChartTrackSnapshot } from '@/types/database'
 const COMMUNITY_TOP_LIMIT = 100
 /** Primer vistazo del tablero de artistas; el resto hasta 50 va tras «Cargar más». */
 const ARTISTS_VISIBLE_INITIAL = 10
-/** Ventana de `/topactual`: mismos saves que el histórico, últimos 90 días. */
+/** Ventana de la pestaña «Actual»: mismos saves que el histórico, últimos 90 días. */
 export const TOP_ACTUAL_DAYS = 90
+
+type TopChart = 'all' | 'actual'
+
+/** Cada pestaña tiene su URL: la de siempre para el histórico, la casa para el actual. */
+function topChartPath(lang: Locale, chart: TopChart): string {
+  return chart === 'actual' ? `/${lang}/topoptimal` : `/${lang}/topalltimes`
+}
+
+function topChartFromPath(pathname: string | null, lang: Locale): TopChart | null {
+  if (pathname === `/${lang}/topoptimal`) return 'actual'
+  if (pathname === `/${lang}/topalltimes`) return 'all'
+  return null
+}
 
 type ChartTrackSource = 'chart' | 'featured' | 'vinyl' | 'beatport_top'
 type PlaybackKind = 'beatport' | 'bandcamp' | 'youtube'
@@ -174,8 +190,8 @@ interface Props {
    * recuentos, sin artistas ni países y sin los temas que la cuenta ya tenía al entrar.
    */
   pickMode?: boolean
-  /** `actual` = `/topactual` (90 días). Por defecto, el histórico. */
-  chart?: 'all' | 'actual'
+  /** Pestaña con la que abre la página: `actual` (90 días) o `all` (histórico). */
+  chart?: TopChart
 }
 
 /** Respuesta de `/api/public/charts/section?kind=vote`. */
@@ -412,11 +428,12 @@ function RankOrderBadge({ rank }: { rank: number }) {
   )
 }
 
-export default function CommunityMonthlyTop({ lang, dict, pickMode = false, chart = 'all' }: Props) {
+export default function CommunityMonthlyTop({ lang, dict, pickMode = false, chart: initialChart = 'all' }: Props) {
   const c = dict.charts
   const cm = c.community_monthly || {}
+  const [chart, setChart] = useState<TopChart>(initialChart)
   const actual = chart === 'actual'
-  const chartPath = actual ? `/${lang}/topactual` : `/${lang}/topalltimes`
+  const chartPath = topChartPath(lang, chart)
   const chartCopy = {
     kicker: actual ? (cm.actual_kicker || (lang === 'es' ? 'TOP ACTUAL' : 'CURRENT TOP')) : (cm.kicker || 'TOP HISTÓRICO'),
     title: actual ? (cm.actual_title || (lang === 'es' ? 'Top actual' : 'Current top')) : (cm.title || 'Top histórico'),
@@ -502,6 +519,36 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
     return params.toString()
   }, [gateUserId, voteEras, voteScenes, voteFormats, voteQuery])
 
+  // Top Optimal: lo ya bajado de cada pestaña (volver a una no pide nada) y la petición
+  // en curso de cada una (la precarga y el clic comparten la misma).
+  const chartCache = useRef<Partial<Record<TopChart, ApiResponse>>>({})
+  const chartRequests = useRef<Partial<Record<TopChart, Promise<ApiResponse>>>>({})
+  const loadTopChart = useCallback((which: TopChart, viaCdn = false): Promise<ApiResponse> => {
+    const running = chartRequests.current[which]
+    if (running) return running
+    const request = (async () => {
+      const params = new URLSearchParams({ limit: String(COMMUNITY_TOP_LIMIT) })
+      if (which === 'actual') params.set('days', String(TOP_ACTUAL_DAYS))
+      // La precarga de la pestaña que no se ve va por la CDN (5 min): sin esto, cada visita
+      // haría el recuento entero dos veces contra la base.
+      if (viaCdn) params.set('cached', '1')
+      const res = await fetch(`/api/public/charts/community-monthly?${params}`, { cache: 'no-store' })
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}))
+        throw new Error(j.error || `HTTP ${res.status}`)
+      }
+      const json = (await res.json()) as ApiResponse
+      chartCache.current[which] = json
+      return json
+    })()
+    chartRequests.current[which] = request
+    // Un fallo no se queda guardado: el siguiente intento vuelve a pedir.
+    request.catch(() => {
+      if (chartRequests.current[which] === request) delete chartRequests.current[which]
+    })
+    return request
+  }, [])
+
   const fetchData = useCallback(async () => {
     const ticket = ++fetchTicket.current
     setLoading(true)
@@ -521,14 +568,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
         setVoteNextBatch(1)
         json = { scope: 'all_time', totals: VOTE_TOTALS, top_tracks: batch.tracks }
       } else {
-        const params = new URLSearchParams({ limit: String(COMMUNITY_TOP_LIMIT) })
-        if (actual) params.set('days', String(TOP_ACTUAL_DAYS))
-        const res = await fetch(`/api/public/charts/community-monthly?${params}`, { cache: 'no-store' })
-        if (!res.ok) {
-          const j = await res.json().catch(() => ({}))
-          throw new Error(j.error || `HTTP ${res.status}`)
-        }
-        json = (await res.json()) as ApiResponse
+        json = chartCache.current[chart] ?? (await loadTopChart(chart))
         if (ticket !== fetchTicket.current) return
       }
       setData(json)
@@ -537,13 +577,68 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
     } finally {
       if (ticket === fetchTicket.current) setLoading(false)
     }
-  }, [pickMode, voteNothing, voteParams, actual])
+  }, [pickMode, voteNothing, voteParams, chart, loadTopChart])
 
   useEffect(() => {
     // La urna espera a saber quién es la cuenta: su baraja depende de ella.
     if (pickMode && authLoading) return
     fetchData()
   }, [fetchData, pickMode, authLoading])
+
+  // Top Optimal: con la pestaña abierta ya pintada (en directo), la otra se baja por detrás
+  // para que el cambio sea inmediato. Esa copia sale de la CDN (`cached=1`, 5 min) y no
+  // repite el recuento contra la base en cada visita.
+  const chartReady = !pickMode && !loading && !error && !!data
+  useEffect(() => {
+    if (!chartReady) return
+    const other: TopChart = chart === 'actual' ? 'all' : 'actual'
+    if (chartCache.current[other]) return
+    const timer = window.setTimeout(() => {
+      loadTopChart(other, true).catch(() => { /* se pedirá al pulsar la pestaña */ })
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [chartReady, chart, loadTopChart])
+
+  /** Cambio de pestaña en la misma página: ni navegación ni recarga. */
+  const selectChart = useCallback((next: TopChart) => {
+    if (next === chart) return
+    const cached = chartCache.current[next] ?? null
+    // Lo que venía en camino era de la otra pestaña.
+    fetchTicket.current++
+    setChart(next)
+    setData(cached)
+    setLoading(!cached)
+    setError(null)
+    setShowAllArtists(false)
+    setOpenYoutubeKey((prev) => {
+      if (prev) releaseYouTubePlay(prev)
+      return null
+    })
+    try {
+      // Next sincroniza `usePathname` con replaceState: el menú y compartir ven la URL nueva.
+      window.history.replaceState(null, '', topChartPath(lang, next))
+    } catch {
+      /* sin History API la pestaña cambia igual */
+    }
+  }, [chart, lang])
+
+  // Si la URL cambia por fuera (menú «Top Optimal» estando en el histórico), la pestaña la
+  // sigue. Solo reacciona a un cambio de ruta: el clic de la pestaña ya dejó todo puesto.
+  // La vista se vacía aquí y el efecto de carga la rellena (de la copia guardada, si la hay).
+  const pathname = usePathname()
+  const [seenPathname, setSeenPathname] = useState(pathname)
+  if (seenPathname !== pathname) {
+    setSeenPathname(pathname)
+    const fromPath = pickMode ? null : topChartFromPath(pathname, lang)
+    if (fromPath && fromPath !== chart) {
+      setChart(fromPath)
+      setData(null)
+      setLoading(true)
+      setError(null)
+      setShowAllArtists(false)
+      setOpenYoutubeKey(null)
+    }
+  }
 
   // «Cargar más» de la urna: la tanda siguiente se añade debajo; lo de arriba no se mueve.
   const [loadingMore, setLoadingMore] = useState(false)
@@ -580,7 +675,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
         source: t.primary.source,
         linkUrl: t.external_url,
       })
-      setData((prev) => {
+      const strip = (prev: ApiResponse | null): ApiResponse | null => {
         if (!prev) return prev
         return {
           ...prev,
@@ -590,7 +685,13 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
             top_tracks: a.top_tracks?.filter(keep),
           })),
         }
-      })
+      }
+      setData(strip)
+      // La otra pestaña, si ya estaba bajada, tampoco lo vuelve a enseñar.
+      for (const which of ['all', 'actual'] as const) {
+        const cached = chartCache.current[which]
+        if (cached) chartCache.current[which] = strip(cached) ?? cached
+      }
     }
     window.addEventListener(TRACK_REMOVED_EVENT, onRemoved)
     return () => window.removeEventListener(TRACK_REMOVED_EVENT, onRemoved)
@@ -804,8 +905,9 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
     return out
   }, [data, previewItem])
 
-  const groupKey = 'community-top-all-time'
-  const artistGroupKey = 'community-top-artists'
+  // Cada pestaña es su propia cola: la fila que suena en una no se marca en la otra.
+  const groupKey = actual ? 'community-top-actual' : 'community-top-all-time'
+  const artistGroupKey = actual ? 'community-top-artists-actual' : 'community-top-artists'
 
   const {
     previewQueue, previewIndex, previewGroupKey, previewPlaying,
@@ -866,7 +968,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
     if (idx < 0) return
     setShuffleMode(false)
     playPreviewQueue(artistBundle, idx, artistGroupKey)
-  }, [activeArtistRowKey, artistBundle, playPreviewQueue, togglePreview])
+  }, [activeArtistRowKey, artistBundle, playPreviewQueue, togglePreview, artistGroupKey])
   const artistLeaderLine = data?.top_artists?.[0] ? leaderHeadline(data.top_artists[0], cm) : null
   const artistRows = data?.top_artists || []
   const visibleArtists = showAllArtists ? artistRows : artistRows.slice(0, ARTISTS_VISIBLE_INITIAL)
@@ -1292,7 +1394,7 @@ export default function CommunityMonthlyTop({ lang, dict, pickMode = false, char
 
   return (
     <>
-      {pickMode ? null : <TopChartTabs lang={lang} chart={chart} cm={cm} />}
+      {pickMode ? null : <TopChartTabs lang={lang} chart={chart} cm={cm} onSelect={selectChart} />}
 
       {data?.frozen && !pickMode && !actual ? (
         <p
@@ -1833,37 +1935,83 @@ async function top100Video(tracks: CommunityTopTrack[], format: ReelFormat, onPr
   )
 }
 
-function TopChartTabs({ lang, chart, cm }: { lang: Locale; chart: 'all' | 'actual'; cm: Record<string, string> }) {
-  const tabs = [
-    { id: 'actual' as const, href: `/${lang}/topactual`, label: cm.tab_actual || (lang === 'es' ? 'Actual · 90 días' : 'Current · 90 days') },
-    { id: 'all' as const, href: `/${lang}/topalltimes`, label: cm.tab_all || (lang === 'es' ? 'Histórico' : 'All-time') },
+/**
+ * Cabecera de Top Optimal: el título y las dos pestañas. Son botones, no enlaces: la vista
+ * cambia en la misma página (Narciso, 22 dic 2026: nada de portada con botones que lleven
+ * a otra página).
+ */
+function TopChartTabs({
+  lang,
+  chart,
+  cm,
+  onSelect,
+}: {
+  lang: Locale
+  chart: TopChart
+  cm: Record<string, string>
+  onSelect: (next: TopChart) => void
+}) {
+  const es = lang === 'es'
+  const tabs: { id: TopChart; label: string; hint: string }[] = [
+    {
+      id: 'actual',
+      label: cm.tab_actual || (es ? 'Actual' : 'Current'),
+      hint: cm.tab_actual_hint || (es ? 'Últimos 90 días' : 'Last 90 days'),
+    },
+    {
+      id: 'all',
+      label: cm.tab_all || (es ? 'Histórico' : 'All-time'),
+      hint: cm.tab_all_hint || (es ? 'Desde el día uno' : 'Since day one'),
+    },
   ]
   return (
-    <nav className="px-4 sm:px-0 mb-6 flex flex-wrap items-center gap-2" aria-label={lang === 'es' ? 'Top Optimal' : 'Top Optimal'}>
-      <Link
-        href={`/${lang}/topoptimal`}
-        className="mr-1 text-[11px] font-black tracking-wider text-[var(--ink)]/70 hover:text-[var(--red)] no-underline"
-        style={{ fontFamily: "'Courier Prime', monospace" }}
+    <header className="px-2 sm:px-0 mb-8 sm:mb-10">
+      <h1
+        className="px-2 sm:px-0 text-2xl sm:text-4xl font-black leading-none mb-4"
+        style={{ fontFamily: "'Unbounded', sans-serif", color: 'var(--ink)' }}
       >
-        {cm.hub_back || 'TOP OPTIMAL'}
-      </Link>
-      {tabs.map((tab) => {
-        const on = chart === tab.id
-        return (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            className={`inline-flex min-h-10 items-center border-[3px] border-[var(--ink)] px-3 text-[11px] font-black tracking-wider no-underline ${
-              on ? 'bg-[var(--ink)] text-[var(--paper)]' : 'bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--yellow)]'
-            }`}
-            style={{ fontFamily: "'Courier Prime', monospace" }}
-            aria-current={on ? 'page' : undefined}
-          >
-            {tab.label}
-          </Link>
-        )
-      })}
-    </nav>
+        Top Optimal
+      </h1>
+      <div
+        role="tablist"
+        aria-label="Top Optimal"
+        className="grid grid-cols-2 border-[3px] border-[var(--ink)] bg-[var(--paper)]"
+      >
+        {tabs.map((tab, i) => {
+          const on = chart === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`top-optimal-tab-${tab.id}`}
+              aria-selected={on}
+              onClick={() => onSelect(tab.id)}
+              className={`flex min-h-[64px] flex-col items-center justify-center gap-1 px-2 py-3 text-center cursor-pointer touch-manipulation select-none transition-colors ${
+                i > 0 ? 'border-l-[3px] border-[var(--ink)]' : ''
+              } ${
+                on
+                  ? 'bg-[var(--ink)] text-[var(--yellow)]'
+                  : 'bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--yellow)]'
+              }`}
+            >
+              <span
+                className="text-base sm:text-2xl font-black uppercase leading-none"
+                style={{ fontFamily: "'Unbounded', sans-serif" }}
+              >
+                {tab.label}
+              </span>
+              <span
+                className={`text-[10px] sm:text-[11px] font-bold tracking-[2px] uppercase ${on ? 'text-[var(--paper)]' : 'text-[var(--ink)]/60'}`}
+                style={{ fontFamily: "'Courier Prime', monospace" }}
+              >
+                {tab.hint}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </header>
   )
 }
 

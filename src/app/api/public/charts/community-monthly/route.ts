@@ -16,8 +16,10 @@
 //     incluidos), con las mismas reglas. Lo usa el artículo quincenal del blog
 //     (`generar-blog-agente.mjs --quincena`). Sin ellos, all-time.
 //   - days=90: ventana móvil de los últimos 90 días de Madrid (hoy incluido).
-//     Lo pide `/topactual`. Las flechas comparan con la misma ventana de 90
-//     días tal como estaba hace 7. No entra en la foto congelada.
+//     Lo pide la pestaña «Actual» de `/topoptimal`. Las flechas comparan con la
+//     misma ventana de 90 días tal como estaba hace 7. No entra en la foto congelada.
+//   - cached=1: la CDN guarda la respuesta 5 min. Lo usan el Top 10 de la home y la
+//     precarga de la pestaña de Top Optimal que no se está viendo.
 //   - view=artists: solo el top 10 de artistas (home). Mismas reglas de crédito,
 //     pero no arma la lista de temas, ni plays, ni países, y pide columnas
 //     finas. Con cached=1 la CDN lo guarda 5 min.
@@ -586,7 +588,7 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
     const day = madridDayOf(createdAt)
     return (!since || day >= since) && (!until || day <= until)
   }
-  // Para las flechas de `/topactual` hace falta la ventana de 90 días de hace
+  // Para las flechas de la pestaña «Actual» hace falta la ventana de 90 días de hace
   // 7: se hidratan esos saves de más y el ranking solo cuenta los de ahora.
   const hydrateSince = rollingDays && since ? addDaysYmdUtc(since, -7) : since
   const inHydrateWindow = (createdAt: string | null) => {

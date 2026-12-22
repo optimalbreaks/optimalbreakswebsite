@@ -53,7 +53,7 @@ export const SECTION_GUIDES: SectionGuide[] = [
     seconds: { es: 25, en: 24 },
   },
   {
-    base: '03_top_historico', href: '/topoptimal', match: ['/topoptimal', '/topalltimes', '/topactual', '/top100'],
+    base: '03_top_historico', href: '/topoptimal', match: ['/topoptimal', '/topalltimes', '/top100'],
     label: { es: 'Top Optimal', en: 'Top Optimal' },
     host: { es: 'El del Top 100', en: 'The Top 100 guy' },
     text: { es: 'Cómo sale el Top 100: cada «+» suma. Sin encuestas, sin votos, sin algoritmo.', en: 'How the Top 100 is made: every «+» scores. No polls, no votes, no algorithm.' },

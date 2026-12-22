@@ -83,6 +83,12 @@ const nextConfig = {
         destination: '/:lang/topalltimes',
         permanent: true,
       },
+      /** El top actual es la pestaña con la que abre /topoptimal; /topactual duró unas horas (22 dic 2026). */
+      {
+        source: '/:lang(es|en)/topactual',
+        destination: '/:lang/topoptimal',
+        permanent: true,
+      },
       /** Octubre de 2026 pasó de quincenas a mes entero (29 oct 2026). */
       {
         source: '/:lang(es|en)/:section(topreleases|blog)/quincena-breakbeat-2026-10-03-2026-10-16',

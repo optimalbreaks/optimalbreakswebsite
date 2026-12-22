@@ -3,7 +3,8 @@
 // ----------------------------------------------
 // Ranking público de las canciones más añadidas a Mis Tracks desde el día uno.
 // La URL es /topalltimes. /top100 redirige aquí (next.config.js).
-// Cuelga de /topoptimal, junto a /topactual.
+// Es la misma página de pestañas que /topoptimal, abierta en «Histórico»:
+// la URL está publicada (Instagram, mails) y debe seguir enseñando el histórico.
 // ============================================
 
 import type { Metadata } from 'next'

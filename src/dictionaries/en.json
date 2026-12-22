@@ -663,9 +663,10 @@
       "actual_title": "Current top",
       "actual_subtitle": "The most-saved tracks in the last 90 days. The same ranking as the all-time top — real saves — cut to what is recent.",
       "actual_artists_subtitle": "The artists who show up most on tracks saved in the last 90 days. Rank moves live with each save; the arrows compare against the rank 7 days ago in this same window.",
-      "tab_actual": "Current · 90 days",
+      "tab_actual": "Current",
+      "tab_actual_hint": "Last 90 days",
       "tab_all": "All-time",
-      "hub_back": "TOP OPTIMAL"
+      "tab_all_hint": "Since day one"
     }
   },
   "charts_promo": {
@@ -759,12 +760,8 @@
       "description": "All-time ranking of the breakbeat tracks most-saved to My Tracks by the Optimal Breaks community. No polls, no votes — just real saves, since day one."
     },
     "topoptimal": {
-      "title": "Top Optimal — all-time and current charts",
-      "description": "Top Optimal has two sides: the all-time ranking, with every save since day one, and the current ranking, with the most-saved tracks of the last 90 days."
-    },
-    "topactual": {
-      "title": "Current top — the breaks saved most in 90 days",
-      "description": "Ranking of the breakbeat tracks and artists most-saved to My Tracks over the last 90 days. Same rules as the all-time top, cut to what is recent."
+      "title": "Top Optimal — the most-saved breaks, now and all-time",
+      "description": "The breakbeat tracks and artists most-saved to My Tracks. It opens on the current top (last 90 days) and, on the same page, the all-time ranking with every save since day one."
     },
     "topreleases": {
       "title": "Top releases — the most played of each fortnight and season",

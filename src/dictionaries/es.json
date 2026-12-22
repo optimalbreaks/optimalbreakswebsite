@@ -537,9 +537,10 @@
       "actual_title": "Top actual",
       "actual_subtitle": "Las canciones más añadidas a \"Mis Tracks\" en los últimos 90 días. El mismo ranking que el histórico — saves reales — recortado a lo reciente.",
       "actual_artists_subtitle": "Los artistas que más salen en las canciones guardadas en los últimos 90 días. El puesto cambia en vivo con cada save; las flechas comparan con el puesto de hace 7 días en esta misma ventana.",
-      "tab_actual": "Actual · 90 días",
+      "tab_actual": "Actual",
+      "tab_actual_hint": "Últimos 90 días",
       "tab_all": "Histórico",
-      "hub_back": "TOP OPTIMAL"
+      "tab_all_hint": "Desde el día uno"
     }
   },
   "charts_promo": {
@@ -637,12 +638,8 @@
       "description": "Ranking acumulado de los temas de breakbeat más añadidos a Mis Tracks por la comunidad Optimal Breaks. Sin votos ni encuestas: solo saves reales, desde el día uno."
     },
     "topoptimal": {
-      "title": "Top Optimal — histórico y actual de la escena",
-      "description": "El Top Optimal tiene dos caras: el histórico, con todos los saves desde el día uno, y el actual, con lo más guardado en los últimos 90 días."
-    },
-    "topactual": {
-      "title": "Top actual — los breaks más guardados en 90 días",
-      "description": "Ranking de los temas y artistas de breakbeat más añadidos a Mis Tracks en los últimos 90 días. El mismo criterio que el top histórico, recortado a lo reciente."
+      "title": "Top Optimal — los breaks más guardados, ahora y desde siempre",
+      "description": "Los temas y artistas de breakbeat más añadidos a Mis Tracks. Abre con el top actual (últimos 90 días) y, en la misma página, el histórico con todos los saves desde el día uno."
     },
     "topreleases": {
       "title": "Top novedades — lo más escuchado de cada quincena y temporada",

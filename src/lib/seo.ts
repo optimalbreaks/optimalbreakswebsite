@@ -69,7 +69,6 @@ export type SeoStaticKey =
   | 'charts'
   | 'top100'
   | 'topoptimal'
-  | 'topactual'
   | 'topreleases'
   | 'about'
   | 'privacy'

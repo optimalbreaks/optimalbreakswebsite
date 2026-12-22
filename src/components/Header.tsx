@@ -501,9 +501,7 @@ export default function Header({ dict, lang }: HeaderProps) {
         pathname === `/${lang}/topoptimal` ||
         pathname.startsWith(`/${lang}/topoptimal/`) ||
         pathname === `/${lang}/topalltimes` ||
-        pathname.startsWith(`/${lang}/topalltimes/`) ||
-        pathname === `/${lang}/topactual` ||
-        pathname.startsWith(`/${lang}/topactual/`)
+        pathname.startsWith(`/${lang}/topalltimes/`)
       )
     }
     if (pathname === href) return true
@@ -763,9 +761,7 @@ function MobileNavPanel({
         pathname === `/${lang}/topoptimal` ||
         pathname.startsWith(`/${lang}/topoptimal/`) ||
         pathname === `/${lang}/topalltimes` ||
-        pathname.startsWith(`/${lang}/topalltimes/`) ||
-        pathname === `/${lang}/topactual` ||
-        pathname.startsWith(`/${lang}/topactual/`)
+        pathname.startsWith(`/${lang}/topalltimes/`)
       )
     }
     if (pathname === href) return true
@@ -881,8 +877,6 @@ function ListenStrip({ lang, dict, pathname }: { lang: Locale; dict: any; pathna
     pathname.startsWith(`/${lang}/topoptimal/`) ||
     pathname === `/${lang}/topalltimes` ||
     pathname.startsWith(`/${lang}/topalltimes/`) ||
-    pathname === `/${lang}/topactual` ||
-    pathname.startsWith(`/${lang}/topactual/`) ||
     pathname === `/${lang}/topreleases` ||
     pathname.startsWith(`/${lang}/topreleases/`)
   const onContest = pathname === parkineoContestHref(lang) || pathname.startsWith(`${parkineoContestHref(lang)}/`)
