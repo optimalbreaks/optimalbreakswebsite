@@ -11,6 +11,7 @@ Documento para el chat que siga este tema. Léelo entero antes de tocar nada. La
 - Una cuenta con sesión tiene la web **abierta** mientras tenga **20 o más «+»** (`saved_chart_tracks`) con `created_at` en los **últimos 30 días**.
 - Ventana **móvil**: si baja de 20 porque los votos antiguos salen de los 30 días, se vuelve a bloquear y tiene que ponerse al día.
 - **Sin exentos**: admin, jurado, concursantes y colaboradores pasan por lo mismo.
+- **Los votos a uno mismo no cuentan (22 dic 2026).** Si la cuenta tiene una **ficha reclamada** (`artists.claimed_by`), el «+» a un tema que la acredita (artista, colaboración o remix) se guarda en Mis Tracks, pero no suma para los 20. Ese día Afghan Headspin se buscó en la urna y se votó 19 veces para abrir la web. Narciso: «Canciones donde él aparezca no cuentan ni para los 20 tampoco». **Solo el claim**: al fichado por el editor y al familiar sí le cuentan, porque el contador le enseñaría una marca que no conoce («vas a ver que lo hemos fichado sin haber reclamado»).
 - **Sin sesión**: la web se navega, pero ni ▶ ni «+». Cada play abre el aviso «Entra para escuchar» (`GuestPlayNotice`), con «Registrarme / Entrar» y vuelta a la misma página. Detalle en la regla `reproductor-exclusion-audio` › *Sin sesión no suena nada*.
 - Voto del concurso (`/api/parkineo/tracks`): la misma regla, `403 saves_required`. Las notas ya dadas se quedan y cuentan.
 
@@ -21,6 +22,7 @@ Documento para el chat que siga este tema. Léelo entero antes de tocar nada. La
 3. Abiertas sin sombrear: `/votatus20`, login, reset, auth y las páginas legales (`savesGateAllowsPath`).
 4. En `/votatus20`: barra fija bajo el menú con el contador («5 votadas · te quedan 15») y 20 casillas. El pie va apagado.
 5. **Al llegar a 20**: celebración con confeti y botones para seguir adonde iba, ir al concurso, a almas gemelas o al Top histórico. La web queda abierta mientras mantenga los 20 en 30 días.
+6. **Cuenta con ficha reclamada:** sus temas salen en la urna y puede guardarlos, pero el contador no sube. La barra y el banner dicen «Tus propios temas no cuentan para los 20» y, si ya tiene alguno, cuántos lleva que no suman. El menú «My Breaks» enseña el mismo número que el bloqueo y una línea con los que no cuentan.
 
 ## La página `/votatus20`
 
@@ -47,10 +49,12 @@ Lo medido ese día, que es por lo que la lista es así: el puesto 100 del Top te
 
 ## Cómo se calcula
 
-- Arranque (`useSavesGate`, `src/hooks/useUserData.ts`): lee el **20.º «+» más reciente**. Si cae dentro de la ventana, la cuenta queda abierta hasta que ese «+» cumpla 30 días; esa hora se guarda en `ob_saves_gate_open:<uid>`. Si no, un HEAD cuenta los «+» de la ventana.
+- Arranque (`useSavesGate`, `src/hooks/useUserData.ts`): lee el **20.º «+» más reciente**. Si cae dentro de la ventana, la cuenta queda abierta hasta que ese «+» cumpla 30 días; esa hora se guarda en `ob_saves_gate_open2:<uid>`. Si no, un HEAD cuenta los «+» de la ventana. (La clave lleva un «2» desde el 22 dic 2026: las horas apuntadas antes contaban los votos a uno mismo.)
 - Con la lista de Mis Tracks cargada, el contador en vivo es `savesInWindow(savedChartTracksCache)`; un «+» recién puesto sin `created_at` cuenta como «ahora».
+- **Cuenta con ficha reclamada:** el navegador no sabe qué créditos lleva cada guardado (hay «+» sin snapshot), así que el recuento se lo da el servidor: `GET /api/vote-standing?gate=1` devuelve `count` (sin los propios), `own` (los que no cuentan) y `openUntil`. Se pide al arrancar y otra vez 400 ms después de cada «+», cuando ya está guardado. El contador de esas cuentas tarda ese medio segundo en moverse. Las demás cuentas siguen contando en el navegador, sin esa llamada.
+- Qué «+» es propio lo decide `loadOwnGateSaveIds` (`src/lib/artist-self-credit.ts`): nombres de las fichas reclamadas por la cuenta contra el crédito de la fila viva del tema (artistas y remixers del `mix_name`); si la fila ya no existe, contra el snapshot del guardado. Es el mismo cruce que quita ese voto del Top 100 (`isArtistSelfCreditSave`), limitado al claim.
 - **Si la lectura falla, no se bloquea** (falla abierta).
-- El servidor del concurso repite la cuenta con `savesGateWindowStartIso()`.
+- El servidor del concurso repite la cuenta con `savesGateWindowStartIso()` y resta los propios.
 
 ## Código
 
@@ -62,8 +66,9 @@ Lo medido ese día, que es por lo que la lista es así: el puesto 100 del Top te
 | Página de votar | `src/app/[lang]/votatus20/page.tsx` → `CommunityMonthlyTop` (`pickMode`) |
 | Urna (tandas del catálogo) | `loadVoteBatch` en `src/lib/charts-sections.ts`; `kind=vote` en `src/app/api/public/charts/section/route.ts`; casillas y baraja en `src/lib/saves-gate.ts` (`VOTE_ERAS`, `VOTE_SCENES`, `VOTE_FORMATS`, `voteOrderKey`) |
 | Estilos | `src/app/globals.css` (`ob-saves-locked`, `ob-saves-pick`) |
+| Votos a uno mismo (ficha reclamada) | `loadOwnGateSaveIds` en `src/lib/artist-self-credit.ts`; `?gate=1` en `src/app/api/vote-standing/route.ts` |
 | Regla del concurso | `src/app/api/parkineo/tracks/route.ts` |
-| Vista admin | `/administrator/users`, columna **Ult. 30**: verde con 20 o más, rojo por debajo |
+| Vista admin | `/administrator/users`, columna **Ult. 30**: verde con 20 o más, rojo por debajo. Ya sin los votos a uno mismo |
 
 ## Cifras
 
@@ -72,13 +77,17 @@ Lo medido ese día, que es por lo que la lista es así: el puesto 100 del Top te
 | Lanzamiento (21 dic, mañana) | 219 | — | 12 | — |
 | 21 dic, 21:00 | 222 | 50 | 17 | 33 |
 
+Votos a uno mismo, 22 dic por la mañana: 45 cuentas con ficha reclamada, 10 con algún «+» en 30 días, 117 «+» propios. Cuatro estaban abiertas solo con ellos y pasaron a bloqueadas: Dj Guanxe (47 «+», 45 propios), Prato (20 de 20), Mr Juanma Montero (20 de 20) y Afghan Headspin (19 de 20). De 30 cuentas abiertas quedaron 26. Godino (20, ninguno propio) no cambia.
+
 Para volver a medir: leer `saved_chart_tracks` con `created_at` de los últimos 30 días, **por cursor** (`id > último`), y contar por `user_id`. Nunca páginas `range()` en paralelo.
 
 ## Agujeros y pendientes
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
 - Un tema que sale del catálogo y queda huérfano sigue contando en la ventana mientras su fila exista.
-- Un artista fichado puede buscarse en la urna y votarse. Esos «+» no suben su tema ni su nombre (regla `top100-auto-voto-artistas`), pero sí le abren la web. Sin cerrar.
+- Votarse a uno mismo para abrir la web: **cerrado el 22 dic 2026 para las fichas reclamadas** (arriba). Sigue abierto, a propósito, para el fichado por el editor sin claim y para el familiar: esos «+» no suben el tema ni el nombre, pero sí cuentan para los 20.
+- La franja y el objetivo del mes del menú siguen contando los «+» a temas propios (con su tope de 5 al día). Solo se cambió el número grande y el aviso de caducidad. Si Narciso lo pide, es una línea en `/api/vote-standing`.
+- Una cuenta a la que se le aprueba el claim mientras tiene apuntada una hora de apertura en su dispositivo sigue abierta hasta esa hora.
 - La escena «España» no separa Andalucía de Canarias ni del resto. Si Narciso lo pide, haría falta un dato que hoy las fichas no tienen.
 - Pendientes de otras conversaciones, no de esta: correo de aviso a quien se bloquea, y el correo de adelanto.
 
@@ -90,6 +99,7 @@ Para volver a medir: leer `saved_chart_tracks` con `created_at` de los últimos 
 - Volver a sacar la lista de `/votatus20` del Top 100 o de cualquier orden por votos, por escuchas o por fecha. Tampoco dejar un filtro apagado de entrada, ni destacar una fila sobre otra.
 - Borrar saves de nadie, ni poner `is_tracks_public = false` como parche.
 - Eximir a nadie (admin, jurado) sin que lo pida Narciso.
+- Extender lo de los votos a uno mismo al fichaje editorial o al familiar: delata la marca. Tampoco esconder los temas propios de la urna ni impedir el «+»: se guardan, solo no cuentan.
 
 ## Cómo trabajar en este repo
 

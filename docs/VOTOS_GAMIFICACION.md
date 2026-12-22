@@ -14,7 +14,7 @@ Después: «cómo se les puede, de alguna manera, incentivar o motivar o premiar
 
 - **Pastilla con el número** junto al botón «MY BREAKS»: verde si llega a 20, roja si no, **amarilla si llega pero baja de 20 en 7 días o menos**. En móvil no hay pastilla: en esa última semana el avatar lleva un «!» amarillo abajo a la derecha.
 - Arriba del desplegable, un bloque oscuro:
-  - «Tus votos · últimos 30 días» y el número grande (todos los «+», sin tope).
+  - «Tus votos · últimos 30 días» y el número grande (todos los «+», sin tope). Desde el 22 dic 2026, en una cuenta con ficha reclamada ese número no cuenta los «+» a temas que la acreditan, igual que el bloqueo, y debajo sale «Además, N a temas tuyos: no cuentan para los 20». El aviso de caducidad sigue a ese número. La franja y el objetivo del mes no cambian. Detalle: `docs/VOTA_TUS_20.md`.
   - Si no llega a 20: «de 20 · te faltan N» y una barra de progreso.
   - **Aviso de caducidad**, solo la última semana: «Si no votas, en N días bajas de 20» (o «en menos de 24 h»).
   - Una chapa amarilla con su franja: **Top 5 % / 25 % / 50 % / 75 % votantes**, o «Aún fuera del Top 75 %».

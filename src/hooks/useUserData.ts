@@ -1058,13 +1058,62 @@ export type SavedChartTrackGroupRef = { source: ChartTrackSource; id: string }
 // hasta entonces no se vuelve a preguntar. Si no, un HEAD cuenta los de la
 // ventana. Si la lectura falla, no se bloquea. El contador vivo sale del store
 // de saves en cuanto un «+» de la página lo ha cargado.
+//
+// Ficha reclamada (22 dic 2026): el «+» de esa cuenta a un tema que la acredita
+// no cuenta para los 20. El navegador no sabe qué créditos lleva cada guardado,
+// así que a esas cuentas el recuento se lo da el servidor
+// (/api/vote-standing?gate=1) y se vuelve a pedir tras cada «+».
 // =============================================
-const SAVES_GATE_OPEN_KEY = 'ob_saves_gate_open:'
+// «2»: las horas apuntadas antes del 22 dic 2026 contaban los «+» a temas propios.
+const SAVES_GATE_OPEN_KEY = 'ob_saves_gate_open2:'
 const SAVES_GATE_WINDOW_MS = SAVES_GATE_WINDOW_DAYS * 24 * 60 * 60 * 1000
-/** `count: null` = sin bloqueo (al día, o no se pudo leer). */
-let savesGateBase: { userId: string; count: number | null } | null = null
+type SavesGateBase = {
+  userId: string
+  /** `null` = sin bloqueo (al día, o no se pudo leer). */
+  count: number | null
+  /** Cuenta con ficha reclamada: `count` viene del servidor, ya sin los «+» propios. */
+  claimed?: boolean
+  /** «+» a temas propios en la ventana (no cuentan). */
+  own?: number
+  /** Hasta cuándo sigue abierta, según el servidor. */
+  openUntil?: number | null
+}
+let savesGateBase: SavesGateBase | null = null
 let savesGateFlight: { userId: string; promise: Promise<void> } | null = null
 const savesGateListeners = new Set<() => void>()
+
+type ClaimedGate = { count: number; own: number; openUntil: number | null }
+
+async function fetchClaimedGate(): Promise<ClaimedGate | null> {
+  try {
+    const res = await fetch('/api/vote-standing?gate=1', { cache: 'no-store' })
+    if (!res.ok) return null
+    const v = (await res.json()) as Partial<ClaimedGate>
+    if (typeof v.count !== 'number') return null
+    return { count: v.count, own: typeof v.own === 'number' ? v.own : 0, openUntil: typeof v.openUntil === 'number' ? v.openUntil : null }
+  } catch {
+    return null
+  }
+}
+
+// Cuenta con ficha reclamada y bloqueada: cada cambio en la biblioteca vuelve a
+// preguntar al servidor, cuando el «+» ya está guardado.
+let claimedGateTimer: ReturnType<typeof setTimeout> | null = null
+function scheduleClaimedGateRefresh() {
+  const base = savesGateBase
+  if (!base?.claimed || base.count === null) return
+  if (claimedGateTimer) clearTimeout(claimedGateTimer)
+  claimedGateTimer = setTimeout(async () => {
+    claimedGateTimer = null
+    if (saveLocks.size > 0) return scheduleClaimedGateRefresh()
+    const gate = await fetchClaimedGate()
+    const now = savesGateBase
+    if (!gate || !now?.claimed || now.count === null || now.userId !== base.userId) return
+    savesGateBase = { ...now, count: gate.count, own: gate.own, openUntil: gate.openUntil }
+    savesGateListeners.forEach((l) => l())
+  }, 400)
+}
+savedChartTracksListeners.add(scheduleClaimedGateRefresh)
 
 /** Fecha de un «+»; el que aún no ha vuelto del servidor cuenta como ahora. */
 function saveTimeMs(row: SavedChartTrackRef, now: number): number {
@@ -1107,7 +1156,10 @@ function rememberOpenUntil(userId: string, until: number | null) {
 
 /** La cuenta está al día: se abre y se apunta hasta cuándo (si el store de saves ya está leído). */
 export function markSavesGateOpen(userId: string) {
-  if (savedChartTracksUserId === userId) {
+  const base = savesGateBase?.userId === userId ? savesGateBase : null
+  if (base?.claimed) {
+    rememberOpenUntil(userId, base.openUntil ?? null)
+  } else if (savedChartTracksUserId === userId) {
     rememberOpenUntil(userId, openUntilFromRows(savedChartTracksCache, Date.now()))
   }
   savesGateBase = { userId, count: null }
@@ -1119,16 +1171,29 @@ async function loadSavesGateBase(userId: string): Promise<void> {
   if (savesGateFlight?.userId === userId) return savesGateFlight.promise
   const promise = (async () => {
     let count: number | null = null
+    let claimedGate: ClaimedGate | null = null
+    let claimed = false
     const now = Date.now()
     if (savesGateOpenUntil(userId) <= now) {
       try {
-        const nth = await supabase
-          .from('saved_chart_tracks')
-          .select('created_at')
-          .eq('user_id', userId)
-          .order('created_at', { ascending: false })
-          .range(MIN_SAVES_TO_UNLOCK - 1, MIN_SAVES_TO_UNLOCK - 1)
-        if (!nth.error) {
+        const [nth, claim] = await Promise.all([
+          supabase
+            .from('saved_chart_tracks')
+            .select('created_at')
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false })
+            .range(MIN_SAVES_TO_UNLOCK - 1, MIN_SAVES_TO_UNLOCK - 1),
+          supabase.from('artists').select('id').eq('claimed_by', userId).limit(1),
+        ])
+        claimed = !claim.error && (claim.data?.length ?? 0) > 0
+        if (claimed) {
+          // Si el servidor no contesta, no se bloquea.
+          claimedGate = await fetchClaimedGate()
+          if (claimedGate) {
+            rememberOpenUntil(userId, claimedGate.openUntil)
+            count = claimedGate.count
+          }
+        } else if (!nth.error) {
           const at = Date.parse(((nth.data as { created_at?: string }[] | null)?.[0]?.created_at) || '')
           if (Number.isFinite(at) && at + SAVES_GATE_WINDOW_MS > now) {
             rememberOpenUntil(userId, at + SAVES_GATE_WINDOW_MS)
@@ -1146,7 +1211,11 @@ async function loadSavesGateBase(userId: string): Promise<void> {
         /* sin red: no se bloquea */
       }
     }
-    savesGateBase = { userId, count: count !== null && count >= MIN_SAVES_TO_UNLOCK ? null : count }
+    const locked = count !== null && count < MIN_SAVES_TO_UNLOCK
+    savesGateBase =
+      locked && claimed && claimedGate
+        ? { userId, count, claimed: true, own: claimedGate.own, openUntil: claimedGate.openUntil }
+        : { userId, count: locked ? count : null }
     savesGateListeners.forEach((l) => l())
   })()
   const flight = { userId, promise }
@@ -1176,9 +1245,12 @@ export function useSavesGate() {
     if (userId) void loadSavesGateBase(userId)
   }, [userId])
 
-  const base = userId && savesGateBase?.userId === userId ? savesGateBase.count : null
+  const entry = userId && savesGateBase?.userId === userId ? savesGateBase : null
+  const base = entry ? entry.count : null
+  /** Ficha reclamada: el recuento es el del servidor (sin los «+» a temas propios). */
+  const ownRule = !!entry?.claimed && base !== null
   const storeReady = !!userId && savedChartTracksUserId === userId
-  const count = base === null ? 0 : storeReady ? savesInWindow(savedChartTracksCache) : base
+  const count = base === null ? 0 : ownRule ? base : storeReady ? savesInWindow(savedChartTracksCache) : base
   const locked = base !== null && count < MIN_SAVES_TO_UNLOCK
   /** Acaba de llegar al mínimo en esta sesión (estaba bloqueada al cargar). */
   const reached = base !== null && count >= MIN_SAVES_TO_UNLOCK
@@ -1188,6 +1260,10 @@ export function useSavesGate() {
     locked,
     reached,
     count,
+    /** La cuenta tiene una ficha reclamada: sus propios temas no cuentan para el mínimo. */
+    ownRule,
+    /** «+» a temas propios en la ventana (guardados, pero no cuentan). */
+    ownSkipped: ownRule ? entry?.own ?? 0 : 0,
     /** La biblioteca de esta cuenta ya está leída (hay un «+» en la página). */
     storeReady,
     min: MIN_SAVES_TO_UNLOCK,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/admin-auth'
 import { buildLastActivityAtByUserId } from '@/lib/admin-user-last-activity'
+import { loadOwnGateSaveIds } from '@/lib/artist-self-credit'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { savesGateWindowStartIso } from '@/lib/saves-gate'
@@ -201,18 +202,24 @@ async function tallyUniqueTracksByUserId(
   return out
 }
 
-/** «+» de los últimos 30 días (filas crudas, la misma cuenta que el bloqueo de `saves-gate`). */
+/**
+ * «+» de los últimos 30 días, la misma cuenta que el bloqueo de `saves-gate`: filas
+ * crudas, sin los de una ficha reclamada a temas que la acreditan.
+ */
 async function tallyRecentSavesByUserId(sb: ServiceClient, userIds?: string[]): Promise<CountMap> {
   if (userIds && userIds.length === 0) return {}
   const since = savesGateWindowStartIso()
-  const rows = await fetchAllPagesByCursor<{ id: string; user_id: string }>((after, limit) => {
-    let q = sb.from('saved_chart_tracks').select('id, user_id').gte('created_at', since)
-    if (userIds) q = q.in('user_id', userIds)
-    if (after) q = q.gt('id', after)
-    return q.order('id').limit(limit)
-  })
+  const [rows, own] = await Promise.all([
+    fetchAllPagesByCursor<{ id: string; user_id: string }>((after, limit) => {
+      let q = sb.from('saved_chart_tracks').select('id, user_id').gte('created_at', since)
+      if (userIds) q = q.in('user_id', userIds)
+      if (after) q = q.gt('id', after)
+      return q.order('id').limit(limit)
+    }),
+    loadOwnGateSaveIds(sb, since).catch(() => new Set<string>()),
+  ])
   const out: CountMap = {}
-  for (const r of rows) out[r.user_id] = (out[r.user_id] ?? 0) + 1
+  for (const r of rows) if (!own.has(r.id)) out[r.user_id] = (out[r.user_id] ?? 0) + 1
   return out
 }
 

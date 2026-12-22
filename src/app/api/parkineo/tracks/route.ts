@@ -24,6 +24,7 @@ import {
 import { loadParkineoContestStateLive, loadParkineoJuryMap, loadParkineoTrackPoints } from '@/lib/parkineo-contest-board'
 import { revalidateParkineo } from '@/lib/revalidate-public'
 import { MIN_SAVES_TO_UNLOCK, SAVES_GATE_WINDOW_DAYS, savesGateWindowStartIso } from '@/lib/saves-gate'
+import { loadOwnGateSaveIds } from '@/lib/artist-self-credit'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -285,12 +286,18 @@ async function toggleVote(userId: string, body: Record<string, unknown>) {
   // Bloqueo de 20 temas en 30 días (src/lib/saves-gate.ts): sin el mínimo no se
   // pone ni se cambia una nota. Sin exentos (jurado incluido). Las notas ya dadas se
   // quedan y siguen contando. Si el recuento falla, no se bloquea.
-  const { count: saves, error: savesError } = await svc
-    .from('saved_chart_tracks')
-    .select('track_id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', savesGateWindowStartIso())
-  if (!savesError && typeof saves === 'number' && saves < MIN_SAVES_TO_UNLOCK) {
+  // Ficha reclamada: sus «+» a temas que la acreditan no cuentan (loadOwnGateSaveIds).
+  const savesSince = savesGateWindowStartIso()
+  const [{ count: rawSaves, error: savesError }, ownSaves] = await Promise.all([
+    svc
+      .from('saved_chart_tracks')
+      .select('track_id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .gte('created_at', savesSince),
+    loadOwnGateSaveIds(svc, savesSince, userId).catch(() => new Set<string>()),
+  ])
+  const saves = typeof rawSaves === 'number' ? Math.max(0, rawSaves - ownSaves.size) : null
+  if (!savesError && saves !== null && saves < MIN_SAVES_TO_UNLOCK) {
     return NextResponse.json(
       { error: `Guarda ${MIN_SAVES_TO_UNLOCK} temas en los últimos ${SAVES_GATE_WINDOW_DAYS} días para votar`, code: 'saves_required', saves, min: MIN_SAVES_TO_UNLOCK },
       { status: 403 },

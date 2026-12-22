@@ -120,6 +120,8 @@ function HeaderLangMenu({ lang, pathname, variant }: { lang: Locale; pathname: s
 
 type VoteStanding = {
   count: number
+  /** «+» de una ficha reclamada a temas que la acreditan: están en Mis Tracks, pero no cuentan para los 20. */
+  own?: number
   min: number
   days: number
   /** «+» que cuentan para la franja (tope de `cap` por día) y los que aún caben hoy. */
@@ -197,6 +199,13 @@ function VoteStandingBlock({ s, es }: { s: VoteStanding; es: boolean }) {
         <div className="mt-2 h-[6px] w-full bg-white/15" aria-hidden>
           <div className="h-full bg-[var(--red)]" style={{ width: `${Math.round((s.count / s.min) * 100)}%` }} />
         </div>
+      )}
+      {(s.own ?? 0) > 0 && (
+        <p className="m-0 mt-2 opacity-80" style={{ ...mono, fontSize: '10px', letterSpacing: '0.5px', fontWeight: 400 }}>
+          {es
+            ? `Además, ${s.own} a temas tuyos: no cuentan para los ${s.min}`
+            : `Plus ${s.own} on your own tracks: they don't count towards the ${s.min}`}
+        </p>
       )}
       {voteDropSoon(s) && (
         <p className="m-0 mt-2 text-[var(--yellow)]" style={{ ...mono, fontSize: '10px', letterSpacing: '1px' }}>

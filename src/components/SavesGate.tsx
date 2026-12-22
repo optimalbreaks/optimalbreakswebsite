@@ -9,6 +9,8 @@
 //   y el pie va apagado (clase `ob-saves-pick` en <body>).
 // Nadie es llevado a otra página: /topalltimes no cambia.
 // Al llegar a 20 sale la celebración y la cuenta queda abierta.
+// Cuenta con ficha reclamada: el «+» a un tema que la acredita no cuenta, y la barra
+// y el aviso lo dicen («Tus propios temas no cuentan para los 20»).
 // Reglas y rutas: src/lib/saves-gate.ts. Recuento: useSavesGate (useUserData).
 // ============================================
 
@@ -80,7 +82,7 @@ export default function SavesGate({ lang }: { lang: Locale }) {
   const pathname = usePathname() || ''
   const { user } = useAuth()
   const gate = useSavesGate()
-  const { locked, reached, userId, count, min, remaining } = gate
+  const { locked, reached, userId, count, min, remaining, ownRule, ownSkipped } = gate
   const listPath = savesGateListPath(lang)
   /** La página de votar: ahí va la barra con el contador y la web se queda fuera. */
   const onVote = pathname === listPath || pathname.startsWith(`${listPath}/`)
@@ -284,6 +286,13 @@ export default function SavesGate({ lang }: { lang: Locale }) {
     ? `${count} en ${days} días · ${remaining === 1 ? 'te queda' : 'te quedan'} ${remaining}`
     : `${count} in ${days} days · ${remaining} to go`
 
+  // Ficha reclamada: el «+» a un tema que la acredita se guarda, pero no cuenta para el mínimo.
+  const ownNotice = !ownRule
+    ? null
+    : es
+      ? `Tus propios temas no cuentan para los ${min}${ownSkipped > 0 ? ` · tienes ${ownSkipped} ${ownSkipped === 1 ? 'votado que no suma' : 'votados que no suman'}` : ''}`
+      : `Your own tracks don't count towards the ${min}${ownSkipped > 0 ? ` · you have ${ownSkipped} voted that ${ownSkipped === 1 ? "doesn't" : "don't"} add up` : ''}`
+
   const welcomeCta =
     'mt-5 inline-flex min-h-11 w-full items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--red)] px-4 py-2 text-white no-underline shadow-[4px_4px_0_var(--ink)] transition-transform hover:translate-y-[1px] hover:shadow-[2px_2px_0_var(--ink)] cursor-pointer'
   const welcomeCtaStyle = { ...DISPLAY, fontWeight: 900, fontSize: '13px', letterSpacing: '0.5px', textTransform: 'uppercase' } as const
@@ -405,6 +414,11 @@ export default function SavesGate({ lang }: { lang: Locale }) {
                   ? `Puedes pasear por la web, pero está apagada. Se abre con ${min} canciones votadas en los últimos ${days} días.${count > 0 ? ` Llevas ${count}; ${remaining === 1 ? 'te queda' : 'te quedan'} ${remaining}.` : ''}`
                   : `You can look around, but the site is off. It opens with ${min} tracks voted in the last ${days} days.${count > 0 ? ` You have ${count}; ${remaining} to go.` : ''}`}
               </p>
+              {ownNotice ? (
+                <p className="m-0 mt-2" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.4 }}>
+                  {ownNotice}.
+                </p>
+              ) : null}
               <span
                 className="mt-4 inline-flex min-h-11 w-full items-center justify-center border-[3px] border-[var(--ink)] bg-[var(--red)] px-4 py-2 text-white shadow-[4px_4px_0_var(--ink)]"
                 style={{ ...DISPLAY, fontWeight: 900, fontSize: '13px', letterSpacing: '0.5px', textTransform: 'uppercase' }}
@@ -447,6 +461,11 @@ export default function SavesGate({ lang }: { lang: Locale }) {
             <p className="m-0 uppercase leading-tight" style={{ ...DISPLAY, fontWeight: 900, fontSize: 'clamp(13px, 3.6vw, 17px)' }} aria-live="polite">
               {headline}
             </p>
+            {ownNotice ? (
+              <p className="m-0 mt-1 text-[var(--yellow)]" style={{ ...MONO, fontWeight: 700, fontSize: '11px', lineHeight: 1.3 }} aria-live="polite">
+                {ownNotice}
+              </p>
+            ) : null}
           </div>
         </div>
 

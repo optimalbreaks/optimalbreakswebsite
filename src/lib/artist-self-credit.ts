@@ -19,7 +19,8 @@
 
 import { normalizeArtistKey, slugLookupKeys, splitArtistDisplayLine } from '@/lib/artist-slug-map'
 import { extractRemixerNames } from '@/lib/remixer-credits'
-import type { createServiceSupabase } from '@/lib/supabase-admin'
+import { selectByIds, type createServiceSupabase } from '@/lib/supabase-admin'
+import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 
 export type SelfCreditSkipMap = Map<string, Set<string>>
 export type LabelCreditSkipMap = Map<string, Set<string>>
@@ -79,10 +80,15 @@ export async function loadSelfCreditSkipMap(sb: ServiceClient): Promise<SelfCred
     addSkipKey(map, row.user_id, row.artist_name)
   }
 
-  const { data: claimed } = await sb
-    .from('artists')
-    .select('claimed_by, name, name_display, slug')
-    .not('claimed_by', 'is', null)
+  await addClaimedCreditKeys(sb, map)
+
+  return map
+}
+
+/** Nombres de las fichas reclamadas (`artists.claimed_by`); con `userId`, solo las de esa cuenta. */
+async function addClaimedCreditKeys(sb: ServiceClient, map: SelfCreditSkipMap, userId?: string) {
+  const base = sb.from('artists').select('claimed_by, name, name_display, slug')
+  const { data: claimed } = await (userId ? base.eq('claimed_by', userId) : base.not('claimed_by', 'is', null))
   for (const row of (claimed || []) as {
     claimed_by: string | null
     name: string | null
@@ -94,8 +100,83 @@ export async function loadSelfCreditSkipMap(sb: ServiceClient): Promise<SelfCred
     addSkipKey(map, row.claimed_by, row.name_display)
     addSkipKey(map, row.claimed_by, (row.slug || '').replace(/-/g, ' '))
   }
+}
 
-  return map
+function creditLine(a: unknown): string {
+  if (typeof a === 'string') return a.trim()
+  if (!Array.isArray(a)) return ''
+  return a
+    .map((x) => (x && typeof x === 'object' ? (x as { name?: string }).name : x))
+    .map((x) => String(x || '').trim())
+    .filter(Boolean)
+    .join(', ')
+}
+
+/**
+ * «+» que no cuentan para el bloqueo de los 20 en 30 días (`src/lib/saves-gate.ts`):
+ * los de una cuenta con ficha reclamada a un tema que la acredita (artista o remixer).
+ * Devuelve los ids de `saved_chart_tracks` puestos desde `sinceIso`; con `userId`,
+ * solo los de esa cuenta. El «+» se queda en Mis Tracks.
+ *
+ * Solo el claim (`artists.claimed_by`): el fichaje editorial y el de familiar no entran,
+ * porque el contador le enseñaría a la cuenta una marca que no conoce (Narciso, 22 dic 2026).
+ * El crédito sale de la fila viva del tema; si ya no existe, del snapshot del guardado.
+ */
+export async function loadOwnGateSaveIds(
+  sb: ServiceClient,
+  sinceIso: string,
+  userId?: string,
+): Promise<Set<string>> {
+  const own = new Set<string>()
+  const claimed: SelfCreditSkipMap = new Map()
+  await addClaimedCreditKeys(sb, claimed, userId)
+  const accounts = [...claimed.keys()]
+  if (!accounts.length) return own
+
+  type SaveRow = {
+    id: string
+    user_id: string
+    track_source: string
+    track_id: string
+    snapshot: { artists?: string; mix_name?: string | null } | null
+  }
+  const rows = await fetchAllPagesByCursor<SaveRow>((after, limit) => {
+    let q = sb
+      .from('saved_chart_tracks')
+      .select('id, user_id, track_source, track_id, snapshot')
+      .in('user_id', accounts)
+      .gte('created_at', sinceIso)
+    if (after) q = q.gt('id', after)
+    return q.order('id').limit(limit)
+  })
+  if (!rows.length) return own
+
+  type CreditRow = { id: string; artists: unknown; mix_name: string | null }
+  const live = new Map<string, { artists: string; mixName: string | null }>()
+  await Promise.all(
+    (
+      [
+        ['chart', 'chart_tracks'],
+        ['featured', 'chart_featured_tracks'],
+        ['vinyl', 'chart_vinyl_tracks'],
+      ] as const
+    ).map(async ([source, table]) => {
+      const ids = rows.filter((r) => r.track_source === source).map((r) => r.track_id)
+      if (!ids.length) return
+      const { data } = await selectByIds<CreditRow>(ids, (chunk) =>
+        sb.from(table).select('id, artists, mix_name').in('id', chunk),
+      )
+      for (const t of data) live.set(`${source}:${t.id}`, { artists: creditLine(t.artists), mixName: t.mix_name })
+    }),
+  )
+
+  for (const r of rows) {
+    const t = live.get(`${r.track_source}:${r.track_id}`)
+    const artists = t ? t.artists : r.snapshot?.artists
+    const mixName = t ? t.mixName : r.snapshot?.mix_name
+    if (isArtistSelfCreditSave(claimed, r.user_id, artists, mixName)) own.add(r.id)
+  }
+  return own
 }
 
 export function shouldSkipArtistSelfCredit(

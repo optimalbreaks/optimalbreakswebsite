@@ -16,10 +16,18 @@
 // El reparto de todas las cuentas se lee por cursor y se guarda 5 minutos en la
 // lambda; lo propio se pide siempre.
 // Al cliente solo van números de la propia cuenta, nunca ids ajenos.
+//
+// Ficha reclamada (22 dic 2026): el «+» de una cuenta a un tema que la acredita no
+// cuenta para los 20, ni en el número grande de aquí ni en el bloqueo
+// (`loadOwnGateSaveIds`). `own` dice cuántos lleva en la ventana. La franja y el
+// objetivo del mes siguen contando todos los «+». Con `?gate=1` responde solo el
+// recuento del bloqueo (lo pide `useSavesGate` para esas cuentas; las demás cuentan
+// en el navegador).
 // ============================================
 
 import { NextResponse } from 'next/server'
 import { getRouteUser } from '@/lib/admin-auth'
+import { loadOwnGateSaveIds } from '@/lib/artist-self-credit'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { MIN_SAVES_TO_UNLOCK, SAVES_GATE_WINDOW_DAYS, savesGateWindowStartIso } from '@/lib/saves-gate'
@@ -76,7 +84,9 @@ async function loadBoard() {
   return board
 }
 
-export async function GET() {
+const WINDOW_MS = SAVES_GATE_WINDOW_DAYS * 24 * 60 * 60 * 1000
+
+export async function GET(req: Request) {
   const auth = await getRouteUser()
   if (!auth.ok) return auth.response
   const userId = auth.userId
@@ -84,23 +94,52 @@ export async function GET() {
     const svc = createServiceSupabase()
     const now = Date.now()
     const windowStart = Date.parse(savesGateWindowStartIso(now))
+
+    // Solo el bloqueo: los «+» de la ventana sin los propios, y hasta cuándo sigue abierta.
+    if (new URL(req.url).searchParams.get('gate') === '1') {
+      const since = new Date(windowStart).toISOString()
+      const [rows, own] = await Promise.all([
+        fetchAllPagesByCursor<{ id: string; created_at: string }>((after, limit) => {
+          let q = svc.from('saved_chart_tracks').select('id, created_at').eq('user_id', userId).gte('created_at', since).order('id').limit(limit)
+          if (after) q = q.gt('id', after)
+          return q
+        }),
+        loadOwnGateSaveIds(svc, since, userId),
+      ])
+      const ts = rows.filter((r) => !own.has(r.id)).map((r) => Date.parse(r.created_at)).sort((x, y) => y - x)
+      return NextResponse.json(
+        {
+          count: ts.length,
+          own: rows.length - ts.length,
+          min: MIN_SAVES_TO_UNLOCK,
+          openUntil: ts.length >= MIN_SAVES_TO_UNLOCK ? ts[MIN_SAVES_TO_UNLOCK - 1] + WINDOW_MS : null,
+        },
+        { headers: { 'Cache-Control': 'private, no-store' } },
+      )
+    }
+
     // El mes natural de Madrid puede empezar antes que la ventana (día 31). Madrid va
     // 1 o 2 h por delante de UTC: con 3 h de margen entra entero el día 1.
     const month = dayKey(now).slice(0, 7)
     const monthFloor = Date.parse(`${month}-01T00:00:00Z`) - 3 * 3_600_000
     const since = new Date(Math.min(windowStart, monthFloor)).toISOString()
-    const [rows, b] = await Promise.all([
+    const [rows, ownIds, b] = await Promise.all([
       fetchAllPagesByCursor<{ id: string; created_at: string }>((after, limit) => {
         let q = svc.from('saved_chart_tracks').select('id, created_at').eq('user_id', userId).gte('created_at', since).order('id').limit(limit)
         if (after) q = q.gt('id', after)
         return q
       }),
+      loadOwnGateSaveIds(svc, since, userId),
       loadBoard(),
     ])
-    const mine = rows.filter((r) => Date.parse(r.created_at) >= windowStart)
+    const inWindow = rows.filter((r) => Date.parse(r.created_at) >= windowStart)
+    // El número grande y el aviso de caducidad son los del bloqueo: sin los «+» a temas
+    // propios de una ficha reclamada. La franja y el objetivo del mes no cambian.
+    const mine = inWindow.filter((r) => !ownIds.has(r.id))
     const count = mine.length
+    const own = inWindow.length - count
     const perDay = new Map<string, number>()
-    for (const r of mine) {
+    for (const r of inWindow) {
       const k = dayKey(r.created_at)
       perDay.set(k, (perDay.get(k) ?? 0) + 1)
     }
@@ -113,12 +152,12 @@ export async function GET() {
     others.sort((x, y) => y - x)
     // Base = cuentas con al menos un «+» en la ventana (con todas las cuentas,
     // un solo voto ya daba Top 25 %: el 21 dic votaban 46 de 219).
-    const total = others.length + (count > 0 ? 1 : 0)
+    const total = others.length + (inWindow.length > 0 ? 1 : 0)
     const above = others.filter((n) => n > score).length
 
     // Franja: cuentas por delante < pct % de los que votan. Sin votos, sin franja.
     let tier: number | null = null
-    if (count > 0) for (const pct of TIERS) if (above < (pct / 100) * total) { tier = pct; break }
+    if (inWindow.length > 0) for (const pct of TIERS) if (above < (pct / 100) * total) { tier = pct; break }
 
     // Cuántos puntos faltan para la franja de encima (Top 75 → 50 → 25 → 5).
     // Son «+» en días que aún no han llegado al tope, no «+» de golpe.
@@ -136,12 +175,12 @@ export async function GET() {
     let dropInHours: number | null = null
     if (count >= MIN_SAVES_TO_UNLOCK) {
       const ts = mine.map((r) => Date.parse(r.created_at)).sort((x, y) => y - x)
-      const dropAt = ts[MIN_SAVES_TO_UNLOCK - 1] + SAVES_GATE_WINDOW_DAYS * 24 * 60 * 60 * 1000
+      const dropAt = ts[MIN_SAVES_TO_UNLOCK - 1] + WINDOW_MS
       dropInHours = Math.max(0, Math.round(((dropAt - now) / 3_600_000) * 10) / 10)
     }
 
     return NextResponse.json(
-      { count, min: MIN_SAVES_TO_UNLOCK, days: SAVES_GATE_WINDOW_DAYS, score, cap: DAILY_CAP, todayLeft, tier, next, dropInHours, monthDays, monthGoal: MONTH_GOAL_DAYS },
+      { count, own, min: MIN_SAVES_TO_UNLOCK, days: SAVES_GATE_WINDOW_DAYS, score, cap: DAILY_CAP, todayLeft, tier, next, dropInHours, monthDays, monthGoal: MONTH_GOAL_DAYS },
       { headers: { 'Cache-Control': 'private, no-store' } },
     )
   } catch (e) {
