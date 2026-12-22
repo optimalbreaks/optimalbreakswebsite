@@ -14,6 +14,8 @@
 // y el nombre de quien ganó. Un ganador por mes (el primero). No sale solo al
 // cerrar: se nombra a mano tras mirar la tabla (`scripts/top-users-winner.mjs`);
 // hasta entonces el marco dice «Por anunciar».
+// Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
+// anuncia el mes que Narciso ha dicho. Diciembre de 2026: un CD de DJ Žaibas.
 // ============================================
 
 'use client'
@@ -153,6 +155,42 @@ const LEAGUE_NOTES: Array<{ es: string; en: string; onlyMonth?: string }> = [
   },
 ]
 
+/**
+ * Premio de cada mes (`YYYY-MM`). Solo entra aquí lo que Narciso ha dicho:
+ * un mes sin línea no anuncia premio. `itemEs/En` es el premio en corto (sale
+ * también en el marco del mes); `byEs/En`, quién lo regala; `line*`, las dos
+ * cosas en minúscula para el bloque de premios; `blurb*`, una frase.
+ * `cover` va por `/api/og/image-proxy` (carátula de Beatport).
+ */
+const LEAGUE_PRIZES: Record<string, {
+  itemEs: string
+  itemEn: string
+  byEs: string
+  byEn: string
+  lineEs: string
+  lineEn: string
+  blurbEs: string
+  blurbEn: string
+  cover: string
+  links: Array<{ es: string; en: string; path: string }>
+}> = {
+  '2026-12': {
+    itemEs: 'Un CD',
+    itemEn: 'A CD',
+    byEs: 'Regalo de DJ Žaibas',
+    byEn: 'A gift from DJ Žaibas',
+    lineEs: 'un CD, regalo de DJ Žaibas',
+    lineEn: 'a CD, a gift from DJ Žaibas',
+    blurbEs: 'DJ Žaibas, que acaba de publicar el álbum Virtual Ascent, regala un CD a quien acabe diciembre en el primer puesto.',
+    blurbEn: 'DJ Žaibas, who has just released the album Virtual Ascent, is giving a CD to whoever ends December in first place.',
+    cover: 'https://geo-media.beatport.com/image_size/500x500/105cb7ad-553c-4948-91b0-6e472f9d8969.jpg',
+    links: [
+      { es: 'Leer el artículo →', en: 'Read the article →', path: '/blog/dj-zaibas-virtual-ascent' },
+      { es: 'Ficha de DJ Žaibas →', en: 'DJ Žaibas profile →', path: '/artists/dj-zaibas' },
+    ],
+  },
+}
+
 const TOTAL_HELP = {
   es: 'La media de las siete columnas. Todas pesan lo mismo.',
   en: 'The average of the seven columns. They all weigh the same.',
@@ -231,6 +269,9 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
     ? hallYearPick
     : hallYears[hallYears.length - 1] ?? ''
   const hallMonths = hall.filter((item) => item.month.startsWith(`${hallYear}-`))
+  // Premio del mes en juego, si Narciso ya lo ha dicho.
+  const prize = view?.month ? LEAGUE_PRIZES[view.month] ?? null : null
+  const prizeMonth = view?.month ? monthOnlyLabel(view.month, es) : ''
   const inTop = Boolean(me && me.rank !== null && me.rank <= topSize)
   const showOutsideRow = Boolean(me && !inTop)
   const rows = Array.from({ length: topSize }, (_, i) => i + 1)
@@ -356,9 +397,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   ))}
                 </div>
               </div>
-              <ul className="m-0 flex list-none gap-4 overflow-x-auto p-4">
+              <div className="flex flex-col lg:flex-row">
+              <ul className="m-0 flex min-w-0 flex-1 list-none items-start gap-4 overflow-x-auto p-4">
                 {hallMonths.map((item) => {
                   const label = monthOnlyLabel(item.month, es)
+                  const monthPrize = LEAGUE_PRIZES[item.month]
                   const caption = item.status === 'named'
                     ? item.name || (es ? 'Ganador anónimo' : 'Anonymous winner')
                     : item.status === 'pending'
@@ -381,10 +424,58 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                       >
                         {caption}
                       </div>
+                      {monthPrize && (
+                        <div
+                          className="mt-1.5 border-t-2 border-dashed border-[var(--ink)] pt-1.5"
+                          style={{ ...MONO, fontWeight: 700, fontSize: '11px', lineHeight: 1.25 }}
+                        >
+                          {es ? `Premio: ${monthPrize.itemEs}` : `Prize: ${monthPrize.itemEn}`}
+                        </div>
+                      )}
                     </li>
                   )
                 })}
               </ul>
+
+              {/* Premio del mes en juego */}
+              {prize && (
+                <div className="flex shrink-0 gap-3 border-t-[3px] border-[var(--ink)] bg-[var(--yellow)] p-4 lg:w-[460px] lg:border-l-[3px] lg:border-t-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/api/og/image-proxy?src=${encodeURIComponent(prize.cover)}`}
+                    alt=""
+                    loading="lazy"
+                    className="h-24 w-24 shrink-0 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] object-cover shadow-[4px_4px_0_var(--ink)] sm:h-28 sm:w-28"
+                  />
+                  <div className="min-w-0">
+                    <div style={{ ...HEAD, fontSize: '10px', color: 'var(--red)' }}>
+                      {es ? `Premio de ${prizeMonth}` : `${prizeMonth} prize`}
+                    </div>
+                    <h3 className="m-0 mt-1" style={{ ...DISPLAY, fontSize: 'clamp(17px, 2.4vw, 22px)', lineHeight: 1.1 }}>
+                      {es ? prize.itemEs : prize.itemEn}
+                    </h3>
+                    <div className="mt-1" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.3 }}>
+                      {es ? prize.byEs : prize.byEn}
+                    </div>
+                    <p className="m-0 mt-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.45 }}>
+                      {es ? prize.blurbEs : prize.blurbEn}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                      {prize.links.map((link) => (
+                        <Link
+                          key={link.path}
+                          href={`/${lang}${link.path}`}
+                          className="text-[var(--ink)] underline underline-offset-2 hover:text-[var(--red)]"
+                          style={{ ...MONO, fontWeight: 700, fontSize: '12px' }}
+                        >
+                          {es ? link.es : link.en}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+              </div>
             </div>
           )}
 
@@ -750,6 +841,14 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   {es
                     ? 'Gana el primer puesto. El premio puede ser entradas, camisetas, un CD o un vinilo. Antes de anunciarlo revisamos la tabla cerrada; después su nombre y su foto salen arriba, en «Ganador del mes».'
                     : 'First place wins. The prize can be tickets, T-shirts, a CD or a vinyl record. We review the closed table before announcing it; then the name and photo go up top, under "Winner of the month".'}
+                  {prize && (
+                    <>
+                      {' '}
+                      {es
+                        ? `Premio de ${prizeMonth}: ${prize.lineEs}.`
+                        : `${prizeMonth} prize: ${prize.lineEn}.`}
+                    </>
+                  )}
                 </p>
               </li>
               <li className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)]">
