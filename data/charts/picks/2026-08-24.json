@@ -46,28 +46,6 @@
       "sort_order": 2
     },
     {
-      "title": "Sunray Echo SIDE C",
-      "mix_name": "Original Mix",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/sunray-echo-side-c/29841411",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/d72a5170-a3d7-431e-964a-b257dafb474d.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/49b520bc-dd02-4972-b43d-eebbe2ea3607.LOFI.mp3",
-      "bpm": 130,
-      "music_key": "G Minor",
-      "release_year": 2026,
-      "release_date": "2026-08-24",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 3
-    },
-    {
       "title": "Pattern Siren",
       "mix_name": "Original Mix",
       "artists": [
@@ -1086,28 +1064,6 @@
       "note_en": "",
       "note_es": "",
       "sort_order": 48
-    },
-    {
-      "title": "Давай Вперёд (BREAKS С MIX)",
-      "mix_name": "BREAKS С MIX",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/breaks-mix/29883702",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/91da2bfb-266d-458c-842b-17cdd25af856.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/d8850e3c-4804-4383-80eb-1c5c056d8dc8.LOFI.mp3",
-      "bpm": 128,
-      "music_key": "G Minor",
-      "release_year": 2026,
-      "release_date": "2026-08-27",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 49
     },
     {
       "title": "Follow the Frequency",

@@ -181,28 +181,6 @@
       "sort_order": 8
     },
     {
-      "title": "Push The Vibe (VOCAL A MIX)",
-      "mix_name": "VOCAL A MIX",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/push-the-vibe-vocal-a-mix/29084059",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/a82b52e7-805a-4b96-8341-05fc23286a18.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/55adf386-f997-4836-b46d-53f6eec51d3a.LOFI.mp3",
-      "bpm": 126,
-      "music_key": "F Major",
-      "release_year": 2026,
-      "release_date": "2026-06-02",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 9
-    },
-    {
       "title": "London Massive",
       "mix_name": "Original Mix",
       "artists": [
@@ -887,28 +865,6 @@
       "note_en": "",
       "note_es": "",
       "sort_order": 38
-    },
-    {
-      "title": "All's Yours (PIANO MIX)",
-      "mix_name": "PIANO MIX",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/alls-yours-piano-mix/29083981",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/b6a53d7c-0eae-4145-9541-be2a0d1b47ef.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/f9283b9b-64ed-4628-ab78-abca440b6bb5.LOFI.mp3",
-      "bpm": 132,
-      "music_key": "G Minor",
-      "release_year": 2026,
-      "release_date": "2026-06-04",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 39
     },
     {
       "title": "Flying South",

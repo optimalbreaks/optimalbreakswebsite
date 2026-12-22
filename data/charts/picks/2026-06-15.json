@@ -805,50 +805,6 @@
       "sort_order": 35
     },
     {
-      "title": "Each Layer Lifts You Higher (BREAKS B MIX)",
-      "mix_name": "BREAKS B MIX",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/each-layer-lifts-you-higher-breaks-b-mix/29319995",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/7f89afe1-f6b4-4e02-8367-d202573354c7.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/ae328d2f-3be6-4144-aac0-6ef1d50cf3f9.LOFI.mp3",
-      "bpm": 129,
-      "music_key": "G Minor",
-      "release_year": 2026,
-      "release_date": "2026-06-19",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 36
-    },
-    {
-      "title": "Come With Me",
-      "mix_name": "Original Mix",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/come-with-me/29319358",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/79371a02-e9c6-4aa5-a988-b826074dd1d4.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/367cd614-5a80-44a7-9485-6ab0564e8690.LOFI.mp3",
-      "bpm": 132,
-      "music_key": "E Major",
-      "release_year": 2026,
-      "release_date": "2026-06-19",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 37
-    },
-    {
       "title": "TIC TAC",
       "mix_name": "Original Mix",
       "artists": [
@@ -2313,28 +2269,6 @@
       "note_en": "",
       "note_es": "",
       "sort_order": 102
-    },
-    {
-      "title": "Time is Illusion (BREAKS DUB MIX)",
-      "mix_name": "BREAKS DUB MIX",
-      "artists": [
-        {
-          "name": "ESSIGI"
-        }
-      ],
-      "label": "DistroKid",
-      "platform": "beatport",
-      "link_url": "https://www.beatport.com/track/time-is-illusion-breaks-dub-mix/29351398",
-      "link_label": "",
-      "artwork_url": "https://geo-media.beatport.com/image_size/250x250/63a6058b-eced-4bb2-99a3-63394611c477.jpg",
-      "sample_url": "https://geo-samples.beatport.com/track/bc3991e6-36c6-4537-b072-26687d4faae3.LOFI.mp3",
-      "bpm": 130,
-      "music_key": "G Minor",
-      "release_year": 2026,
-      "release_date": "2026-06-20",
-      "note_en": "",
-      "note_es": "",
-      "sort_order": 103
     },
     {
       "title": "Run It Back",

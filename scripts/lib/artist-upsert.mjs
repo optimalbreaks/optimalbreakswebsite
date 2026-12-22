@@ -39,8 +39,12 @@ export function loadEnvLocal() {
   }
 }
 
-/** Fichas que el artista pidió no tener. Canciones sí; UPSERT de perfil no. Ver `.cursor/rules/artistas-opt-out-perfil.mdc`. */
-export const ARTIST_PROFILE_VETO_SLUGS = new Set(['vazteria-x'])
+/**
+ * Fichas que no se crean. `vazteria-x` lo pidió él: canciones sí, perfil no.
+ * `essigi` está fuera del todo (22 dic 2026, artista no real, música generada con IA).
+ * Ver `.cursor/rules/artistas-opt-out-perfil.mdc`.
+ */
+export const ARTIST_PROFILE_VETO_SLUGS = new Set(['vazteria-x', 'essigi'])
 
 export function isArtistProfileVetoed(slugOrName) {
   const s = String(slugOrName || '')

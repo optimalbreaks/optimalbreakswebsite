@@ -26,6 +26,18 @@ Lista de **opt-out de ficha**, no de catálogo musical. Ampliar **solo** si el u
 
 Si el bootstrap de charts (≥ 3 créditos) lo propone como alta: **saltar**. Si el editor pide ficha: recordar el opt-out y no crearla.
 
+## Fuera del todo: ficha y canciones (no es un opt-out)
+
+Caso distinto al de arriba. Lo decide Narciso; no se amplía por sospecha del agente.
+
+| Nombre | Slug | Beatport | Motivo |
+|--------|------|----------|--------|
+| **ESSIGI** | `essigi` | id `856905` | 22 dic 2026: Narciso lo identifica como un artista no real, con música generada por IA. Se borró la ficha, el retrato y sus 10 temas de `chart_featured_tracks` (todos suyos en solitario, sello DistroKid). Sus picks salieron de `data/charts/picks/`. |
+
+- No recrear la ficha ni dar de alta temas suyos: ni por el chat, ni con `featured-import`, ni aprobándolos en `/administrator/imports`. Un tema suyo que llegue a Por aprobar se descarta.
+- La ficha está vetada en `ARTIST_PROFILE_VETO_SLUGS` (`scripts/lib/artist-upsert.mjs`). Para los temas no hay filtro en el código: un lanzamiento nuevo sigue cayendo en Por aprobar como cualquier otro de fuera de los 140.
+- Los dos «+» que Gruv42 le puso el 2 jun 2026 no se borraron. Siguen en su Mis Tracks, que es pública, por el snapshot.
+
 ## Auditorías «artistas sin ficha» (Mis Tracks admin)
 
 Al cruzar los saves de `contacto@eskaladigital.com` con nombres que no resuelven slug en `/artists`, **Vazteria X** suele salir arriba del ranking (muchos «+» en sus propios temas). **No** es candidato a ficha: excluir siempre de listas «missing profile», prioridades de bootstrap y propuestas del agente. Las **canciones** siguen en charts, saves y Top 100; la **persona** no tiene perfil.
