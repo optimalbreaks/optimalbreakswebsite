@@ -1,9 +1,9 @@
 // ============================================
 // OPTIMAL BREAKS — Top Users (liga de usuarios, 22 dic 2026)
 // ----------------------------------------------
-// Devuelve el tamaño del Top (15), cuántos usuarios activos compiten y, si hay
-// sesión no admin, la posición y las 7 notas de la propia cuenta.
-// Nunca envía IDs, nombres ni notas de otros usuarios.
+// Una cuenta normal recibe su puesto y sus notas. Una cuenta admin recibe,
+// además, el nombre público y las notas del Top 15. Nunca el id ni el correo,
+// y nunca esos datos si quien pide no es admin.
 // ============================================
 
 import { NextResponse } from 'next/server'

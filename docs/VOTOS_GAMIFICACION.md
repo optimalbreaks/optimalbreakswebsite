@@ -181,7 +181,7 @@ Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y emp
 - **Página Top Users implementada el 22 dic 2026 (`/[lang]/topusers`, `GET /api/top-users`, `src/components/TopUsersLeague.tsx`, `src/lib/user-league.ts`):**
   - Enlace en el desplegable «My Breaks» y en el menú de navegación (`nav.topusers`).
   - **Tabla:** Top **15** + fila propia abajo con su puesto real si la cuenta está fuera del Top 15 (o `—` si tiene 0 actividad). Arriba del todo, tarjeta resumen con sus 7 notas para que en móvil se lean sin scroll lateral.
-  - **Privacidad estricta:** `/api/top-users` solo devuelve `topSize`, `totalUsers`, `windowDays`, `isAdmin` y el objeto `me` de la propia cuenta. Las demás filas se pintan como `Usuario anónimo #N` con `?` en las 7 columnas y en `Total`. Las cuentas admin (Optimal Breaks) no entran en el ranking.
+  - **Privacidad:** una cuenta normal recibe solo `topSize`, `totalUsers`, `windowDays`, `isAdmin` y su objeto `me`. Las demás filas se pintan como `Usuario anónimo #N` con `?`. La cuenta admin no entra en el ranking, pero sí recibe `rows` con el nombre público y las notas del Top 15 (nunca el id ni el correo). El resto de cuentas no recibe `rows`.
   - **Escalas secretas (0–10, 1 decimal; Total = media de las 7, 2 decimales; ventana móvil de 30 días de Madrid; caché de 5 min en la lambda):**
     1. **Fidelidad:** días activos distintos (unión de `user_active_days` + días con voto + días con escucha) sobre 30 → 30 días = 10.
     2. **Votos:** «+» con tope de 5/día → 100 con tope = 10.
@@ -190,7 +190,7 @@ Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y emp
     5. **Criterio:** proporción de «+» con escucha previa (mirando hasta 60 días atrás, `play <= save + 5 s`) ponderada por `min(1, votos / 10)` → 10+ votos todos escuchados = 10.
     6. **Al día:** novedades distintas escuchadas (`chart_featured_tracks.release_date` de los últimos 30 días) con tope de 10/día → 60 con tope = 10.
     7. **Compartir:** filas en `share_events` con tope de 2/día → 15 con tope = 10.
-  - Las fórmulas no se enseñan en la UI. La chapa Top X % y el objetivo del mes se quedan en «My Breaks».
+  - El botón «i» de cada columna dice qué mide, sin la fórmula exacta ni los topes. La chapa Top X % y el objetivo del mes se quedan en «My Breaks».
 
 ## Ideas para incentivar (ninguna decidida)
 

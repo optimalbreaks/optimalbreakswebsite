@@ -70,7 +70,8 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 // 7 columnas de 0 a 10 sobre los últimos 30 días de Madrid, media aritmética.
 // Todas llevan tope diario para que un volcado o una cola dejada toda la noche
 // no gane. Las cuentas admin (Optimal Breaks) no entran.
-// Al cliente SOLO va la fila propia y cuántas filas hay: nunca datos de otros.
+// Al cliente normal solo va su fila. La cuenta admin recibe, además, el nombre
+// y las notas del Top 15. Nunca el id ni el correo.
 
 export const LEAGUE_WINDOW_DAYS = 30
 export const LEAGUE_TOP_SIZE = 15
@@ -101,6 +102,14 @@ export interface LeagueScores {
   shares: number
 }
 
+/** Una fila del Top 15. Solo viaja al navegador si quien pide es admin. */
+export interface LeagueAdminRow {
+  rank: number
+  name: string
+  scores: LeagueScores
+  total: number
+}
+
 export interface LeagueView {
   topSize: number
   totalUsers: number
@@ -111,6 +120,8 @@ export interface LeagueView {
     scores: LeagueScores
     total: number
   } | null
+  /** Presente solo en la respuesta de una cuenta admin. */
+  rows?: LeagueAdminRow[]
 }
 
 const ZERO_SCORES: LeagueScores = {
@@ -398,8 +409,9 @@ async function loadLeagueBoard(svc: Svc) {
 }
 
 /**
- * Devuelve solo la vista permitida para el navegador: tamaño de la tabla,
- * cuántas cuentas compiten y, si hay sesión (no admin), la fila propia.
+ * Devuelve la vista permitida para el navegador. Una cuenta normal recibe su
+ * fila. Una cuenta admin recibe, además, el nombre público y las notas del
+ * Top 15. El id y el correo no salen.
  */
 export async function loadUserLeagueView(svc: Svc, userId: string | null): Promise<LeagueView> {
   const board = await loadLeagueBoard(svc)
@@ -408,7 +420,31 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
     return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: false, me: null }
   }
   if (board.adminIds.has(userId)) {
-    return { topSize, totalUsers: board.totalUsers, windowDays: LEAGUE_WINDOW_DAYS, isAdmin: true, me: null }
+    const top = [...board.byUser.values()]
+      .filter((row) => row.rank <= topSize)
+      .sort((a, b) => a.rank - b.rank)
+    const ids = top.map((row) => row.userId)
+    const names = new Map<string, string>()
+    if (ids.length > 0) {
+      const { data } = await svc.from('profiles').select('id, display_name, username').in('id', ids)
+      for (const row of data ?? []) {
+        const name = (row.display_name || '').trim() || (row.username || '').trim()
+        if (name) names.set(row.id, name)
+      }
+    }
+    return {
+      topSize,
+      totalUsers: board.totalUsers,
+      windowDays: LEAGUE_WINDOW_DAYS,
+      isAdmin: true,
+      me: null,
+      rows: top.map((row) => ({
+        rank: row.rank,
+        name: names.get(row.userId) || '',
+        scores: row.scores,
+        total: row.total,
+      })),
+    }
   }
   const mine = board.byUser.get(userId)
   return {

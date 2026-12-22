@@ -2,8 +2,9 @@
 // OPTIMAL BREAKS — Top Users (liga de usuarios, 22 dic 2026)
 // ----------------------------------------------
 // Tabla estilo liga del concurso: Top 15 + fila propia abajo si está fuera.
-// Los demás usuarios salen siempre como «Usuario anónimo #N» y «?» en todas
-// las casillas. Las fórmulas no se explican en la UI.
+// Una cuenta normal ve las demás filas como «Usuario anónimo #N» y «?».
+// Una cuenta admin ve el nombre público y las notas de cada fila.
+// El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
 // ============================================
 
 'use client'
@@ -12,7 +13,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
 import type { Locale } from '@/lib/i18n-config'
-import type { LeagueScores, LeagueView } from '@/lib/user-league'
+import type { LeagueAdminRow, LeagueScores, LeagueView } from '@/lib/user-league'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = {
@@ -31,15 +32,62 @@ const HEAD = {
 
 type FacetKey = keyof LeagueScores
 
-const FACETS: Array<{ key: FacetKey; es: string; en: string }> = [
-  { key: 'fidelity', es: 'Fidelidad', en: 'Loyalty' },
-  { key: 'votes', es: 'Votos', en: 'Votes' },
-  { key: 'listens', es: 'Escucha', en: 'Listening' },
-  { key: 'time', es: 'Tiempo', en: 'Time' },
-  { key: 'taste', es: 'Criterio', en: 'Taste' },
-  { key: 'fresh', es: 'Al día', en: 'Up to date' },
-  { key: 'shares', es: 'Compartir', en: 'Sharing' },
+const FACETS: Array<{ key: FacetKey; es: string; en: string; helpEs: string; helpEn: string }> = [
+  {
+    key: 'fidelity',
+    es: 'Fidelidad',
+    en: 'Loyalty',
+    helpEs: 'Días distintos de los últimos 30 en los que has entrado o has tenido actividad. Cuantos más días, más puntos. Entrar muchas veces el mismo día no suma más.',
+    helpEn: 'Distinct days in the last 30 on which you visited or did something. More days means more points. Visiting many times on the same day does not add more.',
+  },
+  {
+    key: 'votes',
+    es: 'Votos',
+    en: 'Votes',
+    helpEs: 'Tus «+» de los últimos 30 días. Cada día cuenta hasta un tope, así que guardar muchos temas de golpe no llena la columna.',
+    helpEn: 'Your saves over the last 30 days. Each day counts up to a cap, so saving a lot of tracks at once does not fill the column.',
+  },
+  {
+    key: 'listens',
+    es: 'Escucha',
+    en: 'Listening',
+    helpEs: 'Temas distintos que has puesto a sonar. Cada día cuenta hasta un tope: dejar la lista sonando toda la noche no llena la columna.',
+    helpEn: 'Distinct tracks you have played. Each day counts up to a cap, so leaving a playlist running all night does not fill the column.',
+  },
+  {
+    key: 'time',
+    es: 'Tiempo',
+    en: 'Time',
+    helpEs: 'Minutos que ha sonado la música en tu cuenta. Cuenta el audio de la web. Los vídeos de YouTube y SoundCloud no suman. Cada día tiene un tope.',
+    helpEn: 'Minutes of music played on your account. It counts audio hosted on the site. YouTube and SoundCloud videos do not. Each day has a cap.',
+  },
+  {
+    key: 'taste',
+    es: 'Criterio',
+    en: 'Taste',
+    helpEs: 'Qué parte de tus «+» la habías escuchado antes de votar. Votar sin escuchar deja esta columna baja.',
+    helpEn: 'How much of what you saved you had listened to first. Saving without listening keeps this column low.',
+  },
+  {
+    key: 'fresh',
+    es: 'Al día',
+    en: 'Up to date',
+    helpEs: 'Novedades de los últimos 30 días que has escuchado. Cada día cuenta hasta un tope.',
+    helpEn: 'Releases from the last 30 days that you have played. Each day counts up to a cap.',
+  },
+  {
+    key: 'shares',
+    es: 'Compartir',
+    en: 'Sharing',
+    helpEs: 'Veces que has pulsado compartir. Cada día cuenta hasta un tope, y repetir el mismo enlace el mismo día no suma.',
+    helpEn: 'Times you have tapped share. Each day counts up to a cap, and sharing the same link again on the same day does not add.',
+  },
 ]
+
+const TOTAL_HELP = {
+  es: 'La media de las siete columnas. Todas pesan lo mismo.',
+  en: 'The average of the seven columns. They all weigh the same.',
+}
 
 function fmt1(n: number, es: boolean): string {
   const s = n.toFixed(1)
@@ -56,6 +104,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const { user, loading: authLoading } = useAuth()
   const [view, setView] = useState<LeagueView | null>(null)
   const [error, setError] = useState(false)
+  const [help, setHelp] = useState<FacetKey | 'total' | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -76,10 +125,18 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const loading = view === null && !error
 
   const me = view?.me ?? null
+  const adminRows: LeagueAdminRow[] | null = view?.isAdmin && Array.isArray(view.rows) ? view.rows : null
   const topSize = view?.topSize ?? 15
   const inTop = Boolean(me && me.rank !== null && me.rank <= topSize)
   const showOutsideRow = Boolean(me && !inTop)
   const rows = Array.from({ length: topSize }, (_, i) => i + 1)
+  const openFacet = help && help !== 'total' ? FACETS.find((facet) => facet.key === help) ?? null : null
+  const openHelpTitle = help === 'total' ? 'Total' : openFacet ? (es ? openFacet.es : openFacet.en) : ''
+  const openHelpText = help === 'total'
+    ? (es ? TOTAL_HELP.es : TOTAL_HELP.en)
+    : openFacet
+      ? (es ? openFacet.helpEs : openFacet.helpEn)
+      : ''
 
   const stats = [
     {
@@ -123,9 +180,13 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 className="mt-4 mb-0 max-w-[650px]"
                 style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 18px)', lineHeight: 1.6 }}
               >
-                {es
-                  ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Solo tú ves tu puesto y tus notas; todos los demás aparecen ocultos. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
-                  : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your rank and scores; everyone else stays hidden. Listen, vote, drop by often and share to figure out how to climb.'}
+                {view?.isAdmin
+                  ? es
+                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
+                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
+                  : es
+                    ? 'Siete baremos de 0 a 10 sobre los últimos 30 días y una media final. Solo tú ves tu puesto y tus notas; todos los demás aparecen ocultos. El botón i de cada columna dice qué mide. Escucha, vota, entra a menudo y comparte para descubrir cómo subir.'
+                    : 'Seven scores from 0 to 10 over the last 30 days and an overall average. Only you see your rank and scores; everyone else stays hidden. The i button on each column says what it measures. Listen, vote, drop by often and share to figure out how to climb.'}
               </p>
             </div>
 
@@ -176,8 +237,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           {view?.isAdmin && (
             <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
               {es
-                ? 'Tu cuenta es de administración (Optimal Breaks) y no entra en la clasificación. Aquí ves la misma tabla anónima que ve cualquier visitante.'
-                : 'Your account is an admin account (Optimal Breaks) and does not compete in the league. You see the same anonymous table as everyone else.'}
+                ? 'Tu cuenta es de administración (Optimal Breaks) y no entra en la clasificación. Ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes.'
+                : 'Your account is an admin account (Optimal Breaks) and does not compete in the league. You see the name and scores of the Top 15. Everyone else still sees question marks.'}
             </div>
           )}
 
@@ -228,6 +289,20 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             </p>
           )}
 
+          {openHelpText && (
+            <p
+              role="note"
+              className="mb-4 border-[3px] border-[var(--ink)] bg-[var(--yellow)] px-4 py-3"
+              style={{ ...MONO, fontSize: '14px', lineHeight: 1.5 }}
+            >
+              <span style={{ fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase' }}>
+                {openHelpTitle}
+                {' · '}
+              </span>
+              {openHelpText}
+            </p>
+          )}
+
           {/* Tabla estilo concurso */}
           <div className="overflow-x-auto border-4 border-[var(--ink)] bg-[var(--paper)] shadow-[8px_8px_0_var(--ink)]">
             <table className="w-full min-w-[780px] border-collapse text-left">
@@ -241,14 +316,28 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   </th>
                   {FACETS.map((f) => (
                     <th key={f.key} className="py-3 px-2 text-center whitespace-nowrap" style={HEAD}>
-                      {es ? f.es : f.en}
+                      <span className="inline-flex items-center justify-center gap-1">
+                        {es ? f.es : f.en}
+                        <ColumnInfo
+                          open={help === f.key}
+                          label={es ? `Qué mide ${f.es}` : `What ${f.en} measures`}
+                          onClick={() => setHelp((current) => (current === f.key ? null : f.key))}
+                        />
+                      </span>
                     </th>
                   ))}
                   <th
                     className="py-3 px-3 text-center border-l-[3px] border-[var(--paper)] bg-[var(--ink)] text-[var(--yellow)] whitespace-nowrap"
                     style={HEAD}
                   >
-                    Total
+                    <span className="inline-flex items-center justify-center gap-1">
+                      Total
+                      <ColumnInfo
+                        open={help === 'total'}
+                        label={es ? 'Qué es el total' : 'What the total is'}
+                        onClick={() => setHelp((current) => (current === 'total' ? null : 'total'))}
+                      />
+                    </span>
                   </th>
                 </tr>
               </thead>
@@ -298,7 +387,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             </span>
                           </td>
                           <td className="py-3 px-3">
-                            {isMe ? (
+                            {adminRows ? (
+                              <span style={{ ...DISPLAY, fontSize: '13px' }}>
+                                {adminRows.find((row) => row.rank === pos)?.name || (es ? 'Sin nombre' : 'No name')}
+                              </span>
+                            ) : isMe ? (
                               <div className="flex items-center gap-2">
                                 <span
                                   className="inline-block border-2 border-[var(--ink)] bg-[var(--ink)] px-2 py-0.5 text-[var(--yellow)]"
@@ -316,30 +409,30 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                               </span>
                             )}
                           </td>
-                          {FACETS.map((f) => (
-                            <td
-                              key={f.key}
-                              className="py-3 px-2 text-center"
-                              style={{ ...DISPLAY, fontSize: isMe ? '15px' : '14px' }}
-                            >
-                              {isMe && me ? (
-                                fmt1(me.scores[f.key], es)
-                              ) : (
-                                <span className="opacity-45" aria-label={es ? 'Oculto' : 'Hidden'}>?</span>
-                              )}
-                            </td>
-                          ))}
+                          {FACETS.map((f) => {
+                            const adminRow = adminRows?.find((row) => row.rank === pos)
+                            const shown = adminRow ? fmt1(adminRow.scores[f.key], es) : isMe && me ? fmt1(me.scores[f.key], es) : null
+                            return (
+                              <td
+                                key={f.key}
+                                className="py-3 px-2 text-center"
+                                style={{ ...DISPLAY, fontSize: shown ? '15px' : '14px' }}
+                              >
+                                {shown ?? <span className="opacity-45" aria-label={es ? 'Oculto' : 'Hidden'}>?</span>}
+                              </td>
+                            )
+                          })}
                           <td
                             className={`py-3 px-3 text-center border-l-[3px] border-[var(--ink)] ${
                               isMe ? 'bg-[var(--acid)] text-[var(--ink)]' : ''
                             }`}
-                            style={{ ...DISPLAY, fontSize: isMe ? '17px' : '15px' }}
+                            style={{ ...DISPLAY, fontSize: isMe || adminRows ? '17px' : '15px' }}
                           >
-                            {isMe && me ? (
-                              fmt2(me.total, es)
-                            ) : (
-                              <span className="opacity-45" aria-label={es ? 'Oculto' : 'Hidden'}>?</span>
-                            )}
+                            {adminRows
+                              ? fmt2(adminRows.find((row) => row.rank === pos)?.total ?? 0, es)
+                              : isMe && me
+                                ? fmt2(me.total, es)
+                                : <span className="opacity-45" aria-label={es ? 'Oculto' : 'Hidden'}>?</span>}
                           </td>
                         </tr>
                       )
@@ -406,8 +499,12 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           <div className="mt-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <p className="m-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
               {es
-                ? 'La tabla se actualiza con los últimos 30 días de actividad y no muestra datos ni notas de ningún otro usuario. Las fórmulas de cada columna son secretas.'
-                : 'The table refreshes on a rolling 30-day window and never reveals any other user’s identity or scores. The exact formula behind each column is kept secret.'}
+                ? view?.isAdmin
+                  ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas sigue viendo interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                  : 'La tabla se actualiza con los últimos 30 días de actividad y no muestra datos ni notas de ningún otro usuario. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                : view?.isAdmin
+                  ? 'Admin view: you see the name and scores of the Top 15. Everyone else still sees question marks. The i button on each column says what it measures, without the exact formula.'
+                  : 'The table refreshes on a rolling 30-day window and never reveals any other user’s identity or scores. The i button on each column says what it measures, without the exact formula.'}
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
@@ -429,5 +526,23 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
         </div>
       </section>
     </div>
+  )
+}
+
+function ColumnInfo({ open, label, onClick }: { open: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-4 w-4 items-center justify-center border border-current text-[10px] leading-none ${
+        open ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-transparent'
+      }`}
+      style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700 }}
+    >
+      i
+    </button>
   )
 }
