@@ -8,6 +8,7 @@
 
 import { useRef, useState } from 'react'
 import { useAuth } from '@/components/AuthProvider'
+import { logShare } from '@/lib/track-play-log'
 import VideoShareButtons from '@/components/VideoShareButtons'
 import {
   buildAbsoluteShareUrl,
@@ -124,6 +125,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   const copyLink = async () => {
     const ok = await copyShareLink(fullUrl)
     if (ok) {
+      logShare('link', fullUrl)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }
@@ -133,6 +135,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     if (!fullShortUrl) return
     const ok = await copyShareLink(fullShortUrl)
     if (ok) {
+      logShare('link', fullUrl)
       setCopiedShort(true)
       setTimeout(() => setCopiedShort(false), 2000)
     }
@@ -141,6 +144,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   const shareStory = async () => {
     if (!storyPlay || storyState === 'busy') return
     setStoryState('busy')
+    logShare('story', fullUrl)
     try {
       await copyShareLink(fullUrl)
       const params = new URLSearchParams({ play: storyPlay, lang })
@@ -466,6 +470,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     if (navigator.share) {
       try {
         await navigator.share({ title, url: fullUrl })
+        logShare('link', fullUrl)
       } catch { /* user cancelled */ }
     }
   }
@@ -488,7 +493,10 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         <a
           key={link.name}
           href={link.href}
-          onClick={link.name === 'Facebook' ? (e) => openFacebookShareDialog(fullUrl, e) : undefined}
+          onClick={(e) => {
+            logShare('social', fullUrl)
+            if (link.name === 'Facebook') openFacebookShareDialog(fullUrl, e)
+          }}
           {...(link.name === 'Facebook'
             ? {}
             : { target: '_blank', rel: 'noopener noreferrer' })}

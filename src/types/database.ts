@@ -500,6 +500,24 @@ export interface Database {
         Update: never
         Relationships: DbRelationship[]
       }
+      user_active_days: {
+        Row: UserActiveDayRow
+        Insert: Pick<UserActiveDayRow, 'user_id' | 'day'>
+        Update: never
+        Relationships: DbRelationship[]
+      }
+      user_listen_days: {
+        Row: UserListenDayRow
+        Insert: Pick<UserListenDayRow, 'user_id' | 'day'> & Partial<Pick<UserListenDayRow, 'seconds'>>
+        Update: never
+        Relationships: DbRelationship[]
+      }
+      share_events: {
+        Row: ShareEventRow
+        Insert: Pick<ShareEventRow, 'user_id' | 'day' | 'kind' | 'target'>
+        Update: never
+        Relationships: DbRelationship[]
+      }
       share_segment_starts: {
         Row: ShareSegmentStartRow
         Insert: Pick<ShareSegmentStartRow, 'key' | 'start_sec'> & Partial<Pick<ShareSegmentStartRow, 'updated_by' | 'updated_at'>>
@@ -676,6 +694,10 @@ export interface Database {
         Args: { p_slug: string }
         Returns: null
       }
+      add_user_listen_seconds: {
+        Args: { p_user: string; p_day: string; p_seconds: number }
+        Returns: null
+      }
     }
   }
 }
@@ -775,6 +797,31 @@ export interface PlayerDiagnosticRow extends Record<string, unknown> {
   hidden: boolean
   ua: string | null
   data: Record<string, string | number | boolean | null>
+}
+
+/** Liga de usuarios (migración 123): día de Madrid en que la cuenta abrió la web. */
+export interface UserActiveDayRow extends Record<string, unknown> {
+  user_id: string
+  day: string
+  created_at: string
+}
+
+/** Liga de usuarios (migración 123): segundos escuchados por cuenta y día de Madrid. */
+export interface UserListenDayRow extends Record<string, unknown> {
+  user_id: string
+  day: string
+  seconds: number
+  updated_at: string
+}
+
+/** Liga de usuarios (migración 123): una fila por cuenta, día, tipo y destino compartido. */
+export interface ShareEventRow extends Record<string, unknown> {
+  id: number
+  user_id: string
+  day: string
+  kind: string
+  target: string
+  created_at: string
 }
 
 /** «Congela los tops» (migración 097). Activa = `ended_at` null y ahora < `until`. */

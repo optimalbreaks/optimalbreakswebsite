@@ -23,6 +23,9 @@
 // objetivo del mes siguen contando todos los «+». Con `?gate=1` responde solo el
 // recuento del bloqueo (lo pide `useSavesGate` para esas cuentas; las demás cuentan
 // en el navegador).
+//
+// Liga de usuarios (22 dic 2026): como el menú pide esta ruta al cargar, aquí se
+// apunta que la cuenta ha entrado hoy (`markUserActiveDay`, una fila por día).
 // ============================================
 
 import { NextResponse } from 'next/server'
@@ -31,6 +34,7 @@ import { loadOwnGateSaveIds } from '@/lib/artist-self-credit'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { MIN_SAVES_TO_UNLOCK, SAVES_GATE_WINDOW_DAYS, savesGateWindowStartIso } from '@/lib/saves-gate'
+import { markUserActiveDay } from '@/lib/user-league'
 
 export const dynamic = 'force-dynamic'
 
@@ -105,6 +109,7 @@ export async function GET(req: Request) {
           return q
         }),
         loadOwnGateSaveIds(svc, since, userId),
+        markUserActiveDay(svc, userId),
       ])
       const ts = rows.filter((r) => !own.has(r.id)).map((r) => Date.parse(r.created_at)).sort((x, y) => y - x)
       return NextResponse.json(
@@ -131,6 +136,7 @@ export async function GET(req: Request) {
       }),
       loadOwnGateSaveIds(svc, since, userId),
       loadBoard(),
+      markUserActiveDay(svc, userId),
     ])
     const inWindow = rows.filter((r) => Date.parse(r.created_at) >= windowStart)
     // El número grande y el aviso de caducidad son los del bloqueo: sin los «+» a temas

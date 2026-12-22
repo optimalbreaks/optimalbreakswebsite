@@ -3,6 +3,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import type { Database } from '@/types/database'
 import { createServiceSupabase } from '@/lib/supabase-admin'
+import { SHARE_KINDS, addUserListenSeconds, logUserShare, markUserActiveDay } from '@/lib/user-league'
 
 const KEY_RE = /^[a-z0-9:._/-]{1,512}$/i
 const WINDOW_MS = 60_000
@@ -64,11 +65,30 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Demasiadas peticiones' }, { status: 429 })
   }
 
-  let body: { canonicalKey?: string }
+  let body: { canonicalKey?: string; listenSeconds?: number; share?: { kind?: string; target?: string } }
   try {
     body = await request.json()
   } catch {
     return NextResponse.json({ error: 'JSON inválido' }, { status: 400 })
+  }
+
+  // Liga de usuarios (22 dic 2026, migración 123): tiempo escuchado y compartidos.
+  // Son apuntes por cuenta: sin sesión no se guarda nada. No tocan track_play_events.
+  const listenSeconds = typeof body.listenSeconds === 'number' ? body.listenSeconds : null
+  const share = body.share && typeof body.share === 'object' ? body.share : null
+  if (listenSeconds !== null || share) {
+    try {
+      const uid = await optionalAuthUserId()
+      if (uid) {
+        const svc = createServiceSupabase()
+        if (listenSeconds !== null && listenSeconds >= 1) {
+          await Promise.all([addUserListenSeconds(svc, uid, listenSeconds), markUserActiveDay(svc, uid)])
+        }
+        const kind = SHARE_KINDS.find((k) => k === share?.kind)
+        if (kind && typeof share?.target === 'string') await logUserShare(svc, uid, kind, share.target)
+      }
+    } catch { /* el apunte se pierde; nada más */ }
+    return NextResponse.json({ ok: true })
   }
 
   const canonicalKey = typeof body.canonicalKey === 'string' ? body.canonicalKey.trim() : ''

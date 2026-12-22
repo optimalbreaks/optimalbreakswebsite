@@ -107,6 +107,79 @@ El premio no está en el código y el menú no lo anuncia. Lo único hecho es el
   - Publicar el nombre del ganador solo con su permiso, y decirlo en `/privacy`.
 - **Falta que Narciso diga:** el premio, sorteo o regalo para todos, y si entran colaboradores y fichados. Lo dejó para más adelante el 21 dic 2026.
 
+## Liga de usuarios (idea de Narciso, 22 dic 2026, sin decidir)
+
+Nada de esto está en el código. Narciso pidió opinión antes de cambiar nada.
+
+**La idea.** Una tabla como la del concurso (`/parkineo/concurso`): las filas son las cuentas activas y las columnas son facetas puntuadas de 0 a 10 (fidelidad, votos, tiempo de escucha, temas escuchados y quizá temas compartidos). El total es la media. Cada usuario ve su puesto y sus puntos; las demás filas salen anónimas y con interrogantes. La fórmula no se explica.
+
+**Qué datos hay hoy de cada faceta:**
+
+| Faceta | ¿Se guarda? | Qué haría falta |
+|---|---|---|
+| Votos | Sí (`saved_chart_tracks`) | Nada. Con el tope de 5 al día |
+| Temas escuchados | Sí (`track_play_events`, al arrancar el tema) | Nada. Completo solo desde el 21 dic: en la ventana, 6.207 de 11.538 escuchas eran sin cuenta |
+| Fidelidad (días que entra) | No. Solo se sabe qué días votó o escuchó | Guardar una fila por cuenta y día |
+| Tiempo de escucha | No | Que el reproductor lo mande. Toca `DeckAudioProvider` (camino de iPhone blindado) |
+| Temas compartidos | No | Guardar el clic. No dice si el enlace llegó a alguien; medirlo pide cambiar las URL de compartir, que están prohibidas de tocar |
+
+**Simulación con lo que ya hay** (22 dic, 91 cuentas activas en 30 días; fidelidad = días con voto o escucha sobre 30; votos con tope, 150 = 10; temas distintos, 150 = 10; total = media de las tres): Optimal Breaks (admin) 8,7; zarzote 6,3; Isaias 6,0; Deiv 4,7; Jt 4,5. Suprime, con 673 «+» y 6 temas escuchados, queda 10.º con 3,4. Rosario2019 28.ª, mariangeles 43.ª, alvaro alco 66.º. La media entre facetas hace sola lo que el tope: el volcado no gana. La mitad de las cuentas activas solo tiene un día de actividad; el 10 % de arriba, siete o más.
+
+**Ajustes que propuso el agente:**
+
+- **Tope diario en todas las columnas.** Una cuenta tiene 589 temas en 3 días y ningún voto: la cola sonando sola. Sin tope gana quien deja el reproductor puesto.
+- **Escalas fijas, no relativas al resto.** Los puntos propios solo se mueven con lo que uno hace; el puesto, con lo que hacen los demás.
+- **Tiempo y temas escuchados miden casi lo mismo.** Con las dos, escuchar pesa el doble.
+- **Compartidos, fuera al principio.**
+- **Sin las cuentas admin**, y al navegador solo va la fila propia y el número de filas.
+- **Sustituye, no se suma:** la chapa Top X % y el objetivo del mes sobran si hay liga. Se quedan el contador de 20 y el aviso de caducidad.
+- **Riesgo:** una columna de escucha empuja a dejar la cola sonando, y esas escuchas cuentan en el Top 100 y en los artículos.
+
+### Más columnas y qué pide cada una (22 dic 2026, tarde)
+
+Narciso: «vamos a intentar sacar más columnas y, si necesitamos recopilar más datos, pensar cómo modificar la base de datos». Sin decidir.
+
+| Columna | Qué mide | Datos | Cuentas con dato en 30 días (de 92 sin admin) |
+|---|---|---|---|
+| Fidelidad | Días que entra, de 30 | **Tabla nueva.** Mientras, días con voto o escucha | 92 |
+| Votos | «+» con tope de 5 al día | Ya están | 68 |
+| Escucha | Temas distintos, tope de 20 al día | Ya están | 81 |
+| Tiempo | Minutos escuchados | **Tabla nueva** y un observador en el reproductor | — |
+| Exploración | Artistas distintos escuchados | Ya están (escuchas cruzadas con el catálogo) | 81 |
+| Al día | Temas escuchados que salieron en los últimos 30 días | Ya están (`release_date`) | 49 |
+| Criterio | Qué parte de sus «+» había escuchado antes (con 5 «+» o más) | Ya están | 17 |
+| Comunidad | ★ a artistas, sellos y eventos | Ya están; poca señal | 22 |
+| Compartir | Veces que comparte | **Tabla nueva**; solo mide el clic | — |
+
+Fuera: los votos del concurso (tienen su regla) y las sesiones de `/mixes` (5 cuentas en 30 días).
+
+**Simulación con siete columnas que ya tienen datos** (fidelidad, votos, escucha, exploración, al día, criterio, comunidad; escalas provisionales): Isaias 6,3; zarzote 5,9; Jt 4,9; una cuenta con un solo voto 3,7; Deiv 3,5. Suprime 20.º (1,8), mariangeles 29.ª, Rosario2019 42.ª, alvaro alco 44.º. Mediana 0,4; tres de cada cuatro cuentas no llegan a 1,3: las escalas hay que suavizarlas. Cuatro de las siete salen de las escuchas: la cuenta con la cola sonando sola y ningún voto queda 10.ª.
+
+**Cambios de base de datos propuestos:**
+
+1. `user_active_days (user_id, day)`, clave `(user_id, day)`. Una fila por cuenta y día que entra. La escribe `GET /api/vote-standing`, que ya se pide al cargar: sin petición nueva. Unas 100 filas al día.
+2. `user_listen_days (user_id, day, seconds)`, clave `(user_id, day)`, y una función que suma segundos con tope por envío. El cliente acumula mientras suena un `<audio>` propio y manda el total cada minuto. Observador aparte, como `player-diag`: no toca `loadAndPlayPreviewAt` ni el camino de iPhone. YouTube y SoundCloud incrustados no cuentan tiempo al principio.
+3. `share_events (id, user_id, kind, target, created_at)`, solo si Narciso quiere la columna.
+
+Las tres con RLS sin policies (solo service role). No se toca `track_play_events`: alimenta el Top 100. Son datos de uso por cuenta: hay que nombrarlos en `/privacy`. El catálogo tiene 28.845 filas en `chart_featured_tracks`: la liga no lo puede leer entero en cada carga; se calcula cada cierto tiempo y se guarda, y la página lee su fila.
+
+**Lo urgente es empezar a guardar:** cada día sin tabla es un día de fidelidad y de tiempo que no se recupera.
+
+### Decidido el 22 dic 2026 (tarde) — recogida de datos en marcha
+
+Narciso eligió las **7 columnas** y dio el sí para crear las tres tablas y empezar a guardar desde hoy, sin enseñar todavía la tabla:
+
+- **Las 7 columnas:** **Fidelidad** (días que entra), **Votos** («+» con tope diario), **Escucha** (temas distintos), **Tiempo** (minutos escuchados), **Criterio** (vota lo que ha escuchado), **Al día** (novedades de los últimos 30 días) y **Compartir** (botón de compartir pulsado).
+- **En el menú no se quita nada:** la chapa Top X % y el objetivo del mes se quedan; la liga va independiente.
+- **Dónde vive:** en una página propia llamada **Top Users**. Las cuentas admin (Optimal Breaks) no entran.
+- **Base de datos (migración `123_user_league_data.sql`, aplicada el 22 dic 2026):**
+  - `user_active_days (user_id, day)` — se apunta al llamar a `GET /api/vote-standing` (y al sumar tiempo escuchado), con caché en memoria por lambda (`src/lib/user-league.ts`).
+  - `user_listen_days (user_id, day, seconds)` + RPC `add_user_listen_seconds` (tope 120 s por envío y no más que el tiempo de reloj desde el envío anterior + 15 s) — oyente pasivo `watchListenTime` (`src/lib/track-play-log.ts`) conectado a los `<audio>` compartidos de preview y mixes MP3 en `src/lib/audio-unlock.ts` (sin tocar `DeckAudioProvider` ni el camino de iPhone). Manda cada 60 s y al ocultar/cerrar la página vía `POST /api/track-play`. YouTube y SoundCloud incrustados no suman tiempo.
+  - `share_events (id, user_id, day, kind, target)` con clave única `(user_id, day, kind, target)` (repetir el mismo botón y enlace el mismo día no suma) — llamado desde `TrackShareButton.tsx` y `ShareButtons.tsx` vía `logShare` → `POST /api/track-play`.
+  - Las tres tablas tienen RLS activado sin policies (solo `service_role`) y retención automática de 400 días por `pg_cron` (`user-league-retention`).
+  - Nombrado en `/[lang]/privacy` (apartado 9, ES y EN).
+- **Pendiente de decidir para construir la página Top Users:** tamaño de la tabla visible (Top 10 vs Top 15, con fila propia abajo si la cuenta está fuera), ruta (`/[lang]/topusers`) y cuándo sacarla (ya con datos parciales o tras unos días acumulando acceso/tiempo/compartidos).
+
 ## Ideas para incentivar (ninguna decidida)
 
 Para hablar con Narciso, no para implementar sin su sí. El aviso de caducidad ya está hecho; el premio tiene su apartado arriba.

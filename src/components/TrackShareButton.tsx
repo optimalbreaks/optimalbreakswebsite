@@ -30,6 +30,7 @@ import { GIFT_IG_ARTIST, GIFT_IG_SITE } from '@/lib/gift-download'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '@/components/AuthProvider'
+import { logShare } from '@/lib/track-play-log'
 import AudioSegmentPicker from '@/components/AudioSegmentPicker'
 import { SHARE_SEGMENT_SEC, type ShareAudioSegment } from '@/lib/share-audio'
 import type { Locale } from '@/lib/i18n-config'
@@ -335,6 +336,7 @@ export default function TrackShareButton(props: Props) {
       return
     }
     if (anyBusy) return
+    logShare('story', fullUrl)
     setStoryState('busy')
     setStoryPct(0)
     try {
@@ -420,6 +422,7 @@ export default function TrackShareButton(props: Props) {
       return
     }
     if (anyBusy) return
+    logShare('reel', fullUrl)
     setReelState('busy')
     setReelPct(0)
     try {
@@ -533,6 +536,7 @@ export default function TrackShareButton(props: Props) {
    */
   async function onFacebookClick() {
     if (!storyPlay || anyBusy) return
+    logShare('facebook', fullUrl)
     setFbState('busy')
     setFbPct(0)
     try {
@@ -600,6 +604,7 @@ export default function TrackShareButton(props: Props) {
     if (nav && typeof nav.share === 'function') {
       try {
         await nav.share({ title: props.shareTitle, url: fullUrl })
+        logShare('link', fullUrl)
         return
       } catch {
         // Cancelación del usuario: silencio. Si es error real, cae al copy.
@@ -607,6 +612,7 @@ export default function TrackShareButton(props: Props) {
     }
     const ok = await copyShareLink(fullUrl)
     if (ok) {
+      logShare('link', fullUrl)
       setCopied(true)
       setTimeout(() => setCopied(false), 1800)
     }

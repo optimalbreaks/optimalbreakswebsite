@@ -17,6 +17,7 @@
 
 import { DECK_TRACKS } from '@/lib/deck-tracks'
 import { playerDiag } from '@/lib/player-diag'
+import { watchListenTime } from '@/lib/track-play-log'
 
 type DeckSide = 'A' | 'B'
 
@@ -48,6 +49,8 @@ export function getSharedPreviewAudio(): HTMLAudioElement {
   if (!previewEl) {
     previewEl = new Audio()
     previewEl.preload = 'auto'
+    // Liga de usuarios: oyente que solo lee `currentTime` (tiempo escuchado).
+    watchListenTime(previewEl)
   }
   return previewEl
 }
@@ -57,6 +60,7 @@ export function getSharedMixAudio(): HTMLAudioElement {
   if (!mixEl) {
     mixEl = new Audio()
     mixEl.preload = 'auto'
+    watchListenTime(mixEl)
   }
   return mixEl
 }
