@@ -29,10 +29,12 @@ function fmtWhen(iso: string | null): string {
   }
 }
 
-function pair(count: number, tracks: number, unit: string): string {
-  if (!count) return `0 ${unit}`
+function pair(count: number, tracks: number, unit: string, catalog: number): string {
   const temas = tracks === 1 ? '1 tema' : `${tracks} temas`
-  return `${count} ${unit} · ${temas}`
+  const base = count ? `${count} ${unit} · ${temas}` : `0 ${unit}`
+  if (!catalog) return base
+  const pct = Math.round((tracks / catalog) * 100)
+  return `${base} · ${pct}% de ${catalog}`
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint: string }) {
@@ -123,15 +125,15 @@ function PersonCard({ lang, rank, person }: { lang: string; rank: number; person
         <div className="grid gap-2 sm:grid-cols-2">
           <p className="text-[13px]" style={MONO}>
             <span className="font-bold">A su nombre. </span>
-            {pair(person.nameVotes, person.nameVoteTracks, '«+»')}
+            {pair(person.nameVotes, person.nameVoteTracks, '«+»', person.nameCatalogTracks)}
             {' · '}
-            {pair(person.namePlays, person.namePlayTracks, 'escuchas')}
+            {pair(person.namePlays, person.namePlayTracks, 'escuchas', person.nameCatalogTracks)}
           </p>
           <p className="text-[13px]" style={MONO}>
             <span className="font-bold">A su sello. </span>
-            {pair(person.labelVotes, person.labelVoteTracks, '«+»')}
+            {pair(person.labelVotes, person.labelVoteTracks, '«+»', person.labelCatalogTracks)}
             {' · '}
-            {pair(person.labelPlays, person.labelPlayTracks, 'escuchas')}
+            {pair(person.labelPlays, person.labelPlayTracks, 'escuchas', person.labelCatalogTracks)}
           </p>
         </div>
         <p className="text-[12px] opacity-70" style={MONO}>
@@ -176,7 +178,8 @@ export default async function AdminTrampasPage({ params }: { params: Promise<{ l
         <p className="mt-3 max-w-2xl text-[13px] leading-relaxed" style={MONO}>
           Cuentas ya marcadas: artista, reclamado, familiar o sello. Cuenta cada «+» y cada escucha de un tema que
           lleva ese nombre, y cada «+» o escucha de un tema de ese sello. Si el tema es suyo y del sello, entra una
-          vez, en «a su nombre». El puesto suma los dos. No se borra nada.
+          vez, en «a su nombre». El porcentaje es cuántos de sus temas publicados (tienda y YouTube) ha votado o
+          escuchado. El puesto suma los dos. No se borra nada.
         </p>
       </header>
 

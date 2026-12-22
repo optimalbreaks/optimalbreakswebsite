@@ -750,6 +750,8 @@ Admin-only ranking of accounts that are **already** marked: editorial artist, ap
 
 A «+» or a listen counts when the track credits that marked name (artist, claim, or family — same test as `isArtistSelfCreditSave`) or when the track’s label is the marked label (`shouldSkipLabelSave`). A row that is both stays once, under **a su nombre**. The rank is the sum of those rows. The rest of the account’s library is shown beside it and does not move the rank. Rows that do not resolve to a title stay out of the rank and are counted as *sin ficha*. Nothing is deleted and nobody is newly marked.
 
+Beside the unique-track counts, the card shows what share of that name’s (or label’s) published catalogue those tracks are: `45 temas · 50% de 90`. The denominator is published store + YouTube rows, the same cut as `/votatus20`, matched with the same self-credit test. A voted or listened track that is not in that catalogue (an old 40 Breaks row, a Beatport Top 10 save) still enters the denominator, so the share cannot go over 100%.
+
 Name self-votes and name self-listens are the ones the public lists already drop. Label rows still count on the public song chart; this page only shows the volume.
 
 ### Do not

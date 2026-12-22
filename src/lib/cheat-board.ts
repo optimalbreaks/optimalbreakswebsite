@@ -11,8 +11,10 @@ import {
   type LabelCreditSkipMap,
   type SelfCreditSkipMap,
 } from '@/lib/artist-self-credit'
-import { normalizeTrackCanonicalUrl } from '@/lib/track-canonical-key'
+import { fallbackTrackCanonicalKey, normalizeTrackCanonicalUrl, trackDisplayIdentityKey } from '@/lib/track-canonical-key'
 import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
+import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
+import { vinylRowDisplayScore, vinylTrackDedupKey } from '@/lib/share-track'
 import type { SavedChartTrackSnapshot } from '@/types/database'
 
 type ServiceClient = ReturnType<typeof createServiceSupabase>
@@ -27,6 +29,7 @@ export type CheatMark = {
 export type CheatTrack = {
   key: string
   title: string
+  mixName: string | null
   artists: string
   label: string | null
   votes: number
@@ -45,10 +48,14 @@ export type CheatPerson = {
   nameVoteTracks: number
   namePlays: number
   namePlayTracks: number
+  /** Temas publicados que acreditan ese nombre (tienda + YouTube). */
+  nameCatalogTracks: number
   labelVotes: number
   labelVoteTracks: number
   labelPlays: number
   labelPlayTracks: number
+  /** Temas publicados de ese sello. */
+  labelCatalogTracks: number
   otherVotes: number
   otherPlays: number
   unresolved: number
@@ -106,6 +113,20 @@ type CatalogRow = {
   beatport_url?: string | null
   youtube_url?: string | null
 }
+
+type PoolFeatured = CatalogRow & { link_url: string | null }
+type PoolVinyl = CatalogRow & {
+  youtube_url: string | null
+  artwork_url: string | null
+  discogs_url: string | null
+  format: string | null
+}
+
+/** Ocho tramos del uuid: cada uno por cursor, los ocho a la vez. Igual que la urna. */
+const CATALOG_ID_SLICES = ['0', '2', '4', '6', '8', 'a', 'c', 'e'].map((hex, i, all) => ({
+  from: `${hex}0000000-0000-0000-0000-000000000000`,
+  to: all[i + 1] ? `${all[i + 1]}0000000-0000-0000-0000-000000000000` : null,
+}))
 
 const SAVE_SELECT = 'id, user_id, track_source, track_id, canonical_url, snapshot, created_at'
 
@@ -264,6 +285,99 @@ async function indexCatalog(sb: ServiceClient, into: Map<string, Meta>, keys: st
   }
 }
 
+function catalogIdentity(row: { title: string; mix_name: string | null; artists: unknown }, fallback: string): string {
+  return trackDisplayIdentityKey(row.title, row.mix_name, row.artists) || fallback
+}
+
+function keysOfMarks(marks: NameMark[]): Set<string> {
+  const keys = new Set<string>()
+  for (const mark of marks) for (const key of mark.keys) keys.add(key)
+  return keys
+}
+
+/**
+ * Catálogo publicado (tienda + YouTube), el mismo recorte que `/votatus20`.
+ * Por cursor: leer la tabla entera con `range()` recorre las páginas anteriores.
+ */
+async function loadPublishedCatalog(sb: ServiceClient): Promise<CatalogRow[]> {
+  const [featuredSlices, vinyl] = await Promise.all([
+    Promise.all(
+      CATALOG_ID_SLICES.map(({ from, to }) =>
+        fetchAllPagesByCursor<PoolFeatured>((after, limit) => {
+          let q = sb
+            .from('chart_featured_tracks')
+            .select('id, title, mix_name, artists, label, link_url, chart_editions!inner(week_date)')
+            .eq('chart_editions.is_published', true)
+          q = after ? q.gt('id', after) : q.gte('id', from)
+          if (to) q = q.lt('id', to)
+          return q.order('id', { ascending: true }).limit(limit)
+        }),
+      ),
+    ),
+    fetchAllPagesByCursor<PoolVinyl>((after, limit) => {
+      let q = sb
+        .from('chart_vinyl_tracks')
+        .select(
+          'id, title, mix_name, artists, label, youtube_url, artwork_url, discogs_url, format, chart_editions!inner(week_date)',
+        )
+        .eq('chart_editions.is_published', true)
+      if (after) q = q.gt('id', after)
+      return q.order('id', { ascending: true }).limit(limit)
+    }),
+  ])
+
+  const out: CatalogRow[] = []
+  const seen = new Set<string>()
+  for (const row of featuredSlices.flat()) {
+    const key = normalizeTrackCanonicalUrl(row.link_url) || fallbackTrackCanonicalKey('featured', row.id)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(row)
+  }
+  const vinylBest = new Map<string, { row: PoolVinyl; score: number }>()
+  for (const row of vinyl) {
+    const key = vinylTrackDedupKey(row.title, row.mix_name, row.artists as { name?: string }[] | null)
+    const score = vinylRowDisplayScore(row)
+    const prev = vinylBest.get(key)
+    if (!prev || score > prev.score) vinylBest.set(key, { row, score })
+  }
+  for (const { row } of vinylBest.values()) {
+    const key = normalizeTrackCanonicalUrl(row.youtube_url) || fallbackTrackCanonicalKey('vinyl', row.id)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(row)
+  }
+  return out
+}
+
+function countCatalogForBags(catalog: CatalogRow[], bags: Map<string, Bag>): Map<string, { name: Set<string>; label: Set<string> }> {
+  const counts = new Map<string, { name: Set<string>; label: Set<string> }>()
+  const nameSkip: SelfCreditSkipMap = new Map()
+  const labelSkip: LabelCreditSkipMap = new Map()
+  for (const [userId, bag] of bags) {
+    counts.set(userId, { name: new Set(), label: new Set() })
+    const names = keysOfMarks(bag.names)
+    if (names.size) nameSkip.set(userId, names)
+    const labels = keysOfMarks(bag.labels)
+    if (labels.size) labelSkip.set(userId, labels)
+  }
+  for (const row of catalog) {
+    const artists = artistsLine(row.artists)
+    const identity = catalogIdentity(row, row.id)
+    for (const userId of nameSkip.keys()) {
+      if (isArtistSelfCreditSave(nameSkip, userId, artists, row.mix_name)) {
+        counts.get(userId)!.name.add(identity)
+      }
+    }
+    for (const userId of labelSkip.keys()) {
+      if (shouldSkipLabelSave(labelSkip, userId, row.label)) {
+        counts.get(userId)!.label.add(identity)
+      }
+    }
+  }
+  return counts
+}
+
 function whyOf(userId: string, bag: Bag, meta: Meta, selfSkip: SelfCreditSkipMap, labelSkip: LabelCreditSkipMap): string[] {
   const why: string[] = []
   if (isArtistSelfCreditSave(selfSkip, userId, meta.artists, meta.mixName)) {
@@ -349,7 +463,7 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
     return { people: [], accounts: 0, nameVotes: 0, namePlays: 0, labelVotes: 0, labelPlays: 0 }
   }
 
-  const [saves, plays, profiles, emails] = await Promise.all([
+  const [saves, plays, profiles, emails, catalog] = await Promise.all([
     fetchAllRows<SaveRow>((from, to) =>
       sb.from('saved_chart_tracks').select(SAVE_SELECT).in('user_id', userIds).order('id').range(from, to),
     ).then((r) => {
@@ -364,7 +478,9 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
     }),
     sb.from('profiles').select('id, display_name, username').in('id', userIds),
     emailsOf(sb, userIds),
+    loadPublishedCatalog(sb),
   ])
+  const catalogByUser = countCatalogForBags(catalog, bags)
   if (profiles.error) throw new Error(profiles.error.message)
 
   const byRef = new Map<string, Meta>()
@@ -448,6 +564,7 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
         row = {
           key,
           title: meta.title || key,
+          mixName: meta.mixName,
           artists: meta.artists,
           label: meta.label,
           votes: 0,
@@ -521,6 +638,20 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
     const list = [...tracks.values()].sort(
       (a, b) => b.plays - a.plays || b.votes - a.votes || a.title.localeCompare(b.title, 'es'),
     )
+    const nameVoteTracks = list.filter((t) => t.votes > 0 && t.why.some((w) => !w.startsWith('sello '))).length
+    const namePlayTracks = list.filter((t) => t.plays > 0 && t.why.some((w) => !w.startsWith('sello '))).length
+    const labelVoteTracks = list.filter((t) => t.votes > 0 && t.why.some((w) => w.startsWith('sello ')) && t.why.every((w) => w.startsWith('sello '))).length
+    const labelPlayTracks = list.filter((t) => t.plays > 0 && t.why.some((w) => w.startsWith('sello ')) && t.why.every((w) => w.startsWith('sello '))).length
+    const catalogSets = catalogByUser.get(userId) ?? { name: new Set<string>(), label: new Set<string>() }
+    for (const t of list) {
+      const identity = catalogIdentity({ title: t.title, mix_name: t.mixName, artists: t.artists }, t.key)
+      if (t.why.some((w) => !w.startsWith('sello '))) catalogSets.name.add(identity)
+      if (t.why.some((w) => w.startsWith('sello ')) && t.why.every((w) => w.startsWith('sello '))) {
+        catalogSets.label.add(identity)
+      }
+    }
+    const nameCatalogTracks = Math.max(catalogSets.name.size, nameVoteTracks, namePlayTracks)
+    const labelCatalogTracks = Math.max(catalogSets.label.size, labelVoteTracks, labelPlayTracks)
     const profile = profileById.get(userId)
     const email = emails.get(userId) || null
     const name = (profile?.display_name || '').trim() || email || 'Cuenta'
@@ -531,13 +662,15 @@ export async function loadCheatBoard(): Promise<CheatBoard> {
       username: profile?.username || null,
       marks: [...bag.names, ...bag.labels].map(({ kind, name: markName }) => ({ kind, name: markName })),
       nameVotes,
-      nameVoteTracks: list.filter((t) => t.votes > 0 && t.why.some((w) => !w.startsWith('sello '))).length,
+      nameVoteTracks,
       namePlays,
-      namePlayTracks: list.filter((t) => t.plays > 0 && t.why.some((w) => !w.startsWith('sello '))).length,
+      namePlayTracks,
+      nameCatalogTracks,
       labelVotes,
-      labelVoteTracks: list.filter((t) => t.votes > 0 && t.why.some((w) => w.startsWith('sello ')) && t.why.every((w) => w.startsWith('sello '))).length,
+      labelVoteTracks,
       labelPlays,
-      labelPlayTracks: list.filter((t) => t.plays > 0 && t.why.some((w) => w.startsWith('sello ')) && t.why.every((w) => w.startsWith('sello '))).length,
+      labelPlayTracks,
+      labelCatalogTracks,
       otherVotes,
       otherPlays,
       unresolved,
