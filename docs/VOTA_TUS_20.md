@@ -114,6 +114,15 @@ Sin cuentas admin. «Entrar» = día activo en `user_active_days` (21–23 dic) 
 - **Altas desde la activación: 41.** 22 llegaron a 20, 2 se quedaron a medias y **17 no votaron nada**.
 - Cuentas registradas: 259. Unas 190 no han entrado desde la activación.
 
+Miradas una a una (23 dic, 22:50), las 22 que entraron sin votar:
+
+- 17 son altas desde la activación (16) o de esa misma mañana (1), casi todas con Google. 5 son cuentas de antes (octubre a 5 dic) que volvieron.
+- **14 de las 22 escucharon algo** sin poner ni un «+»: una 34 temas en 9 minutos, otra 10 en 2 minutos, otra 7 en dos días distintos. Escuchan y no votan.
+- 8 no llegaron a escuchar nada.
+- 2 volvieron un segundo día y siguieron sin votar.
+- Ninguna se quedó sin confirmar el correo (1 alta sin confirmar en todo el periodo, y no está entre estas).
+- 3 se habían dado de alta esa misma tarde (20:10, 21:26 y 21:51); aún pueden volver.
+
 ## Agujeros y pendientes
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
