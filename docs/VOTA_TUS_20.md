@@ -81,6 +81,27 @@ Votos a uno mismo, 22 dic por la mañana: 45 cuentas con ficha reclamada, 10 con
 
 Para volver a medir: leer `saved_chart_tracks` con `created_at` de los últimos 30 días, **por cursor** (`id > último`), y contar por `user_id`. Nunca páginas `range()` en paralelo.
 
+## Seguimiento tras el lanzamiento
+
+Narciso pidió el 23 dic 2026 ir anotando aquí cada corte: «esto es información relevante». Cada corte nuevo se añade debajo, con su hora, sin borrar los anteriores.
+
+Cómo se mide: todos los «+» de `saved_chart_tracks` leídos por cursor; «desde la activación» = `created_at` desde el **21 dic 2026, 16:05** (hora de Madrid), cuando se subió el bloqueo. «Sin admin» quita las cuentas con `profiles.role = admin`. La tabla solo guarda los «+» que siguen puestos: uno quitado después no cuenta. Antes del bloqueo, los 30 días previos (sin admin) sumaron 2.072 votos de 44 cuentas, **69 al día**, con entre 2 y 9 cuentas votando cada día.
+
+| Corte | Horas desde la activación | Votos desde la activación | % de todos los «+» de la historia | Sin admin | Cuentas que han votado | Temas distintos | Cuentas que nunca habían votado |
+|---|---|---|---|---|---|---|---|
+| 22 dic, 19:28 | 27 | 790 | 6,4 % (de 12.266) | 784 de 9.880 (7,9 %) | 36 | 707 | 20 (419 votos) |
+| 23 dic, 17:21 | 49 | 1.034 | 8,3 % (de 12.486) | 1.014 de 10.086 (10,1 %) | 46 | 909 | 26 (541 votos) |
+
+Por día (sin admin): 20 dic, 49 votos de 5 cuentas · 21 dic, 299 de 14 (todos después de las 16:05) · 22 dic, 608 de 33 · 23 dic hasta las 17:21, 107 de 8.
+
+Lectura del 23 dic:
+
+- **Es sobre todo el pago de entrada.** 26 de las 46 cuentas se han quedado en 20 exactos. Solo 7 han votado en dos días o más desde la activación; de las 8 que votaron el 23, 5 ya habían votado el 22. El ritmo de ~690 votos al día no se va a sostener.
+- **La prueba real llega con la caducidad.** Quien votó sus 20 el 21–22 dic baja del mínimo hacia el 20–22 ene 2027 y tendrá que volver a votar. Narciso: si cada cuenta que sigue entrando vota 20 cada mes, son 240 al año por cuenta.
+- **Concentración:** las cinco cuentas que más votan hacen el 24 % (ayer, 28 %). La primera lleva 98.
+- **Votos a uno mismo de fichas reclamadas:** 46 desde la activación. 39 son de antes del arreglo de las 10:32 del 22 dic (Mr Juanma Montero 20 en dos minutos, Afghan Headspin 19 en treinta segundos). Después del arreglo, **Ro73** se votó 7 veces el 22 dic entre las 21:34 y las 21:35; no le contaron: tiene 10 «+» en 30 días, 3 que cuentan, y sigue bloqueado. El arreglo funciona.
+- Cuentas registradas: 242 el 22 dic, 253 el 23 dic.
+
 ## Agujeros y pendientes
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
