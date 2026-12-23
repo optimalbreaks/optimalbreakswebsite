@@ -291,6 +291,14 @@ Si aun así un día falla (pase en rojo en Actions, o ninguna fila de hoy en `ch
 $env:NODE_TLS_REJECT_UNAUTHORIZED='0'; npx tsx scripts/beatport-daily-import.ts --force
 ```
 
+**Repaso desde el PC (23 dic 2026).** El Chrome de GitHub a menudo lo para Cloudflare, y un pase de fichas puede quedarse colgado. En el PC de Narciso la tarea **OptimalBreaks Beatport catch-up** corre a las 9:30, 10:00 y 10:25 Madrid (`StartWhenAvailable`: si el PC estaba apagado, entra al encenderlo):
+
+```powershell
+$env:NODE_TLS_REJECT_UNAUTHORIZED='0'; $env:OB_NO_SYSTEM_CA='1'; npx tsx scripts/beatport-daily-import.ts --if-needed
+```
+
+`--if-needed` cierra una fila abierta colgada (40 min, o 15 min con `seen` a 0), no pisa un pase sano que sigue leyendo, y lanza solo lo que no tenga `ok` de hoy (Breaks desde las 9:30; fichas desde las 10:00). Si las dos ya salieron bien, no hace nada.
+
 **Dónde se ve lo publicado.** Un tema que entra por el pase o por «Incluir» es una fila normal de `chart_featured_tracks`: sale en `/charts` (su semana) **y** en el acordeón «En Optimal Breaks» de la ficha del artista y del sello (`fetchArtistFeaturedPicks`, por `artist_names_text` y remixer). Las dos lecturas van por la Data Cache con tags distintos (`public-charts` y `public-catalog`); el import y `decideImport` invalidan **los dos**. Hasta el 9 oct 2026 solo invalidaban el de charts, y la ficha tardaba hasta 5 min en enseñar el tema (Dub Elements — *Poisioned By Bass*). El script de GitHub pasa por `/api/revalidate` con `catalog: true`, que ya cubría ambos.
 
 **Es la misma alta de siempre.** `publishFeaturedPick` hace el mismo `insert` que el import de enlaces del admin (`featured-import`): mismos campos, semana por fecha de release, remixer en `artists[]`, `spotify_url`/`tidal_url` a `null`. Lo único que el flujo antiguo tenía como paso manual era el matching de streaming después de publicar una semana. Desde el 9 oct 2026 lo hace el mismo workflow tras el pase: `spotify-match-charts.mjs --service=spotify|tidal --table=featured --from=<hoy−14 d> --until=<mañana>` (secretos `SPOTIFY_*` / `TIDAL_*` en el repo). Solo temas ya a la venta: un adelanto no está en las tiendas y la regla `charts-enlaces-streaming` ya le quita los botones. Los que la tienda aún no tenía se reintentan cada día durante dos semanas. Esos pasos van con `continue-on-error`: un 429 de cuota de Spotify no pone el pase en rojo.

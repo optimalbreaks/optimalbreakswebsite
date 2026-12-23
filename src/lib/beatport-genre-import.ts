@@ -264,6 +264,19 @@ export function madridHour(): number {
   return Number(h)
 }
 
+/** Minutos desde medianoche en Madrid. El repaso del PC mira 9:30 y 10:00, no solo la hora. */
+export function madridClockMinutes(): number {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const hour = Number(parts.find((p) => p.type === 'hour')?.value)
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value)
+  return hour * 60 + minute
+}
+
 /** Antes de las 9:00 el pase de hoy todavía no ha leído. A las 9:00 ya ha salido el aviso. */
 export function chatLinkPassWhen(d = new Date()): 'hoy' | 'mañana' {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -978,6 +991,61 @@ function pickLabel(pick: BeatportPickInput): string {
 async function importRunStopped(sb: ReturnType<typeof createServiceSupabase>, runId: string): Promise<boolean> {
   const { data } = await sb.from('chart_import_runs').select('finished_at').eq('id', runId).maybeSingle()
   return Boolean(data?.finished_at)
+}
+
+/**
+ * Cierra un pase abierto que ya no avanza. Un pase sano de fichas tarda ~20–25 min
+ * y va subiendo `seen`. Colgado: 40 min abierto, o 15 min con `seen` a 0.
+ */
+export async function closeHungBeatportRuns(): Promise<number> {
+  const sb = createServiceSupabase()
+  const { data, error } = await sb
+    .from('chart_import_runs')
+    .select('id, started_at, seen')
+    .is('finished_at', null)
+  if (error) throw new Error(error.message)
+  const now = Date.now()
+  let closed = 0
+  for (const row of data ?? []) {
+    const started = row.started_at ? Date.parse(row.started_at) : NaN
+    if (!Number.isFinite(started)) continue
+    const age = now - started
+    const seen = row.seen ?? 0
+    const hung = age >= 40 * 60 * 1000 || (age >= 15 * 60 * 1000 && seen === 0)
+    if (!hung) continue
+    const { error: closeErr } = await sb
+      .from('chart_import_runs')
+      .update({
+        finished_at: new Date().toISOString(),
+        ok: false,
+        error: 'Cerrado: pase colgado, se relanza desde el PC.',
+      })
+      .eq('id', row.id)
+      .is('finished_at', null)
+    if (closeErr) throw new Error(closeErr.message)
+    closed += 1
+  }
+  return closed
+}
+
+/** Hay un pase abierto que todavía puede estar leyendo. */
+export async function hasLiveBeatportRun(): Promise<boolean> {
+  const sb = createServiceSupabase()
+  const { data, error } = await sb
+    .from('chart_import_runs')
+    .select('id, started_at, seen')
+    .is('finished_at', null)
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data?.started_at) return false
+  const age = Date.now() - Date.parse(data.started_at)
+  if (!Number.isFinite(age) || age < 0) return false
+  const seen = data.seen ?? 0
+  if (age >= 40 * 60 * 1000) return false
+  if (age >= 15 * 60 * 1000 && seen === 0) return false
+  return true
 }
 
 /** Para cualquier pase abierto (el de este botón o el de GitHub). Lo ya guardado se queda. */

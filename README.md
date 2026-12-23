@@ -1338,6 +1338,14 @@ If a day fails anyway (red run in Actions, or no row dated today in `chart_impor
 $env:NODE_TLS_REJECT_UNAUTHORIZED='0'; npx tsx scripts/beatport-daily-import.ts --force
 ```
 
+**PC catch-up (23 Dec 2026).** GitHub’s Chrome is often stopped by Cloudflare, and a hung artists run can sit open. On Narciso’s PC a scheduled task **OptimalBreaks Beatport catch-up** runs at 9:30, 10:00 and 10:25 Madrid (`StartWhenAvailable`: if the PC was off, it runs when it comes on):
+
+```powershell
+$env:NODE_TLS_REJECT_UNAUTHORIZED='0'; $env:OB_NO_SYSTEM_CA='1'; npx tsx scripts/beatport-daily-import.ts --if-needed
+```
+
+`--if-needed` closes a hung open row (40 min, or 15 min with `seen` still 0), skips if a healthy pass is still reading, and launches only what lacks today’s `ok` (Breaks from 9:30; artist profiles from 10:00). If both already succeeded, it exits.
+
 **Where a published track shows up.** A track that enters through the pass or «Incluir» is a regular `chart_featured_tracks` row: it appears on `/charts` (its week) **and** in the «On Optimal Breaks» accordion of the artist and label profiles (`fetchArtistFeaturedPicks`, by `artist_names_text` and remixer). The two reads go through the Data Cache under different tags (`public-charts` and `public-catalog`); the import and `decideImport` invalidate **both**. Until 9 Oct 2026 only the charts tag was invalidated, so the profile lagged up to 5 min behind `/charts` (Dub Elements — *Poisioned By Bass*). The GitHub script goes through `/api/revalidate` with `catalog: true`, which already covered both.
 
 **Same insert as always.** `publishFeaturedPick` performs the same `insert` as the admin link import (`featured-import`): same columns, week from the release date, remixer in `artists[]`, `spotify_url`/`tidal_url` set to `null`. The only manual step the old flow had was the streaming match after publishing a week. Since 9 Oct 2026 the same workflow does it after the pass: `spotify-match-charts.mjs --service=spotify|tidal --table=featured --from=<today−14 d> --until=<tomorrow>` (repo secrets `SPOTIFY_*` / `TIDAL_*`). Released tracks only: an advance is not in the stores yet and the `charts-enlaces-streaming` rule already hides its buttons. Tracks the store did not have yet are retried daily for two weeks. Those steps run with `continue-on-error`: a Spotify 429 quota cut does not turn the pass red.

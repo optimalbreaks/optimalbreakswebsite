@@ -9,6 +9,9 @@
  *   npx tsx scripts/beatport-daily-import.ts --artists-only
  *   npx tsx scripts/beatport-daily-import.ts --artists-only --force --artist-all-pages --artist-ids=1,2
  *   npx tsx scripts/beatport-daily-import.ts --artists
+ *   npx tsx scripts/beatport-daily-import.ts --if-needed
+ *     Repaso del PC (23 dic 2026): si hoy falta el ok de Breaks o de fichas, cierra
+ *     un pase colgado y lanza lo que falte. Si las dos ya están, no relanza.
  */
 import { existsSync, readFileSync } from 'fs'
 import { dirname, join, resolve } from 'path'
@@ -34,7 +37,55 @@ for (const file of ['.env', '.env.local']) {
 }
 
 async function main() {
-  const { hasOkArtistsRunToday, hasOkImportRunToday, madridHour, runBeatportGenreImport } = await import('../src/lib/beatport-genre-import')
+  const {
+    closeHungBeatportRuns,
+    hasLiveBeatportRun,
+    hasOkArtistsRunToday,
+    hasOkImportRunToday,
+    madridClockMinutes,
+    madridHour,
+    runBeatportGenreImport,
+  } = await import('../src/lib/beatport-genre-import')
+
+  if (process.argv.includes('--if-needed')) {
+    const mins = madridClockMinutes()
+    if (mins < 9 * 60 + 30) {
+      console.log('Aún no son las 9:30 en Madrid. El repaso espera media hora tras el pase de las 9:00.')
+      return
+    }
+    const closed = await closeHungBeatportRuns()
+    if (closed) console.log(`Cerrados ${closed} pase(s) colgado(s).`)
+    if (await hasLiveBeatportRun()) {
+      console.log('Hay un pase en marcha. No se lanza otro.')
+      return
+    }
+    const needBreaks = !(await hasOkImportRunToday())
+    const needArtists = mins >= 10 * 60 && !(await hasOkArtistsRunToday())
+    if (!needBreaks && !needArtists) {
+      console.log(mins < 10 * 60
+        ? 'El listado de Breaks de hoy ya está. Las fichas se miran a las 10:00.'
+        : 'Breaks y fichas de hoy ya están. No se relanza.')
+      return
+    }
+    const artists = needBreaks && needArtists ? true : undefined
+    const artistsOnly = !needBreaks && needArtists
+    console.log(
+      needBreaks && needArtists
+        ? 'Faltan Breaks y fichas. Se lanza el pase completo desde el PC.'
+        : needBreaks
+          ? 'Falta el listado de Breaks. Se lanza desde el PC.'
+          : 'Faltan las fichas. Se lanzan desde el PC.',
+    )
+    const result = await runBeatportGenreImport({
+      trigger: 'manual',
+      ...(artistsOnly ? { artistsOnly: true } : {}),
+      ...(artists ? { artists } : {}),
+    })
+    console.log(JSON.stringify(result, null, 2))
+    if (!result.ok) process.exit(1)
+    return
+  }
+
   const force = process.argv.includes('--force')
   const idsArgEarly = process.argv.some((a) => a.startsWith('--artist-ids='))
   const artistsOnly = process.argv.includes('--artists-only') || idsArgEarly
