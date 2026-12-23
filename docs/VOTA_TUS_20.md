@@ -105,6 +105,15 @@ Lectura del 23 dic (17:21):
 
 Lectura del 23 dic (20:36): desde el corte de las 17:21, **54 votos de 4 cuentas** (3 de ellas nuevas en la lista). Siguen 27 cuentas paradas en 20 exactos y 7 que han votado en dos días o más. Ningún voto propio nuevo de fichas reclamadas. Cuentas registradas: 255.
 
+### Cuántos entran y no llegan a 20 (23 dic, 22:40)
+
+Sin cuentas admin. «Entrar» = día activo en `user_active_days` (21–23 dic) o último acceso en Auth posterior a la activación; una sesión ya abierta no deja huella en ninguno de los dos, así que alguna cuenta que entró puede faltar. Los votos propios de fichas reclamadas no cuentan.
+
+- **Quien empieza, casi siempre acaba.** 49 cuentas han votado desde la activación y **45 llegaron a 20** (22 de ellas, altas nuevas). Se quedaron cortas **4**: una con 6 que estaba votando en ese momento, una con 1 que había votado hacía una hora, y dos paradas (3 votos hace 25 h, 3 votos hace 54 h). Abandonos claros: **2**.
+- **Donde se pierde gente es antes del primer voto.** 22 cuentas entraron y no han votado nada; las 22 siguen bloqueadas. 16 son altas desde la activación.
+- **Altas desde la activación: 41.** 22 llegaron a 20, 2 se quedaron a medias y **17 no votaron nada**.
+- Cuentas registradas: 259. Unas 190 no han entrado desde la activación.
+
 ## Agujeros y pendientes
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
