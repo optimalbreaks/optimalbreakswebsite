@@ -123,6 +123,18 @@ Miradas una a una (23 dic, 22:50), las 22 que entraron sin votar:
 - Ninguna se quedó sin confirmar el correo (1 alta sin confirmar en todo el periodo, y no está entre estas).
 - 3 se habían dado de alta esa misma tarde (20:10, 21:26 y 21:51); aún pueden volver.
 
+### Altas nuevas frente a cuentas de antes (23 dic, 22:52)
+
+| Desde la activación | Cuentas | Llegaron a 20 | A medias | Ningún voto |
+|---|---|---|---|---|
+| Altas nuevas | 41 | 22 | 2 | 17 |
+| Cuentas de antes que han entrado | 31 | 23 | 5 | 3 |
+
+- De las 45 cuentas que han llegado a 20, **22 son altas nuevas**: casi la mitad de quien cumple es gente que no estaba.
+- Las altas nuevas que votan lo hacen en el momento: mediana de **2 minutos** entre el alta y su primer voto, y otros 2 entre el primero y el último. Las cuentas de antes tardan una mediana de 22 minutos entre su primer y su último voto.
+- De las cuentas de antes que han entrado, solo 6 tenían ya 20 votos en los 30 días anteriores al bloqueo.
+- Altas nuevas: 32 con Google y 9 con correo. Cuentas de antes que han entrado: 28 con correo y 3 con Google.
+
 ## Agujeros y pendientes
 
 - **Agujero conocido, sin cerrar:** quitar un «+» antiguo y volver a ponerlo cuenta como nuevo (`created_at` del momento). Cerrarlo sería conservar la primera fecha del guardado. No hacerlo hasta que Narciso lo diga.
