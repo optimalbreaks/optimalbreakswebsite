@@ -238,7 +238,7 @@ La página pública del día no lee `day_reels`: el estado lo pide el navegador 
 
 ## Reel de un tema, grabado por la fábrica al guardarlo (22 dic 2026)
 
-Pedido de Narciso: los días se quedan a demanda, pero las canciones las comparte de corrido y quiere el vídeo ya hecho. Cuando una cuenta **admin** guarda (+) un tema de New Releases o del archivo de tienda, la cola de render del PC graba sola su reel de 30 s y lo sube. La **R** de ese tema baja el MP4 en vez de dibujarlo. No hay botón nuevo ni nada que pedir.
+Pedido de Narciso: los días se quedan a demanda, pero las canciones las comparte de corrido y quiere el vídeo ya hecho. Cuando una cuenta **admin** pulsa «+» en un tema de New Releases o del archivo de tienda, primero elige el trozo de 30 s. Cancelar no guarda. Confirmar guarda el arranque y después el «+»; la cola de render del PC graba el reel con ese trozo y lo sube. La **R** de ese tema baja el MP4 en vez de dibujarlo. El trozo no se vuelve a elegir en la R.
 
 Qué sale: composición **G · Tema**, diseño «Recortes», elegido por Narciso sobre cinco propuestas. Portada con la carátula y el título en letras recortadas, ficha con el disco y el BPM, carátula con los datos y cierre. Lleva el sello con peso y no lleva tonalidad (la quitó él: «totalmente irrelevante»). El título se parte en una, dos o tres líneas según lo largo que sea. Textos en español.
 
@@ -260,10 +260,10 @@ Qué entra: los «+» de las cuentas admin desde el 22 dic 2026 por la noche (`O
 Cómo va por dentro:
 
 - Tabla **`track_reels`** (migración 128, solo service role): `track_id` (el de `chart_featured_tracks`), `reel_status` (`pedir` · `en_cola` · `hecho` · `fallo` · `omitido`), `reel_url`, `tone`, `redo_on`.
-- El guardado no cambia. La cola (`cola_motor.py`, `vigilar_blog_optimal`) mira cada minuto los «+» recientes de las cuentas admin en `saved_chart_tracks` y apunta los nuevos como `pedir`. Después deja un encargo `optimal_reel` por cada `pedir`, con el slug `tema-<id>`.
-- **`/api/blog-reel/tema-<id>`** (la misma ruta). Con la clave de servicio: `GET` devuelve el guion `molde: "super"`, `kind: "tema"` y apunta `tone` y `redo_on`; `POST` apunta el estado. Con sesión de admin o de artista reclamado: `GET` devuelve `{ status, url }`, y `url` solo viene si el vídeo está hecho y sigue diciendo la verdad.
-- `fabrica.optimal_reel` (`tema_reel`) monta G · Tema, recodifica a CRF 22, sube el archivo y avisa.
-- En la web: `factoryReelBlob` en `TrackShareButton.tsx`. Si hay vídeo, la R no abre el selector de fragmento (la música ya va mezclada) y el pie se escribe igual. Si no lo hay, o no baja, la R hace lo de siempre. La **F** y la historia **IG** no cambian.
+- Al pulsar «+», si es una cuenta admin y el tema tiene preview o audio alojado, se abre `AudioSegmentPicker` (30 s). Cancelar no guarda. Confirmar guarda el arranque en `share_segment_starts` (`featured:<id>`) y después el «+». La cola (`cola_motor.py`, `vigilar_blog_optimal`) mira cada minuto los «+» recientes de las cuentas admin en `saved_chart_tracks` y apunta los nuevos como `pedir`. Después deja un encargo `optimal_reel` por cada `pedir`, con el slug `tema-<id>`.
+- **`/api/blog-reel/tema-<id>`** (la misma ruta). Con la clave de servicio: `GET` devuelve el guion `molde: "super"`, `kind: "tema"`, pone `desde` en el gancho si hay arranque guardado, y apunta `tone` y `redo_on`; `POST` apunta el estado. Con sesión de admin: `POST` `{ status: "pedir" }` lo vuelve a encargar. Con sesión de admin o de artista reclamado: `GET` devuelve `{ status, url }`, y `url` solo viene si el vídeo está hecho y sigue diciendo la verdad.
+- `fabrica.optimal_reel` (`tema_reel`) monta G · Tema con ese `desde` (si no hay, el tramo de más energía), recodifica a CRF 22, sube el archivo y avisa.
+- En la web: `factoryReelBlob` en `TrackShareButton.tsx`. Si hay vídeo, la R lo baja: el trozo ya va mezclado, elegido al guardar. Si no lo hay, o no baja, la R hace lo de siempre. La **F** y la historia **IG** no cambian.
 
 Lo que cuesta: el PC de la cola tiene que estar encendido, cada vídeo tarda algo más de un minuto y va por la misma cola que los vídeos de YouTube. Si Narciso guarda 20 temas seguidos, son unos 25 minutos de cola.
 

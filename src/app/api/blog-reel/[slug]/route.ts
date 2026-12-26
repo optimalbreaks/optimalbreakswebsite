@@ -15,10 +15,12 @@
  * mismo que copia la R. La fábrica lo guarda en `INSTAGRAM.txt`, al lado del MP4.
  *
  * Un tema suelto (22 dic 2026): slug `tema-<id de chart_featured_tracks>`. Su estado vive en
- * `track_reels` (migración 128). Nadie lo pide desde la web: la cola del PC lo encarga sola
- * cuando una cuenta admin guarda (+) el tema. Con la clave de servicio, GET da el guion
- * `molde: "super"`, `kind: "tema"` (G · Tema, 30 s) y POST marca el estado. Con sesión de admin
- * o de artista reclamado, GET da { status, url }: la R del tema baja ese MP4 ya hecho.
+ * `track_reels` (migración 128). La cola del PC lo encarga sola cuando una cuenta admin guarda
+ * (+) el tema, después de que el admin elija el trozo de 30 s. Con la clave de servicio, GET da
+ * el guion `molde: "super"`, `kind: "tema"` (G · Tema, 30 s, con `desde` si hay trozo elegido) y
+ * POST marca el estado. Con sesión de admin, POST `{ status: "pedir" }` lo vuelve a encargar
+ * (otro trozo, o el tema se guarda otra vez). Con sesión de admin o de artista reclamado, GET da
+ * { status, url }: la R del tema baja ese MP4 ya hecho.
  */
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
@@ -768,7 +770,7 @@ function trackReelState(f: TrackReelFeat) {
  * Guion G · Tema (diseño «Recortes»): portada, ficha, carátula con los datos y cierre, 30 s.
  * Sin tonalidad, con el sello a la vista. La fábrica ajusta cada bloque a compases enteros.
  */
-function trackSuperSpec(f: TrackReelFeat, audio: string) {
+function trackSuperSpec(f: TrackReelFeat, audio: string, desde: number | null = null) {
   const state = trackReelState(f)
   const mix = (f.mix_name || '').trim()
   const title = txt(mix && !/^original( mix)?$/i.test(mix) && !f.title.toLowerCase().includes(mix.toLowerCase()) ? `${f.title} (${mix})` : f.title, 60)
@@ -805,7 +807,8 @@ function trackSuperSpec(f: TrackReelFeat, audio: string) {
       },
     ],
     bloques: [
-      { tipo: 'gancho', audio: 0, seg: 5.2 },
+      // `desde`: el trozo que el admin eligió al pulsar «+». Sin él, la fábrica toma el de más energía.
+      { tipo: 'gancho', audio: 0, seg: 5.2, ...(desde != null ? { desde } : {}) },
       { tipo: 'ficha', i: 0, seg: 10.4, ...num, sello: state.stamp },
       { tipo: 'podio', i: 0, seg: 8.7, ...num, cinta: state.stamp[1] },
       { tipo: 'cierre', audio: 0 },
@@ -825,8 +828,11 @@ async function trackFactoryGet(id: string) {
     .from('track_reels')
     .upsert({ track_id: id, tone: state.tone, redo_on: state.redoOn }, { onConflict: 'track_id' })
   if (error) console.error('[blog-reel] track_reels', error.message)
+  // El admin elige el trozo al guardar el tema (`featured:<id>` en share_segment_starts).
+  const { data: seg } = await m.sb.from('share_segment_starts').select('start_sec').eq('key', `featured:${id}`).maybeSingle()
+  const desde = seg && Number.isFinite(Number(seg.start_sec)) && Number(seg.start_sec) >= 0 ? Number(seg.start_sec) : null
   return NextResponse.json({
-    spec: trackSuperSpec(m.track, audio),
+    spec: trackSuperSpec(m.track, audio, desde),
     reel_status: m.row?.reel_status ?? null,
     reel_url: m.row?.reel_url ?? null,
   })
@@ -908,12 +914,22 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
 export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params
   const day = dayOfSlug(slug)
-  if (day && !authorized(req)) {
+  const trackAsk = trackOfSlug(slug)
+  if ((day || trackAsk) && !authorized(req)) {
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
     const asked = (await req.json().catch(() => ({}))) as { status?: string }
     if (asked.status !== 'pedir') return NextResponse.json({ error: 'status' }, { status: 400 })
-    return dayAdminOrder(day)
+    if (day) return dayAdminOrder(day)
+    if (!trackAsk) return NextResponse.json({ error: 'slug' }, { status: 400 })
+    const { error } = await createServiceSupabase()
+      .from('track_reels')
+      .upsert(
+        { track_id: trackAsk, reel_status: 'pedir', reel_updated_at: new Date().toISOString() },
+        { onConflict: 'track_id' },
+      )
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true, status: 'pedir' })
   }
   if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const body = (await req.json().catch(() => ({}))) as { status?: string; url?: string }

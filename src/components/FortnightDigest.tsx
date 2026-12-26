@@ -250,6 +250,9 @@ function saveOf(t: FortnightDigestTrack): PreviewSaveData | undefined {
       year: t.release_date ? Number(t.release_date.slice(0, 4)) : null,
       artwork_url: t.artwork_url,
       beatport_url: t.external_url && /beatport\.com/i.test(t.external_url) ? t.external_url : null,
+      bandcamp_url: t.bandcamp_url ?? null,
+      full_audio_url: t.audio_src?.startsWith('/') ? t.audio_src : null,
+      sample_url: t.audio_src && !t.audio_src.startsWith('/') ? t.audio_src : null,
     },
   }
 }

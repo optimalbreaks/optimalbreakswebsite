@@ -415,7 +415,7 @@ export default function TrackShareButton(props: Props) {
       await copyShareLink(fullUrl)
       const factoryP = factoryReelBlob(storyPlay)
       const data = await getVideoData(storyPlay)
-      // Si la fábrica ya lo tiene hecho, sale ese: lleva su música y no hay fragmento que elegir.
+      // Si la fábrica ya lo tiene hecho, sale ese: el trozo se eligió al guardar el tema.
       const factory = await factoryP
       if (factory) {
         await renderReelVideo(data, null, factory)

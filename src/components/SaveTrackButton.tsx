@@ -13,7 +13,32 @@ import Link from 'next/link'
 import { useSavedChartTracks, type ChartTrackSource } from '@/hooks/useUserData'
 import { useAuth } from '@/components/AuthProvider'
 import { i18n } from '@/lib/i18n-config'
+import { isGiftDownloadTrack } from '@/lib/gift-download'
+import { saveSegmentStart, SHARE_SEGMENT_SEC } from '@/lib/share-audio'
+import AudioSegmentPicker from '@/components/AudioSegmentPicker'
 import type { SavedChartTrackSnapshot } from '@/types/database'
+
+/** Preview que puede oír el selector, igual que la historia del tema. Null si la fábrica no grabaría este tema. */
+function reelPickAudio(snap: SavedChartTrackSnapshot | null | undefined): string | null {
+  if (!snap || isGiftDownloadTrack(snap.full_audio_url)) return null
+  const full = (snap.full_audio_url || '').trim()
+  if (full.startsWith('/')) return full
+  const link = (snap.beatport_url || snap.bandcamp_url || '').trim()
+  if (/bandcamp\.com/i.test(link) && /^https:\/\//i.test(link)) {
+    return `/api/bandcamp-preview?track=${encodeURIComponent(link)}`
+  }
+  const sample = (snap.sample_url || '').trim()
+  if (!sample) return null
+  try {
+    const host = new URL(sample).hostname.toLowerCase()
+    if (host === 'geo-samples.beatport.com' || host === 'geo-media.beatport.com') {
+      return `/api/audio-proxy?url=${encodeURIComponent(sample)}`
+    }
+  } catch {
+    return null
+  }
+  return sample.startsWith('/') ? sample : null
+}
 
 interface SaveTrackButtonPropsBase {
   size?: 'sm' | 'md' | 'lg'
@@ -94,7 +119,8 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
 
   const pathname = usePathname()
   const resolvedLang = lang || getLang(pathname)
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, isAdmin } = useAuth()
+  const [picking, setPicking] = useState(false)
   const {
     isSaved: isSavedFn,
     isSavedByIdentity,
@@ -205,6 +231,12 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
       setShowGuest(true)
       return
     }
+    // El admin elige el trozo del reel ANTES de guardar: la cola no graba hasta que el «+» queda puesto.
+    const audio = !isSaved && isAdmin && source === 'featured' ? reelPickAudio(refSnapshot) : null
+    if (audio && trackId) {
+      setPicking(true)
+      return
+    }
     runSaveRef.current()
   }
 
@@ -287,6 +319,37 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
           {iconSvg(icon)}
         </button>
         {guestModal}
+        {picking && trackId && reelPickAudio(refSnapshot) ? (
+          <AudioSegmentPicker
+            lang={resolvedLang === 'en' ? 'en' : 'es'}
+            audioUrl={reelPickAudio(refSnapshot) as string}
+            segmentKey={`featured:${trackId}`}
+            segmentSec={SHARE_SEGMENT_SEC}
+            trackTitle={[refSnapshot?.title, refSnapshot?.artists].filter(Boolean).join(' — ') || (es ? 'Tema' : 'Track')}
+            confirmLabel={es ? 'Guardar y grabar el reel' : 'Save and render the reel'}
+            onCancel={() => setPicking(false)}
+            onConfirm={(segment) => {
+              setPicking(false)
+              void (async () => {
+                if (segment) {
+                  // Primero el trozo, después el «+»: si no, la cola puede grabar antes de saber qué suena.
+                  await fetch('/api/admin/share-segment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key: `featured:${trackId}`, start: Math.round(segment.start * 100) / 100 }),
+                  }).catch(() => undefined)
+                  saveSegmentStart(`featured:${trackId}`, segment.start)
+                }
+                runSaveRef.current()
+                await fetch(`/api/blog-reel/tema-${trackId}`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ status: 'pedir' }),
+                }).catch(() => undefined)
+              })()
+            }}
+          />
+        ) : null}
       </>
     )
   }
@@ -309,6 +372,36 @@ export default function SaveTrackButton(props: SaveTrackButtonProps) {
         </span>
       </button>
       {guestModal}
+      {picking && trackId && reelPickAudio(refSnapshot) ? (
+        <AudioSegmentPicker
+          lang={resolvedLang === 'en' ? 'en' : 'es'}
+          audioUrl={reelPickAudio(refSnapshot) as string}
+          segmentKey={`featured:${trackId}`}
+          segmentSec={SHARE_SEGMENT_SEC}
+          trackTitle={[refSnapshot?.title, refSnapshot?.artists].filter(Boolean).join(' — ') || (es ? 'Tema' : 'Track')}
+          confirmLabel={es ? 'Guardar y grabar el reel' : 'Save and render the reel'}
+          onCancel={() => setPicking(false)}
+          onConfirm={(segment) => {
+            setPicking(false)
+            void (async () => {
+              if (segment) {
+                await fetch('/api/admin/share-segment', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ key: `featured:${trackId}`, start: Math.round(segment.start * 100) / 100 }),
+                }).catch(() => undefined)
+                saveSegmentStart(`featured:${trackId}`, segment.start)
+              }
+              runSaveRef.current()
+              await fetch(`/api/blog-reel/tema-${trackId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'pedir' }),
+              }).catch(() => undefined)
+            })()
+          }}
+        />
+      ) : null}
     </div>
   )
 }
