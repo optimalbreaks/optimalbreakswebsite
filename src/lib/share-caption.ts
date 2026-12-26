@@ -111,18 +111,35 @@ export function appendInstagramMentions(caption: string, mentions: string[]): st
   return `${body}\n\n${handles.join('\n')}`
 }
 
-/** Los @ van después del texto; los hashtags quedan en la última línea. Si no caben en 2.200, se sueltan @. */
+/** Recorta el cuerpo por el final, en un salto de línea, para dejar sitio a los @. */
+function fitCaptionBody(body: string, budget: number): string {
+  if (body.length <= budget) return body
+  if (budget < 24) return body.slice(0, Math.max(0, budget)).trim()
+  const cut = body.slice(0, budget)
+  const nl = cut.lastIndexOf('\n')
+  const sp = cut.lastIndexOf(' ')
+  const at = nl >= Math.floor(budget * 0.55) ? nl : sp >= Math.floor(budget * 0.55) ? sp : budget
+  return cut.slice(0, at).trim()
+}
+
+/** Los @ van después del texto; los hashtags quedan en la última línea. Si no cabe todo, se acorta el texto: los @ se quedan. */
 export function captionWithMentions(caption: string, mentions: string[], max = 2200): string {
   const { body, tags } = splitCaptionHashtags(caption)
   const tagBlock = tags.length ? `\n\n${tags.join(' ')}` : ''
   const handles = [...new Set(mentions.map((m) => m.trim()).filter((m) => /^@[A-Za-z0-9._]{1,30}$/.test(m)))]
-  const kept: string[] = []
-  for (const handle of handles) {
-    const next = `${appendInstagramMentions(body, [...kept, handle])}${tagBlock}`
-    if (next.length > max) break
-    kept.push(handle)
+  const mentionBlock = handles.length ? `\n\n${handles.join('\n')}` : ''
+  const reserved = mentionBlock.length + tagBlock.length
+  if (reserved >= max) {
+    const kept: string[] = []
+    for (const handle of handles) {
+      const next = `\n\n${[...kept, handle].join('\n')}${tagBlock}`
+      if (next.length > max) break
+      kept.push(handle)
+    }
+    return `${kept.join('\n')}${tagBlock}`.trim()
   }
-  const withMentions = kept.length ? appendInstagramMentions(body, kept) : body
+  const fitted = fitCaptionBody(body, max - reserved)
+  const withMentions = handles.length ? appendInstagramMentions(fitted, handles) : fitted
   return `${withMentions}${tagBlock}`.trim()
 }
 
@@ -172,13 +189,13 @@ export async function aiShareCaption(opts: {
     const mentions = Array.isArray(j.mentions) ? j.mentions.filter((m): m is string => typeof m === 'string') : []
     const written = res.ok ? j.caption?.trim() : ''
     captionSource = written ? 'ai' : 'template'
-    return ensureCaptionHashtags(
-      captionWithMentions(withInstagramShareCta(written || fallback, opts.platform), mentions),
-      opts.kind,
+    return captionWithMentions(
+      ensureCaptionHashtags(withInstagramShareCta(written || fallback, opts.platform), opts.kind),
+      mentions,
     )
   } catch {
     captionSource = 'template'
-    return ensureCaptionHashtags(withInstagramShareCta(fallback, opts.platform), opts.kind)
+    return captionWithMentions(ensureCaptionHashtags(withInstagramShareCta(fallback, opts.platform), opts.kind), [])
   }
 }
 

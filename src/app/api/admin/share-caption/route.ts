@@ -286,7 +286,7 @@ export async function POST(request: NextRequest) {
         day
           ? '- En total, con hashtags, nunca más de 1.400 caracteres: detrás van la llamada a compartir y un @ por artista y sello de toda la selección, y Instagram corta en 2.200. Iconos solo estos: 🆕 en el gancho, 🎧 en cada tema, ➕ en el total, 👉 en el cierre y 🔗 en el enlace. El mismo juego en inglés.'
           : long
-            ? '- En total, con hashtags, nunca más de 2.050 caracteres (Instagram corta en 2.200) y como mucho 7 emojis.'
+            ? '- En total, con hashtags, nunca más de 1.600 caracteres: detrás van la llamada a compartir y el @ del artista y del sello, y Instagram corta en 2.200. Si el texto es más largo, la web lo acorta; los @ no se quitan.'
             : '- En total, con hashtags, nunca más de 1.250 caracteres y como mucho 6 emojis.',
         'Responde SOLO JSON: {"caption": string}',
       ].filter(Boolean).join('\n')
@@ -321,7 +321,7 @@ export async function POST(request: NextRequest) {
         day
           ? '- In total, with hashtags, never over 1,400 characters: after that come the share ask and one @ per artist and label of the whole selection, and Instagram cuts at 2,200. Icons only: 🆕 on the hook, 🎧 on each track, ➕ on the total, 👉 on the close and 🔗 on the link. The same set in Spanish.'
           : long
-            ? '- In total, with hashtags, never over 2,050 characters (Instagram cuts at 2,200) and at most 7 emojis.'
+            ? '- In total, with hashtags, never over 1,600 characters: after that come the share ask and the artist and label @, and Instagram cuts at 2,200. If the text is longer, the site shortens it; the @ stay.'
             : '- In total, with hashtags, never over 1,250 characters and at most 6 emojis.',
         'Reply ONLY JSON: {"caption": string}',
       ].filter(Boolean).join('\n')

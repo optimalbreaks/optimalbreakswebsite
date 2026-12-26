@@ -557,7 +557,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         },
       }).then((text) =>
         platform === 'instagram'
-          ? ensureCaptionHashtags(captionWithMentions(text, [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`]), 'gift')
+          ? captionWithMentions(ensureCaptionHashtags(text, 'gift'), [`@${GIFT_IG_SITE}`, `@${GIFT_IG_ARTIST}`])
           : text,
       )
     }
