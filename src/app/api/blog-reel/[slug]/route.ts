@@ -9,8 +9,8 @@
  *
  * Artículo del día (22 dic 2026): slug `dia-AAAA-MM-DD`. No es una fila de `blog_posts`;
  * su estado vive en `day_reels` (migración 125). Con la clave de servicio, igual que arriba:
- * GET da el guion `molde: "super"` (E · Súper, la selección del día tema a tema) y POST marca
- * el estado. Con sesión de admin: GET da solo el estado y POST `{ status: "pedir" }` lo encarga.
+ * GET da el guion `molde: "super"` (E · Súper, la selección del día tema a tema; cada tema
+ * arranca en el trozo elegido al guardarlo, si lo hay) y POST marca el estado. Con sesión de admin: GET da solo el estado y POST `{ status: "pedir" }` lo encarga.
  * GET `?caption=1` (clave de servicio) → { caption, source }: el pie de Instagram del día, el
  * mismo que copia la R. La fábrica lo guarda en `INSTAGRAM.txt`, al lado del MP4.
  *
@@ -349,6 +349,28 @@ function repartir(escenas: Escena[]): Escena[] {
   })
 }
 
+/** Arranque que el admin eligió al guardar cada tema (`featured:<id>`). Sin fila, la fábrica toma el de más energía. */
+async function trackSegmentStarts(
+  sb: ReturnType<typeof createServiceSupabase>,
+  ids: Array<string | null | undefined>,
+): Promise<Map<string, number>> {
+  const keys = [...new Set(ids.filter((id): id is string => !!id).map((id) => `featured:${id}`))]
+  const out = new Map<string, number>()
+  if (!keys.length) return out
+  const { data } = await sb.from('share_segment_starts').select('key, start_sec').in('key', keys)
+  for (const row of data ?? []) {
+    const start = Number(row.start_sec)
+    if (row.key && Number.isFinite(start) && start >= 0) out.set(String(row.key), start)
+  }
+  return out
+}
+
+function startOfTrack(starts: Map<string, number>, id: string | null | undefined): number | null {
+  if (!id) return null
+  const start = starts.get(`featured:${id}`)
+  return start != null ? start : null
+}
+
 function cartaAudio(src: string | null | undefined): string | null {
   if (!src) return null
   if (src.startsWith('/api/audio/') && !src.includes('?')) return signedAudioUrl(src)
@@ -383,8 +405,10 @@ async function cartaSpec(slug: string) {
   })
   const played = (live?.played?.length ? live.played : digest.played || []).slice(0, 20)
   if (!played.length) return NextResponse.json({ error: 'sin temas' }, { status: 422 })
+  const starts = await trackSegmentStarts(supabase, played.map((t) => t.featured_id))
   const temas = played.map((t) => {
     const audio = cartaAudio(t.audio_src)
+    const desde = startOfTrack(starts, t.featured_id)
     return {
       titulo: cartaTitle(t),
       artistas: t.artists,
@@ -392,6 +416,7 @@ async function cartaSpec(slug: string) {
       audio,
       bpm: t.bpm || 0,
       completo: !!t.audio_src && t.audio_src.startsWith('/api/audio/') && !t.audio_src.includes('?'),
+      ...(desde != null ? { desde } : {}),
     }
   })
   const plan = monthReelPlan(temas.length, (i) => !!temas[i]?.audio)
@@ -479,7 +504,7 @@ type DayMaterial = Awaited<ReturnType<typeof dayMaterial>>
  * audio enseña su ficha mientras sigue sonando el anterior: la fábrica no monta un megamix
  * con un tema mudo.
  */
-function daySuperSpec(day: string, m: DayMaterial) {
+function daySuperSpec(day: string, m: DayMaterial, starts: Map<string, number> = new Map()) {
   const temas = m.sounding.map((t) => ({
     titulo: cartaTitle(t),
     artistas: t.artists,
@@ -489,6 +514,7 @@ function daySuperSpec(day: string, m: DayMaterial) {
     audio: cartaAudio(t.audio_src),
     bpm: t.bpm || 0,
   }))
+  const desdeDe = m.sounding.map((t) => startOfTrack(starts, t.featured_id))
   const n = temas.length
   const audible = temas.flatMap((t, i) => (t.audio ? [i] : []))
   const voice = (i: number): number | null => {
@@ -567,17 +593,26 @@ function daySuperSpec(day: string, m: DayMaterial) {
       ...(n === 1 ? { unica: true } : {}),
     },
     temas,
-    bloques: [
-      ...blocks.map((b) => ({
-        tipo: b.tipo,
-        ...(b.i != null ? { i: b.i } : {}),
-        seg: Math.round(b.seg * 1000) / 1000,
-        // Sin `audio`, suena el tema de la ficha. `null` = bloque mudo (ningún tema del día tiene audio).
-        ...(b.audio !== b.i ? { audio: b.audio } : {}),
-        ...(b.cinta ? { cinta: b.cinta } : {}),
-      })),
-      { tipo: 'cierre', audio: voice(n - 1) },
-    ],
+    bloques: (() => {
+      const seen = new Set<number>()
+      const withStart = (audio: number | null, rest: Record<string, unknown>) => {
+        const desde = audio != null ? desdeDe[audio] : null
+        const first = audio != null && !seen.has(audio)
+        if (first && audio != null) seen.add(audio)
+        return { ...rest, ...(first && desde != null ? { desde } : {}) }
+      }
+      return [
+        ...blocks.map((b) => withStart(b.audio, {
+          tipo: b.tipo,
+          ...(b.i != null ? { i: b.i } : {}),
+          seg: Math.round(b.seg * 1000) / 1000,
+          // Sin `audio`, suena el tema de la ficha. `null` = bloque mudo (ningún tema del día tiene audio).
+          ...(b.audio !== b.i ? { audio: b.audio } : {}),
+          ...(b.cinta ? { cinta: b.cinta } : {}),
+        })),
+        withStart(voice(n - 1), { tipo: 'cierre', audio: voice(n - 1) }),
+      ]
+    })(),
   }
 }
 
@@ -597,8 +632,9 @@ async function dayFactoryGet(day: string) {
   const row = await dayRow(m, day)
   const { error } = await m.sb.from('day_reels').upsert({ day, picks_key: m.key }, { onConflict: 'day' })
   if (error) console.error('[blog-reel] day_reels', error.message)
+  const starts = await trackSegmentStarts(m.sb, m.sounding.map((t) => t.featured_id))
   return NextResponse.json({
-    spec: daySuperSpec(day, m),
+    spec: daySuperSpec(day, m, starts),
     reel_status: row?.reel_status ?? null,
     reel_url: row?.reel_url ?? null,
   })
