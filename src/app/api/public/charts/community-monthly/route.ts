@@ -56,6 +56,7 @@ import { frozenSnapshot, getActivePageFreeze } from '@/lib/public-freeze'
 import { fetchAllPagesByCursor, sortByCreatedAt } from '@/lib/supabase-paginate'
 import {
   buildFullArtistSlugMap,
+  canonicalArtistBoardCredit,
   normalizeArtistKey,
   splitArtistDisplayLine,
 } from '@/lib/artist-slug-map'
@@ -136,12 +137,13 @@ function mondayCutoffMs(mondayYmd: string): number {
 }
 
 function bumpArtistInto(map: Map<string, ArtistAgg>, artistName: string, userId: string, trackKey: string) {
-  const key = normalizeArtistKey(artistName)
+  const canon = canonicalArtistBoardCredit(artistName)
+  const key = canon.key
   if (!key) return
   let row = map.get(key)
   if (!row) {
     row = {
-      name: artistName.trim(),
+      name: canon.name,
       save_count: 0,
       _users: new Set(),
       _tracks: new Set(),
@@ -151,7 +153,7 @@ function bumpArtistInto(map: Map<string, ArtistAgg>, artistName: string, userId:
   row.save_count += 1
   row._users.add(userId)
   row._tracks.add(trackKey)
-  if (artistName.trim().length > row.name.length) row.name = artistName.trim()
+  if (canon.name.length > row.name.length) row.name = canon.name
 }
 
 function artistRankMap(agg: Map<string, ArtistAgg>, limit = TOP_ARTISTS_LIMIT): Map<string, number> {
@@ -224,12 +226,12 @@ function artistRankMapFromSaves(
     if (shouldSkipLabelSave(labelCreditSkip, s.user_id, meta.label)) continue
     const credited = new Map<string, string>()
     for (const artistName of splitArtistCreditsForRanking(meta.artists || '')) {
-      const artistKey = normalizeArtistKey(artistName)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, artistName.trim())
+      const canon = canonicalArtistBoardCredit(artistName)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const remixer of extractRemixerNames(meta.mix_name)) {
-      const artistKey = normalizeArtistKey(remixer)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, remixer.trim())
+      const canon = canonicalArtistBoardCredit(remixer)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const artistName of Array.from(credited.values())) {
       if (shouldSkipArtistSelfCredit(selfCreditSkip, s.user_id, artistName)) continue
@@ -1078,12 +1080,12 @@ export async function computeCommunityTop(url: URL): Promise<NextResponse> {
 
     const credited = new Map<string, string>()
     for (const artistName of splitArtistCreditsForRanking(meta.artists || '')) {
-      const artistKey = normalizeArtistKey(artistName)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, artistName.trim())
+      const canon = canonicalArtistBoardCredit(artistName)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const remixer of extractRemixerNames(meta.mix_name)) {
-      const artistKey = normalizeArtistKey(remixer)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, remixer.trim())
+      const canon = canonicalArtistBoardCredit(remixer)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const [artistKey, artistName] of Array.from(credited.entries())) {
       if (shouldSkipArtistSelfCredit(selfCreditSkip, s.user_id, artistName)) continue

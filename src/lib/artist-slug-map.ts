@@ -67,10 +67,33 @@ export function slugLookupKeys(raw: string, opts?: SlugLookupOptions): string[] 
 /**
  * Créditos que ya no coinciden con el nombre público de la ficha.
  * Digital Base y Andy Vibes son un solo perfil (22 dic 2026).
+ * DJ Nitro y Nitro (ESP) son la misma persona (27 dic 2026).
  */
 export const ARTIST_CREDIT_ALIASES: Record<string, string> = {
   'digital base': 'digital-base-andy-vibes',
   'andy vibes': 'digital-base-andy-vibes',
+  'nitro esp': 'dj-nitro',
+  'nitro spain': 'dj-nitro',
+}
+
+/** Mismo artista, varias grafías de crédito. El skip de auto-voto las trata como un nombre. */
+export const ARTIST_CREDIT_ALIAS_GROUPS: string[][] = [
+  ['dj nitro', 'nitro esp', 'nitro spain'],
+]
+
+export function artistCreditAliasKeys(key: string): string[] {
+  if (!key) return []
+  for (const group of ARTIST_CREDIT_ALIAS_GROUPS) {
+    if (group.includes(key)) return group
+  }
+  return [key]
+}
+
+/** El tablero cuenta el crédito con el nombre público de la ficha. */
+export function canonicalArtistBoardCredit(artistName: string): { key: string; name: string } {
+  const key = normalizeArtistKey(artistName)
+  if (key === 'nitro esp' || key === 'nitro spain') return { key: 'dj nitro', name: 'DJ Nitro' }
+  return { key, name: (artistName || '').trim() }
 }
 
 function addSlugKeys(

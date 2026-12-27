@@ -101,6 +101,12 @@ const nextConfig = {
         destination: '/:lang/artists/aquasky-vs-masterblaster',
         permanent: true,
       },
+      /** Nitro (ESP) es DJ Nitro (27 dic 2026). */
+      {
+        source: '/:lang/artists/nitro-esp',
+        destination: '/:lang/artists/dj-nitro',
+        permanent: true,
+      },
       /** Digital Base y Andy Vibes: un solo perfil (22 dic 2026). */
       {
         source: '/:lang/artists/digital-base',

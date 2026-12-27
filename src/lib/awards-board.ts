@@ -12,6 +12,7 @@ import { displayArtistImageUrl } from '@/lib/artist-public-portrait'
 import {
   buildFullArtistSlugMap,
   buildFullLabelSlugMap,
+  canonicalArtistBoardCredit,
   normalizeArtistKey,
   slugLookupKeys,
 } from '@/lib/artist-slug-map'
@@ -479,12 +480,12 @@ function snapshotMeta(s: SavedRow): SourceMeta | null {
 function creditNames(artists: string, mixName: string | null): { key: string; name: string }[] {
   const credited = new Map<string, string>()
   for (const artistName of splitArtistCreditsForRanking(artists || '')) {
-    const key = normalizeArtistKey(artistName)
-    if (key && !credited.has(key)) credited.set(key, artistName.trim())
+    const canon = canonicalArtistBoardCredit(artistName)
+    if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
   }
   for (const remixer of extractRemixerNames(mixName)) {
-    const key = normalizeArtistKey(remixer)
-    if (key && !credited.has(key)) credited.set(key, remixer.trim())
+    const canon = canonicalArtistBoardCredit(remixer)
+    if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
   }
   return Array.from(credited.entries()).map(([key, name]) => ({ key, name }))
 }

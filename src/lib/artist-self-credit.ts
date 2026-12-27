@@ -17,7 +17,7 @@
 // a NADIE en el tablero de artistas (roster / colabs de ese catálogo). Mis
 // Tracks y el Top 100 de canciones no cambian. No implica dueño legal.
 
-import { normalizeArtistKey, slugLookupKeys, splitArtistDisplayLine } from '@/lib/artist-slug-map'
+import { artistCreditAliasKeys, normalizeArtistKey, slugLookupKeys, splitArtistDisplayLine } from '@/lib/artist-slug-map'
 import { extractRemixerNames } from '@/lib/remixer-credits'
 import { selectByIds, type createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
@@ -38,7 +38,7 @@ function addSkipKey(map: SelfCreditSkipMap, userId: string | null | undefined, r
     set = new Set()
     map.set(id, set)
   }
-  set.add(key)
+  for (const alias of artistCreditAliasKeys(key)) set.add(alias)
 }
 
 /** Partes de un crédito para el tablero de artistas (`A, B` y `A & B` / `and` / `x` / `vs`). */
@@ -186,7 +186,8 @@ export function shouldSkipArtistSelfCredit(
 ): boolean {
   const keys = map.get(userId)
   if (!keys || keys.size === 0) return false
-  return keys.has(normalizeArtistKey(artistName))
+  const key = normalizeArtistKey(artistName)
+  return artistCreditAliasKeys(key).some((alias) => keys.has(alias))
 }
 
 /** True si este save es un auto-voto: el usuario fichado/reclamado está en el crédito (artists o remixer). */

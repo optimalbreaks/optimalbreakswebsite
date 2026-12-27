@@ -230,13 +230,19 @@ const EXTRA_FOLLOW_NAMES = [
 /** Tedy Leon no tiene ficha. Sin esta página el nombre no abre Beatport. */
 const EXTRA_FOLLOW_PAGES: { slug: string; id: string }[] = [
   { slug: 'tedy-leon', id: '507057' },
+  // 27 dic 2026: la ficha sigue la cuenta que publica ahora (1035102). Esta es la página antigua DJ Nitro.
+  { slug: 'dj-nitro', id: '439' },
 ]
 
 /**
  * El mismo artista, escrito con espacio o sin él. El tablero guarda el crédito
  * «WelderB»; la ficha y Beatport dicen «Welder B». Sin esto el pase de las 13:00 no abre la página.
  */
-const FOLLOW_KEY_ALIASES: string[][] = [['welderb', 'welder b']]
+const FOLLOW_KEY_ALIASES: string[][] = [
+  ['welderb', 'welder b'],
+  // El listado de Breaks acredita Nitro (ESP). La ficha pública es DJ Nitro.
+  ['dj nitro', 'nitro esp', 'nitro spain'],
+]
 
 function expandFollowAliases(keys: Set<string>): void {
   for (const group of FOLLOW_KEY_ALIASES) {

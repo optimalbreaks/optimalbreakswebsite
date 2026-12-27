@@ -37,6 +37,8 @@ const CHART_NAME_TO_SLUG = {
   'CURLY (CH)': 'curly-ch',
   'Digital Base': 'digital-base-andy-vibes',
   'Andy Vibes': 'digital-base-andy-vibes',
+  'Nitro (ESP)': 'dj-nitro',
+  'Nitro Spain': 'dj-nitro',
 }
 
 /** Bios mínimas al crear ficha; el agente editorial las sustituye. Sin mencionar Optimal Breaks ni charts. */

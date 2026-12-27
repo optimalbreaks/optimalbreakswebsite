@@ -4,7 +4,7 @@
  * La ficha de artista enseña los mismos tres números (saves, fans, temas).
  */
 import { unstable_cache } from 'next/cache'
-import { normalizeArtistKey } from '@/lib/artist-slug-map'
+import { canonicalArtistBoardCredit, normalizeArtistKey } from '@/lib/artist-slug-map'
 import { PUBLIC_CATALOG_CACHE_TAG } from '@/lib/revalidate-public'
 import { normalizeTrackCanonicalUrl } from '@/lib/track-canonical-key'
 import {
@@ -133,12 +133,12 @@ export async function loadTopArtistKeys(sb: ServiceClient, limit = 100): Promise
 
     const credited = new Map<string, string>()
     for (const artistName of splitArtistCreditsForRanking(artists || '')) {
-      const artistKey = normalizeArtistKey(artistName)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, artistName.trim())
+      const canon = canonicalArtistBoardCredit(artistName)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const remixer of extractRemixerNames(mixName)) {
-      const artistKey = normalizeArtistKey(remixer)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, remixer.trim())
+      const canon = canonicalArtistBoardCredit(remixer)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     const trackKey = `${s.track_source}:${s.track_id}`
     for (const [artistKey, artistName] of credited) {
@@ -151,7 +151,6 @@ export async function loadTopArtistKeys(sb: ServiceClient, limit = 100): Promise
       row.saves += 1
       row.users.add(s.user_id)
       row.tracks.add(trackKey)
-      if (artistName.length > row.name.length) row.name = artistName
     }
   }
 
@@ -291,12 +290,12 @@ export async function loadCommunityArtistBoard(sb: ServiceClient, asofMs?: numbe
 
     const credited = new Map<string, string>()
     for (const artistName of splitArtistCreditsForRanking(artists || '')) {
-      const artistKey = normalizeArtistKey(artistName)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, artistName.trim())
+      const canon = canonicalArtistBoardCredit(artistName)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     for (const remixer of extractRemixerNames(mixName)) {
-      const artistKey = normalizeArtistKey(remixer)
-      if (artistKey && !credited.has(artistKey)) credited.set(artistKey, remixer.trim())
+      const canon = canonicalArtistBoardCredit(remixer)
+      if (canon.key && !credited.has(canon.key)) credited.set(canon.key, canon.name)
     }
     const trackKey = boardTrackKey(s.track_source, s.track_id, meta?.url ?? null, s)
     for (const [artistKey, artistName] of credited) {
@@ -356,6 +355,23 @@ export function communityCountsForArtist(
   // el recuento del nombre con el que se guardan los temas.
   if (artist.slug === 'digital-base-andy-vibes') {
     keys.push('digital base', 'andy vibes')
+  }
+  // Foto congelada anterior a la fusión: el crédito Nitro (ESP) sigue en su propia clave.
+  if (artist.slug === 'dj-nitro') {
+    let saves = 0
+    let fans = 0
+    let tracks = 0
+    const seen = new Set<string>()
+    for (const key of [...keys, 'nitro esp', 'nitro spain']) {
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      const hit = board[key]
+      if (!hit || hit.saves < 1) continue
+      saves += hit.saves
+      fans = Math.max(fans, hit.fans)
+      tracks += hit.tracks
+    }
+    return saves > 0 ? { saves, fans, tracks } : null
   }
   for (const key of keys) {
     const hit = key ? board[key] : undefined

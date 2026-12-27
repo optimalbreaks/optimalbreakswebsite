@@ -52,6 +52,9 @@ export function buildArtistSlugLookup(rows: ArtistLinkRow[]): Map<string, string
     ['aquasky & masterblaster', 'aquasky-vs-masterblaster'],
     ['digital base', 'digital-base-andy-vibes'],
     ['andy vibes', 'digital-base-andy-vibes'],
+    ['nitro (esp)', 'dj-nitro'],
+    ['nitro esp', 'dj-nitro'],
+    ['nitro spain', 'dj-nitro'],
   ]
   for (const [aliasNorm, slug] of extraKeysToSlug) {
     if (!map.has(aliasNorm)) map.set(aliasNorm, slug)

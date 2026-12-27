@@ -1,10 +1,14 @@
-DJ Nitro — biografía retocada el 27 dic 2026
+DJ Nitro — biografía retocada el 27 dic 2026; fichas juntadas el mismo día
 
 Slug: dj-nitro · Web: https://www.nitrospain.com/
 Categoría: andalusian · País: ES · Era: 1992-present (antes early-2000s-present)
+Beatport que se sigue: https://www.beatport.com/artist/dj-nitro/1035102 (id 1035102).
+La página antigua https://www.beatport.com/artist/dj-nitro/439 sigue en el pase, por si vuelve a publicar ahí.
 
 QUÉ PIDIÓ
 Correo del 26 dic 2026, Dj nitro Spain <djnitrospain@gmail.com>, asunto «Aclaración y ampliación de la biografía de DJ Nitro». Narciso (27 dic): no reescribir lo publicado; él dice que la bio está muy bien y hay que retocarla. No se copia el correo.
+
+El mismo 27 dic, después de hablar con el artista: las dos fichas son la misma persona. Se juntan sobre el nombre artístico DJ Nitro. La cuenta de temas actual en Beatport era Nitro (ESP) / Nitro Spain; cuando salen temas hay que seguir esa cuenta. En Beatport el nombre se queda como DJ Nitro. /artists/nitro-esp redirige a /artists/dj-nitro. Los créditos «Nitro (ESP)» siguen enlazando a esta ficha. No se reescriben los créditos del catálogo.
 
 LO QUE SE AÑADE, DELANTE DEL TEXTO QUE YA ESTABA
 - 1992: él sitúa ahí el comienzo, old school hardcore y breakbeat, y dice que en 2000 llevaba ocho años. La web oficial dice «early 90's» y «precursor» del old school hardcore en España. El año 1992 solo lo da él.
@@ -16,6 +20,4 @@ LO QUE NO SE TOCA
 - El resto de la biografía publicada, salvo la frase que anclaba su relevancia solo en los 2000.
 - real_name sigue vacío. Discogs y las notas de Hidden Face dan Fernando Moreno; la web oficial, Fernando Moreno Falla y el 16/04/1974. Él no lo pidió y la ficha no lo enseñaba.
 - No se añaden premios Deejaymag, Fabric, Violence ni el regreso de 2022: no venían en el correo.
-
-OTRA FICHA
-/artists/nitro-esp es el mismo nombre en Discogs (variación Nitro (ESP)). Esta petición no la fusiona ni la reescribe.
+- El retrato que se queda es el de /artists/dj-nitro. claimed_by sigue vacío. Los 4 favoritos de nitro-esp ya estaban también en dj-nitro; quedan 5.
