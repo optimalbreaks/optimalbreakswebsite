@@ -407,11 +407,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               >
                 {view?.isAdmin
                   ? es
-                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide.'
-                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures.'
+                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide y cuánto pesa.'
+                    : 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures and how much it weighs.'
                   : es
-                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media final. La clasificación se cierra cada mes y quien acaba primero es el ganador del mes y se lleva premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide.'
-                    : 'Seven scores from 0 to 10 over the current month and an overall average. The league closes every month and whoever finishes first is the winner of the month and gets a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures.'}
+                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y quien acaba primero es el ganador del mes y se lleva premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide y cuánto pesa.'
+                    : 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and whoever finishes first is the winner of the month and gets a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures and how much it weighs.'}
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a
@@ -880,11 +880,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           <p className="mt-6 mb-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
             {es
               ? view?.isAdmin
-                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
-                : 'La tabla cuenta la actividad del mes en curso. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide, sin la fórmula exacta.'
+                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
+                : 'La tabla cuenta la actividad del mes en curso. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
               : view?.isAdmin
-                ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures, without the exact formula.'
-                : 'The table counts activity in the current month. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures, without the exact formula.'}
+                ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'
+                : 'The table counts activity in the current month. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'}
           </p>
 
           {/* Qué consigo con mis puntos: cierre mensual y premios */}
