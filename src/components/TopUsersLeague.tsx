@@ -232,14 +232,14 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
     imageFit: 'cover',
     imageAltEs: 'DJ Karpin',
     imageAltEn: 'DJ Karpin',
-    kickerEs: 'En modo coña',
-    kickerEn: 'Just kidding',
+    kickerEs: 'Con su permiso',
+    kickerEn: 'With his permission',
     titleEs: 'Una foto con DJ Karpin',
     titleEn: 'A photo with DJ Karpin',
-    byEs: 'Hecha con IA, autorizada por él',
-    byEn: 'Made with AI, authorised by him',
-    blurbEs: 'DJ Karpin, DJ andaluz de los que le mueven el humor, nos ha autorizado a anunciar uno de los posibles siguientes premios: una foto con él, hecha con inteligencia artificial. De broma. Autorizada por él.',
-    blurbEn: 'DJ Karpin, an Andalusian DJ who lives for a laugh, has authorised us to announce one of the possible next prizes: a photo with him, made with artificial intelligence. A joke. Authorised by him.',
+    byEs: 'El artista de Sevilla',
+    byEn: 'The artist from Seville',
+    blurbEs: 'El artista de Sevilla nos da permiso para generar una foto con él y contigo. Con suerte, si algún día te lo encuentras, podrás hacerte una foto de verdad.',
+    blurbEn: 'The artist from Seville gives us permission to generate a photo of him with you. With luck, if you ever run into him, you can take a real photo.',
     links: [
       { es: 'Ficha de DJ Karpin →', en: 'DJ Karpin profile →', href: '/artists/dj-karpin' },
     ],
@@ -973,8 +973,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                         src={item.image}
                         alt={es ? item.imageAltEs : item.imageAltEn}
                         loading="lazy"
-                        className={`h-48 w-full shrink-0 border-b-[3px] border-[var(--ink)] bg-[var(--paper-dark)] sm:h-auto sm:w-[180px] sm:border-b-0 sm:border-r-[3px] ${
-                          item.imageFit === 'contain' ? 'object-contain' : 'object-cover'
+                        className={`h-48 w-full shrink-0 border-b-[3px] border-[var(--ink)] sm:h-auto sm:w-[180px] sm:border-b-0 sm:border-r-[3px] ${
+                          item.imageFit === 'contain' ? 'bg-white object-contain p-3' : 'bg-[var(--paper-dark)] object-cover'
                         }`}
                       />
                       <div className="flex min-w-0 flex-1 flex-col px-3 py-3 sm:px-4">
