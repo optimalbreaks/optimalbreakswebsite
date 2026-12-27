@@ -6,7 +6,9 @@
 // pública (`is_tracks_public`); si no, «Usuario anónimo #N». Las notas de los
 // demás son «?». Una cuenta admin ve todos los nombres y las notas.
 // Colaboradores y artistas con ficha reclamada no compiten ni salen en la lista.
-// El botón «i» de cada columna dice qué mide, sin la fórmula exacta.
+// El botón «i» de cada columna dice qué mide, sin la fórmula exacta ni el tope.
+// El Total sí enseña los pesos (27 dic 2026): Votos 25 %, Fidelidad 20 %,
+// Tiempo 15 %, Compartir 15 %, Escucha 10 %, Al día 10 %, Criterio 5 %.
 // La clasificación es del mes natural de Madrid: se cierra el último día y el
 // día 1 empieza de cero. El bloque «Qué consigo con mis puntos» (`#premios`)
 // cuenta el cierre mensual y el premio al ganador del mes.
@@ -48,10 +50,12 @@ type FacetKey = keyof LeagueScores
 
 // `help*` dice qué mide la columna (botón «i»); `tip*`, cómo sumar en ella
 // (bloque «Cómo ganar puntos»). Ninguno lleva la fórmula ni las cifras de los topes.
+// `weight` es el porcentaje del Total; tiene que coincidir con `LEAGUE_WEIGHTS`.
 const FACETS: Array<{
   key: FacetKey
   es: string
   en: string
+  weight: number
   helpEs: string
   helpEn: string
   tipEs: string
@@ -61,6 +65,7 @@ const FACETS: Array<{
     key: 'fidelity',
     es: 'Fidelidad',
     en: 'Loyalty',
+    weight: 20,
     helpEs: 'Días distintos de este mes en los que has entrado o has tenido actividad. Cuantos más días, más puntos. Entrar muchas veces el mismo día no suma más.',
     helpEn: 'Distinct days this month on which you visited or did something. More days means more points. Visiting many times on the same day does not add more.',
     tipEs: 'Entra con tu sesión iniciada varios días a la semana, aunque sea un rato. Una visita corta cuenta lo mismo que pasar el día entero en la web.',
@@ -70,6 +75,7 @@ const FACETS: Array<{
     key: 'votes',
     es: 'Votos',
     en: 'Votes',
+    weight: 25,
     helpEs: 'Tus «+» de este mes. Cada día cuenta hasta un tope, así que guardar muchos temas de golpe no llena la columna.',
     helpEn: 'Your saves this month. Each day counts up to a cap, so saving a lot of tracks at once does not fill the column.',
     tipEs: 'Pulsa «+» en los temas que te gustan, unos pocos cada día. Repartir los votos a lo largo del mes sube más que guardar cien en una tarde.',
@@ -79,6 +85,7 @@ const FACETS: Array<{
     key: 'listens',
     es: 'Escucha',
     en: 'Listening',
+    weight: 10,
     helpEs: 'Temas distintos que has puesto a sonar este mes. Cada día cuenta hasta un tope: dejar la lista sonando toda la noche no llena la columna.',
     helpEn: 'Distinct tracks you have played this month. Each day counts up to a cap, so leaving a playlist running all night does not fill the column.',
     tipEs: 'Pon a sonar temas distintos cada día. Lo que cuenta es la variedad: repetir el mismo tema el mismo día no suma.',
@@ -88,6 +95,7 @@ const FACETS: Array<{
     key: 'time',
     es: 'Tiempo',
     en: 'Time',
+    weight: 15,
     helpEs: 'Minutos que ha sonado la música en tu cuenta este mes. Cuenta el audio de la web. Los vídeos de YouTube y SoundCloud no suman. Cada día tiene un tope.',
     helpEn: 'Minutes of music played on your account this month. It counts audio hosted on the site. YouTube and SoundCloud videos do not. Each day has a cap.',
     tipEs: 'Deja sonar los temas y las sesiones en el reproductor de la web. Saltar de tema a los pocos segundos casi no suma: cuentan los minutos que suena de verdad.',
@@ -97,6 +105,7 @@ const FACETS: Array<{
     key: 'taste',
     es: 'Criterio',
     en: 'Taste',
+    weight: 5,
     helpEs: 'Qué parte de tus «+» la habías escuchado antes de votar. Votar sin escuchar deja esta columna baja.',
     helpEn: 'How much of what you saved you had listened to first. Saving without listening keeps this column low.',
     tipEs: 'Escucha el tema antes de darle al «+». La columna llega arriba cuando llevas unos cuantos votos así; con uno o dos todavía no.',
@@ -106,6 +115,7 @@ const FACETS: Array<{
     key: 'fresh',
     es: 'Al día',
     en: 'Up to date',
+    weight: 10,
     helpEs: 'Novedades que has escuchado este mes: temas que llevaban menos de 30 días en la calle cuando los pusiste. Cada día cuenta hasta un tope.',
     helpEn: 'New releases you have played this month: tracks that had been out for less than 30 days when you played them. Each day counts up to a cap.',
     tipEs: 'Escucha lo que acaba de salir. Lo tienes en Tracks, en las últimas semanas de New Releases.',
@@ -115,6 +125,7 @@ const FACETS: Array<{
     key: 'shares',
     es: 'Compartir',
     en: 'Sharing',
+    weight: 15,
     helpEs: 'Veces que has pulsado compartir este mes. Cada día cuenta hasta un tope, y repetir el mismo enlace el mismo día no suma.',
     helpEn: 'Times you have tapped share this month. Each day counts up to a cap, and sharing the same link again on the same day does not add.',
     tipEs: 'Usa el botón de compartir de un tema, una sesión, un artista, un evento o un artículo. Cada enlace distinto suma una vez al día.',
@@ -259,8 +270,8 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
 ]
 
 const TOTAL_HELP = {
-  es: 'La media de las siete columnas. Todas pesan lo mismo.',
-  en: 'The average of the seven columns. They all weigh the same.',
+  es: 'La media ponderada de las siete columnas. Votos 25 %, Fidelidad 20 %, Tiempo 15 %, Compartir 15 %, Escucha 10 %, Al día 10 %, Criterio 5 %.',
+  en: 'The weighted average of the seven columns. Votes 25%, Loyalty 20%, Time 15%, Sharing 15%, Listening 10%, Up to date 10%, Taste 5%.',
 }
 
 /** «diciembre de 2026» / «December 2026» a partir de `YYYY-MM`. */
@@ -347,7 +358,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const openHelpText = help === 'total'
     ? (es ? TOTAL_HELP.es : TOTAL_HELP.en)
     : openFacet
-      ? (es ? openFacet.helpEs : openFacet.helpEn)
+      ? `${es ? openFacet.helpEs : openFacet.helpEn} ${es ? `Pesa un ${openFacet.weight} % del Total.` : `It weighs ${openFacet.weight}% of the Total.`}`
       : ''
 
   const stats = [
@@ -614,6 +625,9 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     <div className="opacity-75" style={{ ...HEAD, fontSize: '10px' }}>
                       {es ? f.es : f.en}
                     </div>
+                    <div className="opacity-60" style={{ ...MONO, fontSize: '10px' }}>
+                      {f.weight} %
+                    </div>
                     <div className="mt-1" style={{ ...DISPLAY, fontSize: '18px', lineHeight: 1.1 }}>
                       {fmt1(me.scores[f.key], es)}
                     </div>
@@ -662,13 +676,18 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   </th>
                   {FACETS.map((f) => (
                     <th key={f.key} className="py-3 px-2 text-center whitespace-nowrap" style={HEAD}>
-                      <span className="inline-flex items-center justify-center gap-1">
-                        {es ? f.es : f.en}
-                        <ColumnInfo
-                          open={help === f.key}
-                          label={es ? `Qué mide ${f.es}` : `What ${f.en} measures`}
-                          onClick={() => setHelp((current) => (current === f.key ? null : f.key))}
-                        />
+                      <span className="inline-flex flex-col items-center justify-center gap-0.5">
+                        <span className="inline-flex items-center justify-center gap-1">
+                          {es ? f.es : f.en}
+                          <ColumnInfo
+                            open={help === f.key}
+                            label={es ? `Qué mide ${f.es}` : `What ${f.en} measures`}
+                            onClick={() => setHelp((current) => (current === f.key ? null : f.key))}
+                          />
+                        </span>
+                        <span className="opacity-70" style={{ ...MONO, fontSize: '9px', letterSpacing: '0.4px' }}>
+                          {f.weight} %
+                        </span>
                       </span>
                     </th>
                   ))}
@@ -1017,8 +1036,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
               style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
             >
               {es
-                ? 'La liga puntúa siete cosas de 0 a 10 y tu nota final es la media. Aquí tienes qué mide cada columna y qué hacer para sumar en ella.'
-                : 'The league scores seven things from 0 to 10 and your final score is the average. Here is what each column measures and what to do to score in it.'}
+                ? 'La liga puntúa siete cosas de 0 a 10 y tu nota final es la media ponderada. Aquí tienes qué mide cada columna, cuánto pesa y qué hacer para sumar en ella.'
+                : 'The league scores seven things from 0 to 10 and your final score is the weighted average. Here is what each column measures, how much it weighs and what to do to score in it.'}
             </p>
 
             <ol className="m-0 mt-6 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
@@ -1035,9 +1054,12 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     >
                       {idx + 1}
                     </span>
-                    <h3 className="m-0" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
+                    <h3 className="m-0 flex-1" style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.2 }}>
                       {es ? f.es : f.en}
                     </h3>
+                    <span className="shrink-0 bg-[var(--yellow)] px-1.5 py-0.5 text-[var(--ink)]" style={{ ...HEAD, fontSize: '10px' }}>
+                      {f.weight} %
+                    </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-3 px-3 py-3">
                     <div>
@@ -1087,8 +1109,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                     </div>
                     <p className="m-0 mt-1" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
                       {es
-                        ? 'Haz un poco de todo. Llenar una sola columna y dejar las demás a cero te deja abajo.'
-                        : 'Do a bit of everything. Filling one column and leaving the rest at zero keeps you low.'}
+                        ? 'Sube sobre todo Votos y Fidelidad: son las que más pesan. Tiempo y Compartir también cuentan. Haz un poco de todo.'
+                        : 'Raise Votes and Loyalty first: they weigh the most. Time and Sharing also count. Do a bit of everything.'}
                     </p>
                   </div>
                 </div>

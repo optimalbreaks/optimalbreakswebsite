@@ -67,7 +67,9 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 }
 
 // ─── Cálculo de la clasificación Top Users (22 dic 2026) ────────────────────
-// 7 columnas de 0 a 10 sobre el mes natural de Madrid, media aritmética.
+// 7 columnas de 0 a 10 sobre el mes natural de Madrid. El Total es la media
+// ponderada (27 dic 2026): Votos 25 %, Fidelidad 20 %, Tiempo 15 %,
+// Compartir 15 %, Escucha 10 %, Al día 10 %, Criterio 5 %.
 // Todas llevan tope diario para que un volcado o una cola dejada toda la noche
 // no gane. Las cuentas admin (Optimal Breaks) no entran.
 // Cierre mensual (22 dic 2026): el día 1 todo el mundo vuelve a cero, porque el
@@ -228,6 +230,17 @@ let cachedBoard: {
 const clamp10 = (v: number) => Math.max(0, Math.min(10, v))
 const round1 = (v: number) => Math.round(clamp10(v) * 10) / 10
 const round2 = (v: number) => Math.round(clamp10(v) * 100) / 100
+
+/** Pesos del Total. Suman 1. La página `/topusers` los enseña. */
+const LEAGUE_WEIGHTS = {
+  votes: 0.25,
+  fidelity: 0.2,
+  time: 0.15,
+  shares: 0.15,
+  listens: 0.1,
+  fresh: 0.1,
+  taste: 0.05,
+} as const
 
 function sumCapped(perDay: Map<string, number>, cap: number): number {
   let n = 0
@@ -560,13 +573,13 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
       shares: round1(shaRaw),
     }
     const total = round2(
-      (scores.fidelity +
-        scores.votes +
-        scores.listens +
-        scores.time +
-        scores.taste +
-        scores.fresh +
-        scores.shares) / 7,
+      scores.votes * LEAGUE_WEIGHTS.votes +
+        scores.fidelity * LEAGUE_WEIGHTS.fidelity +
+        scores.time * LEAGUE_WEIGHTS.time +
+        scores.shares * LEAGUE_WEIGHTS.shares +
+        scores.listens * LEAGUE_WEIGHTS.listens +
+        scores.fresh * LEAGUE_WEIGHTS.fresh +
+        scores.taste * LEAGUE_WEIGHTS.taste,
     )
     list.push({ userId, scores, total })
   }
