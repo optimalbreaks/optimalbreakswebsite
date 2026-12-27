@@ -224,6 +224,8 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
   byEn: string
   blurbEs: string
   blurbEn: string
+  noteEs?: string
+  noteEn?: string
   links: Array<{ es: string; en: string; href: string; external?: boolean }>
 }> = [
   {
@@ -240,6 +242,8 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
     byEn: 'The artist from Seville',
     blurbEs: 'El artista de Sevilla nos da permiso para generar una foto con él y contigo. Con suerte, si algún día te lo encuentras, podrás hacerte una foto de verdad.',
     blurbEn: 'The artist from Seville gives us permission to generate a photo of him with you. With luck, if you ever run into him, you can take a real photo.',
+    noteEs: 'ES COÑA: haremos lo posible, tanto nosotros como Karpin, porque esa foto sea real lo antes posible!',
+    noteEn: "IT'S A JOKE: we'll do our best, and so will Karpin, to make that photo real as soon as possible!",
     links: [
       { es: 'Ficha de DJ Karpin →', en: 'DJ Karpin profile →', href: '/artists/dj-karpin' },
     ],
@@ -1006,6 +1010,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                         <p className="m-0 mt-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.45 }}>
                           {es ? item.blurbEs : item.blurbEn}
                         </p>
+                        {(es ? item.noteEs : item.noteEn) && (
+                          <p className="m-0 mt-2" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.45 }}>
+                            {es ? item.noteEs : item.noteEn}
+                          </p>
+                        )}
                         <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3">
                           {item.links.map((link) =>
                             link.external ? (
