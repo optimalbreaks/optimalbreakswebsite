@@ -4,7 +4,7 @@
 // Tabla estilo liga del concurso: Top 15 + fila propia abajo si está fuera.
 // Las demás filas salen con el nombre de perfil si esa cuenta tiene la lista
 // pública (`is_tracks_public`); si no, «Usuario anónimo #N». Las notas de los
-// demás son «?». Una cuenta admin ve todos los nombres y las notas.
+// demás son «?». Una cuenta admin o colaboradora ve todos los nombres y las notas.
 // Colaboradores y artistas con ficha reclamada no compiten ni salen en la lista.
 // El botón «i» de cada columna dice qué mide, sin la fórmula exacta ni el tope.
 // El Total sí enseña los pesos (27 dic 2026): Votos 25 %, Fidelidad 20 %,
@@ -333,7 +333,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   const loading = view === null && !error
 
   const me = view?.me ?? null
-  const isAdmin = Boolean(view?.isAdmin)
+  const seesLeagueData = Boolean(view?.seesLeagueData)
   const topRows: LeagueRow[] = Array.isArray(view?.rows) ? view.rows : []
   const rowAt = (pos: number) => topRows.find((row) => row.rank === pos)
   const topSize = view?.topSize ?? 15
@@ -405,10 +405,14 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 className="mt-4 mb-0 max-w-[650px]"
                 style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 18px)', lineHeight: 1.6 }}
               >
-                {view?.isAdmin
+                {view?.seesLeagueData
                   ? es
-                    ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide y cuánto pesa.'
-                    : 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures and how much it weighs.'
+                    ? view.isAdmin
+                      ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y el día 1 empieza de cero. Como administrador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide y cuánto pesa.'
+                      : 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y el día 1 empieza de cero. Como colaborador ves el nombre y las notas del Top 15. El botón i de cada columna dice qué mide y cuánto pesa.'
+                    : view.isAdmin
+                      ? 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and starts from zero on the 1st. As an admin you see the name and scores of the Top 15. The i button on each column says what it measures and how much it weighs.'
+                      : 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and starts from zero on the 1st. As a collaborator you see the name and scores of the Top 15. The i button on each column says what it measures and how much it weighs.'
                   : es
                     ? 'Siete baremos de 0 a 10 sobre el mes en curso y una media ponderada. La clasificación se cierra cada mes y quien acaba primero es el ganador del mes y se lleva premio. Tus notas solo las ves tú; de los demás se ve el nombre y nada más. El botón i de cada columna dice qué mide y cuánto pesa.'
                     : 'Seven scores from 0 to 10 over the current month and a weighted average. The league closes every month and whoever finishes first is the winner of the month and gets a prize. Only you see your scores; for everyone else you see the name and nothing more. The i button on each column says what it measures and how much it weighs.'}
@@ -589,7 +593,15 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
             </div>
           )}
 
-          {view?.excluded && !view.isAdmin && (
+          {view?.seesLeagueData && !view.isAdmin && (
+            <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
+              {es
+                ? 'Tu cuenta es de colaborador y no entra en la clasificación. Ves el nombre y las notas del Top 15, igual que la administración. El resto de cuentas ve los nombres y, en las notas, interrogantes. Una fila con la etiqueta «oculto» sale como usuario anónimo para los demás.'
+                : 'Your account is a collaborator account and does not compete in the league. You see the name and scores of the Top 15, the same as the admin. Everyone else sees the names and question marks for the scores. A row tagged "hidden" shows as an anonymous user to everyone else.'}
+            </div>
+          )}
+
+          {view?.excluded && !view.seesLeagueData && (
             <div className="mb-6 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] px-4 py-3" style={{ ...MONO, fontSize: '13px' }}>
               {es
                 ? 'Tu cuenta no entra en esta clasificación. Puedes ver la tabla; las notas de los demás siguen ocultas.'
@@ -753,7 +765,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             </span>
                           </td>
                           <td className="py-3 px-3">
-                            {isAdmin ? (
+                            {seesLeagueData ? (
                               <div className="flex flex-wrap items-center gap-2">
                                 <span style={{ ...DISPLAY, fontSize: '13px' }}>
                                   {row?.name || (es ? 'Sin nombre' : 'No name')}
@@ -788,7 +800,7 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             )}
                           </td>
                           {FACETS.map((f) => {
-                            const shown = isAdmin && row?.scores
+                            const shown = seesLeagueData && row?.scores
                               ? fmt1(row.scores[f.key], es)
                               : isMe && me
                                 ? fmt1(me.scores[f.key], es)
@@ -807,9 +819,9 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                             className={`py-3 px-3 text-center border-l-[3px] border-[var(--ink)] ${
                               isMe ? 'bg-[var(--acid)] text-[var(--ink)]' : ''
                             }`}
-                            style={{ ...DISPLAY, fontSize: isMe || isAdmin ? '17px' : '15px' }}
+                            style={{ ...DISPLAY, fontSize: isMe || seesLeagueData ? '17px' : '15px' }}
                           >
-                            {isAdmin
+                            {seesLeagueData
                               ? fmt2(row?.total ?? 0, es)
                               : isMe && me
                                 ? fmt2(me.total, es)
@@ -879,11 +891,15 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
           {/* Nota al pie de la tabla */}
           <p className="mt-6 mb-0 max-w-[680px] opacity-75" style={{ ...MONO, fontSize: '12px', lineHeight: 1.55 }}>
             {es
-              ? view?.isAdmin
-                ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
+              ? view?.seesLeagueData
+                ? view.isAdmin
+                  ? 'Vista de administración: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
+                  : 'Vista de colaborador: ves el nombre y las notas del Top 15. El resto de cuentas ve los nombres y, en las notas, interrogantes. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
                 : 'La tabla cuenta la actividad del mes en curso. De los demás se ve el nombre de perfil, si tienen la lista pública activada, y nunca sus notas. El botón i de cada columna dice qué mide y cuánto pesa, sin la fórmula exacta.'
-              : view?.isAdmin
-                ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'
+              : view?.seesLeagueData
+                ? view.isAdmin
+                  ? 'Admin view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'
+                  : 'Collaborator view: you see the name and scores of the Top 15. Everyone else sees the names and question marks for the scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'
                 : 'The table counts activity in the current month. For other users you see the profile name, if their public list is on, and never their scores. The i button on each column says what it measures and how much it weighs, without the exact formula.'}
           </p>
 

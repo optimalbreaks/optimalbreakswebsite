@@ -80,8 +80,8 @@ export async function logUserShare(svc: Svc, userId: string, kind: ShareKind, ta
 // ficha reclamada (`artists.claimed_by`). El fichaje editorial sí compite.
 // Al cliente van su fila y los nombres del Top 15 de quien tiene la lista
 // pública en su perfil (`profiles.is_tracks_public`); quien la tiene apagada
-// sale sin nombre. Las notas de los demás solo las recibe la cuenta admin.
-// Nunca el id ni el correo.
+// sale sin nombre. Las notas de los demás las reciben la cuenta admin y
+// los colaboradores (siguen sin competir). Nunca el id ni el correo.
 
 export const LEAGUE_TOP_SIZE = 15
 /** Primer mes con clasificación. Los anteriores no se cierran. */
@@ -151,14 +151,14 @@ export interface LeagueScores {
 /**
  * Una fila del Top 15. `name` va vacío si la cuenta tiene la lista pública
  * apagada (o no tiene nombre). `scores`, `total` y `hidden` solo viajan si
- * quien pide es admin.
+ * quien pide es admin o colaborador.
  */
 export interface LeagueRow {
   rank: number
   name: string
   scores?: LeagueScores
   total?: number
-  /** Solo admin: el resto de cuentas ve esta fila sin nombre. */
+  /** Solo admin y colaborador: el resto de cuentas ve esta fila sin nombre. */
   hidden?: boolean
 }
 
@@ -185,6 +185,8 @@ export interface LeagueView {
   /** Días que quedan, contando hoy. */
   daysLeft: number
   isAdmin: boolean
+  /** Admin o colaborador: ve nombres y notas del Top 15. El colaborador no compite. */
+  seesLeagueData: boolean
   /** Admin, colaborador o artista con ficha reclamada: no compite. */
   excluded: boolean
   me: {
@@ -192,7 +194,7 @@ export interface LeagueView {
     scores: LeagueScores
     total: number
   } | null
-  /** El Top 15, en orden. Notas solo para la cuenta admin. */
+  /** El Top 15, en orden. Notas solo para admin y colaborador. */
   rows: LeagueRow[]
 }
 
@@ -219,6 +221,7 @@ let cachedBoard: {
   at: number
   period: LeaguePeriod
   adminIds: Set<string>
+  collaboratorIds: Set<string>
   excludedIds: Set<string>
   byUser: Map<string, RankedUser>
   /** El Top 15 con su nombre de perfil y si la cuenta lo deja ver. */
@@ -363,6 +366,7 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
   ])
 
   const adminIds = new Set(staff.filter((r) => r.role === 'admin').map((r) => r.id))
+  const collaboratorIds = new Set(staff.filter((r) => r.role === 'collaborator').map((r) => r.id))
   const excludedIds = new Set(adminIds)
   for (const row of staff) excludedIds.add(row.id)
   for (const row of claimed) {
@@ -594,7 +598,7 @@ async function computeStandings(svc: Svc, period: LeaguePeriod) {
       x.userId.localeCompare(y.userId),
   )
 
-  return { list, adminIds, excludedIds }
+  return { list, adminIds, collaboratorIds, excludedIds }
 }
 
 /** Meses que esta lambda ya sabe cerrados: evita preguntar en cada recálculo. */
@@ -645,7 +649,7 @@ async function loadLeagueBoard(svc: Svc) {
 
   const period = monthPeriod(monthKey)
   await closeMonthIfPending(svc, previousMonthKey(monthKey))
-  const { list, adminIds, excludedIds } = await computeStandings(svc, period)
+  const { list, adminIds, collaboratorIds, excludedIds } = await computeStandings(svc, period)
 
   const byUser = new Map<string, RankedUser>()
   list.forEach((item, idx) => {
@@ -705,6 +709,7 @@ async function loadLeagueBoard(svc: Svc) {
     at: Date.now(),
     period,
     adminIds,
+    collaboratorIds,
     excludedIds,
     byUser,
     top,
@@ -717,8 +722,8 @@ async function loadLeagueBoard(svc: Svc) {
 /**
  * Devuelve la vista permitida para el navegador: la fila propia y el Top 15
  * con el nombre de quien tiene la lista pública en su perfil (vacío si no).
- * Una cuenta admin recibe, además, todos los nombres y las notas del Top 15.
- * El id y el correo no salen.
+ * Una cuenta admin o colaboradora recibe, además, todos los nombres y las
+ * notas del Top 15. El id y el correo no salen.
  */
 export async function loadUserLeagueView(svc: Svc, userId: string | null): Promise<LeagueView> {
   const board = await loadLeagueBoard(svc)
@@ -726,6 +731,13 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   const publicRows: LeagueRow[] = board.top.map((row) => ({
     rank: row.rank,
     name: row.isPublic ? row.name : '',
+  }))
+  const staffRows: LeagueRow[] = board.top.map((row) => ({
+    rank: row.rank,
+    name: row.name,
+    scores: row.scores,
+    total: row.total,
+    hidden: !row.isPublic || !row.name,
   }))
   const today = madridDayKey()
   const base = {
@@ -737,27 +749,33 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
     daysLeft: Math.max(1, board.period.days - Number(today.slice(8, 10)) + 1),
   }
   if (!userId) {
-    return { ...base, isAdmin: false, excluded: false, me: null, rows: publicRows }
+    return { ...base, isAdmin: false, seesLeagueData: false, excluded: false, me: null, rows: publicRows }
   }
   if (board.adminIds.has(userId)) {
     return {
       ...base,
       isAdmin: true,
+      seesLeagueData: true,
       excluded: true,
       me: null,
-      rows: board.top.map((row) => ({
-        rank: row.rank,
-        name: row.name,
-        scores: row.scores,
-        total: row.total,
-        hidden: !row.isPublic || !row.name,
-      })),
+      rows: staffRows,
+    }
+  }
+  if (board.collaboratorIds.has(userId)) {
+    return {
+      ...base,
+      isAdmin: false,
+      seesLeagueData: true,
+      excluded: true,
+      me: null,
+      rows: staffRows,
     }
   }
   if (board.excludedIds.has(userId)) {
     return {
       ...base,
       isAdmin: false,
+      seesLeagueData: false,
       excluded: true,
       me: null,
       rows: publicRows,
@@ -767,6 +785,7 @@ export async function loadUserLeagueView(svc: Svc, userId: string | null): Promi
   return {
     ...base,
     isAdmin: false,
+    seesLeagueData: false,
     excluded: false,
     rows: publicRows,
     me: mine

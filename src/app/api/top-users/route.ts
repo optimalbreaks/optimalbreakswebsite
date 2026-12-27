@@ -3,8 +3,8 @@
 // ----------------------------------------------
 // Una cuenta normal recibe su puesto, sus notas y el nombre de las cuentas del
 // Top 15 que tienen la lista pública en su perfil; las demás salen sin nombre.
-// Admin, colaboradores y artistas con ficha reclamada no compiten. Solo el
-// admin recibe las notas del Top 15. Nunca el id ni el correo.
+// Admin, colaboradores y artistas con ficha reclamada no compiten. El admin
+// y el colaborador reciben las notas del Top 15. Nunca el id ni el correo.
 // ============================================
 
 import { NextResponse } from 'next/server'
