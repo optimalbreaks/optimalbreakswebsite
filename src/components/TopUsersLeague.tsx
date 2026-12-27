@@ -16,6 +16,9 @@
 // hasta entonces el marco dice «Por anunciar».
 // Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
 // anuncia el mes que Narciso ha dicho. Diciembre de 2026: un CD de DJ Žaibas.
+// Debajo de `#premios`, «Próximos premios» (`LEAGUE_UPCOMING_PRIZES`): el
+// saco de premios aún sin mes. Al cerrar se elige cuál se da. No se atan
+// a enero ni a ningún otro mes hasta que Narciso lo diga.
 // ============================================
 
 'use client'
@@ -190,6 +193,70 @@ const LEAGUE_PRIZES: Record<string, {
     ],
   },
 }
+
+/**
+ * Premios posibles de los meses que vienen, sin mes asignado (27 dic 2026).
+ * Al cerrar cada mes se elige cuál se da. No meter aquí un mes: eso va en
+ * `LEAGUE_PRIZES` cuando Narciso lo diga.
+ */
+const LEAGUE_UPCOMING_PRIZES: Array<{
+  id: string
+  image: string
+  imageFit: 'cover' | 'contain'
+  imageAltEs: string
+  imageAltEn: string
+  kickerEs: string
+  kickerEn: string
+  titleEs: string
+  titleEn: string
+  byEs: string
+  byEn: string
+  blurbEs: string
+  blurbEn: string
+  links: Array<{ es: string; en: string; href: string; external?: boolean }>
+}> = [
+  {
+    id: 'karpin-ia',
+    image: '/images/artists/dj_karpin.webp',
+    imageFit: 'cover',
+    imageAltEs: 'DJ Karpin',
+    imageAltEn: 'DJ Karpin',
+    kickerEs: 'En modo coña',
+    kickerEn: 'Just kidding',
+    titleEs: 'Una foto con DJ Karpin',
+    titleEn: 'A photo with DJ Karpin',
+    byEs: 'Hecha con IA, autorizada por él',
+    byEn: 'Made with AI, authorised by him',
+    blurbEs: 'DJ Karpin, DJ andaluz de los que le mueven el humor, nos ha autorizado a anunciar uno de los posibles siguientes premios: una foto con él, hecha con inteligencia artificial. De broma. Autorizada por él.',
+    blurbEn: 'DJ Karpin, an Andalusian DJ who lives for a laugh, has authorised us to announce one of the possible next prizes: a photo with him, made with artificial intelligence. A joke. Authorised by him.',
+    links: [
+      { es: 'Ficha de DJ Karpin →', en: 'DJ Karpin profile →', href: '/artists/dj-karpin' },
+    ],
+  },
+  {
+    id: 'ceceo-camiseta',
+    image: '/images/prizes/ceceo-camiseta-corazon-andalu-negra.webp',
+    imageFit: 'contain',
+    imageAltEs: 'Camiseta Corazón Andalú Negra de Ceceo',
+    imageAltEn: 'Ceceo black Andalusian Heart T-shirt',
+    kickerEs: 'Regalo de Ceceo',
+    kickerEn: 'A gift from Ceceo',
+    titleEs: 'Camiseta Corazón Andalú',
+    titleEn: 'Andalusian Heart T-shirt',
+    byEs: 'Marca de camisetas de Andalucía',
+    byEn: 'An Andalusian T-shirt brand',
+    blurbEs: 'Ceceo nos regala una Camiseta Corazón Andalú Negra para el ganador del mes que toque. Algodón orgánico, corazón andalú en el pecho.',
+    blurbEn: 'Ceceo is giving a black Andalusian Heart T-shirt to whichever month’s winner it lands on. Organic cotton, Andalusian heart on the chest.',
+    links: [
+      {
+        es: 'Ver la camiseta →',
+        en: 'See the T-shirt →',
+        href: 'https://www.ceceoco.com/tienda/camisetas/camiseta-corazon-andalu-negra/',
+        external: true,
+      },
+    ],
+  },
+]
 
 const TOTAL_HELP = {
   es: 'La media de las siete columnas. Todas pesan lo mismo.',
@@ -839,8 +906,8 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 </h3>
                 <p className="m-0 px-3 py-3" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.5 }}>
                   {es
-                    ? 'Gana el primer puesto. El premio puede ser entradas, camisetas, un CD o un vinilo. Antes de anunciarlo revisamos la tabla cerrada; después su nombre y su foto salen arriba, en «Ganador del mes».'
-                    : 'First place wins. The prize can be tickets, T-shirts, a CD or a vinyl record. We review the closed table before announcing it; then the name and photo go up top, under "Winner of the month".'}
+                    ? 'Gana el primer puesto. El premio puede ser entradas, camisetas, un CD, un vinilo o una foto. Antes de anunciarlo revisamos la tabla cerrada; después su nombre y su foto salen arriba, en «Ganador del mes».'
+                    : 'First place wins. The prize can be tickets, T-shirts, a CD, a vinyl record or a photo. We review the closed table before announcing it; then the name and photo go up top, under "Winner of the month".'}
                   {prize && (
                     <>
                       {' '}
@@ -862,6 +929,79 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 </p>
               </li>
             </ol>
+
+            {LEAGUE_UPCOMING_PRIZES.length > 0 && (
+              <div id="proximos-premios" className="mt-10 scroll-mt-28">
+                <h3 className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(18px, 3vw, 26px)', lineHeight: 1.15 }}>
+                  {es ? 'Próximos premios' : 'Upcoming prizes'}
+                </h3>
+                <p
+                  className="mt-3 mb-0 max-w-[760px]"
+                  style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
+                >
+                  {es
+                    ? 'Estos premios todavía no tienen mes. Cuando se cierre la clasificación, elegimos cuál se lleva el ganador.'
+                    : 'These prizes are not tied to a month yet. When the league closes, we pick which one the winner gets.'}
+                </p>
+                <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2">
+                  {LEAGUE_UPCOMING_PRIZES.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)] sm:flex-row"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={item.image}
+                        alt={es ? item.imageAltEs : item.imageAltEn}
+                        loading="lazy"
+                        className={`h-48 w-full shrink-0 border-b-[3px] border-[var(--ink)] bg-[var(--paper-dark)] sm:h-auto sm:w-[180px] sm:border-b-0 sm:border-r-[3px] ${
+                          item.imageFit === 'contain' ? 'object-contain' : 'object-cover'
+                        }`}
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col px-3 py-3 sm:px-4">
+                        <div style={{ ...HEAD, fontSize: '10px', color: 'var(--red)' }}>
+                          {es ? item.kickerEs : item.kickerEn}
+                        </div>
+                        <h4 className="m-0 mt-1" style={{ ...DISPLAY, fontSize: 'clamp(16px, 2.2vw, 20px)', lineHeight: 1.15 }}>
+                          {es ? item.titleEs : item.titleEn}
+                        </h4>
+                        <div className="mt-1" style={{ ...MONO, fontWeight: 700, fontSize: '13px', lineHeight: 1.3 }}>
+                          {es ? item.byEs : item.byEn}
+                        </div>
+                        <p className="m-0 mt-2" style={{ ...MONO, fontSize: '13px', lineHeight: 1.45 }}>
+                          {es ? item.blurbEs : item.blurbEn}
+                        </p>
+                        <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3">
+                          {item.links.map((link) =>
+                            link.external ? (
+                              <a
+                                key={link.href}
+                                href={link.href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[var(--ink)] underline underline-offset-2 hover:text-[var(--red)]"
+                                style={{ ...MONO, fontWeight: 700, fontSize: '12px' }}
+                              >
+                                {es ? link.es : link.en}
+                              </a>
+                            ) : (
+                              <Link
+                                key={link.href}
+                                href={`/${lang}${link.href}`}
+                                className="text-[var(--ink)] underline underline-offset-2 hover:text-[var(--red)]"
+                                style={{ ...MONO, fontWeight: 700, fontSize: '12px' }}
+                              >
+                                {es ? link.es : link.en}
+                              </Link>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Cómo ganar puntos: qué mide cada columna y cómo sumar en ella */}
