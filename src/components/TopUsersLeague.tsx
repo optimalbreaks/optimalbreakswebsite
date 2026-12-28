@@ -258,11 +258,17 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
     kickerEn: 'A gift from Ceceo',
     titleEs: 'Camiseta Corazón Andalú',
     titleEn: 'Andalusian Heart T-shirt',
-    byEs: 'Marca de camisetas de Andalucía',
-    byEn: 'An Andalusian T-shirt brand',
-    blurbEs: 'Ceceo nos regala una Camiseta Corazón Andalú Negra para el ganador del mes que toque. Algodón orgánico, corazón andalú en el pecho.',
-    blurbEn: 'Ceceo is giving a black Andalusian Heart T-shirt to whichever month’s winner it lands on. Organic cotton, Andalusian heart on the chest.',
+    byEs: 'Marca de ropa con orígenes gaditanos',
+    byEn: 'A clothing brand with roots in Cádiz',
+    blurbEs: 'Ceceo nos regala una camiseta Corazón Andalú.',
+    blurbEn: 'Ceceo is giving us a Corazón Andalú (Andalusian Heart) T-shirt.',
     links: [
+      {
+        es: 'Saber más de Ceceo →',
+        en: 'More about Ceceo →',
+        href: 'https://www.ceceoco.com/',
+        external: true,
+      },
       {
         es: 'Ver la camiseta →',
         en: 'See the T-shirt →',
