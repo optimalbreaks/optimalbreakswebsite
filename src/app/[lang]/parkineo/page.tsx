@@ -92,8 +92,8 @@ export default async function ParkineoPage({ params }: { params: Promise<{ lang:
               style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(17px, 2.2vw, 20px)', lineHeight: 1.6, color: 'var(--ink)' }}
             >
               {es
-                ? `Si produces breakbeat y todavía no tienes sello, aquí entra tu tema. Hay tres ganadores, todos por igual: cada uno publica en ${parkineoContestLabelsLine(true)}, según el acuerdo entre los sellos.`
-                : `If you produce breakbeat and you are not on a label yet, this is where your track goes in. There are three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
+                ? `Si produces breakbeat, aquí entra tu tema. Hay tres ganadores, todos por igual: cada uno publica en ${parkineoContestLabelsLine(true)}, según el acuerdo entre los sellos.`
+                : `If you produce breakbeat, this is where your track goes in. There are three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a

@@ -50,13 +50,13 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
   const facts = es
     ? [
         { k: 'Premio', v: `Tres ganadores, todos por igual. Cada uno publica en uno de estos sellos: ${parkineoContestLabelsLine(true)}.` },
-        { k: 'Quién', v: 'Productores de breakbeat que todavía no publican en un sello.' },
+        { k: 'Quién', v: 'Productores de breakbeat.' },
         { k: 'Qué', v: 'Un tema inédito por productor y fase. MP3, WAV o M4A de 1 a 15 minutos. El WAV se guarda tal cual.' },
         { k: 'Precio', v: 'Gratis. Solo hace falta una cuenta en Optimal Breaks.' },
       ]
     : [
         { k: 'Prize', v: `Three winners, all equal. Each one is released on one of these labels: ${parkineoContestLabelsLine(false)}.` },
-        { k: 'Who', v: 'Breakbeat producers who are not on a label yet.' },
+        { k: 'Who', v: 'Breakbeat producers.' },
         { k: 'What', v: 'One unreleased track per producer and phase. MP3, WAV or M4A, 1 to 15 minutes. The WAV is stored as it is.' },
         { k: 'Cost', v: 'Free. You only need an Optimal Breaks account.' },
       ]
@@ -81,7 +81,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'quien',
           title: 'Quién puede entrar',
           rules: [
-            'Quien produce breakbeat y todavía no publica en un sello. No hace falta ficha de artista.',
+            'Quien produce breakbeat. No hace falta ficha de artista.',
             'Se entra con una cuenta de Optimal Breaks. Es gratis.',
           ],
         },
@@ -127,7 +127,7 @@ export default async function ParkineoContestRulesPage({ params }: { params: Pro
           id: 'quien',
           title: 'Who can enter',
           rules: [
-            'Anyone who produces breakbeat and is not on a label yet. An artist profile is not required.',
+            'Anyone who produces breakbeat. An artist profile is not required.',
             'You enter with an Optimal Breaks account. It is free.',
           ],
         },

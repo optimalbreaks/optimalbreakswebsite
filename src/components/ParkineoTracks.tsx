@@ -261,8 +261,8 @@ export default function ParkineoTracks({
             </h2>
             <p className="mt-4 mb-0 max-w-[560px]" style={{ ...MONO, fontSize: '16px', lineHeight: 1.6 }}>
               {es
-                ? `Si produces breakbeat y todavía no tienes sello, manda un tema inédito. Lo escuchamos y, si entra, suena aquí y la gente lo vota. Hay tres ganadores, todos por igual: cada uno publica en ${labelsLine}, según el acuerdo entre los sellos.`
-                : `If you produce breakbeat and you are not on a label yet, send an unreleased track. We listen and, if it goes in, it plays here and people vote. There are three winners, all equal: each one is released on ${labelsLine}, as the labels agree.`}
+                ? `Si produces breakbeat, manda un tema inédito. Lo escuchamos y, si entra, suena aquí y la gente lo vota. Hay tres ganadores, todos por igual: cada uno publica en ${labelsLine}, según el acuerdo entre los sellos.`
+                : `If you produce breakbeat, send an unreleased track. We listen and, if it goes in, it plays here and people vote. There are three winners, all equal: each one is released on ${labelsLine}, as the labels agree.`}
             </p>
             <p className="mt-3 mb-0" style={{ ...MONO, fontSize: '13px', fontWeight: 700 }}>
               {es ? `Fase actual: ${phaseLabel}` : `Current phase: ${phaseLabel}`}
