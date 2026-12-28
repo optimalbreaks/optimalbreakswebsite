@@ -18,5 +18,8 @@
     "Fort Knox - The Foundations EP"
   ],
   "is_active": true,
-  "is_featured": true
+  "is_featured": true,
+  "socials": {
+    "instagram": "https://www.instagram.com/fortknoxfive/"
+  }
 }

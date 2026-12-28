@@ -21,5 +21,8 @@
     "Onaro feat. AJ - In This Rhythm"
   ],
   "is_active": true,
-  "is_featured": false
+  "is_featured": false,
+  "socials": {
+    "instagram": "https://www.instagram.com/the_elements_of_tech_and_bass/"
+  }
 }

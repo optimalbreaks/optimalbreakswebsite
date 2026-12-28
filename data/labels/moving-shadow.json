@@ -29,5 +29,8 @@
     "E-Z Rollers - Breakbeat Generation"
   ],
   "is_active": true,
-  "is_featured": true
+  "is_featured": true,
+  "socials": {
+    "instagram": "https://www.instagram.com/movingshadowhq/"
+  }
 }

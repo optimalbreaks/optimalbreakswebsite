@@ -25,5 +25,8 @@
     "Sam Redmore - Shadows (Sam Redmore Remix)"
   ],
   "is_active": true,
-  "is_featured": false
+  "is_featured": false,
+  "socials": {
+    "instagram": "https://www.instagram.com/jalapenorecords/"
+  }
 }

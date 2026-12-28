@@ -10,5 +10,8 @@
   "key_artists": [],
   "key_releases": [],
   "is_active": true,
-  "is_featured": false
+  "is_featured": false,
+  "socials": {
+    "instagram": "https://www.instagram.com/dogeatdogrecords/"
+  }
 }
