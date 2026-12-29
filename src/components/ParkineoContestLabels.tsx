@@ -237,12 +237,14 @@ export function ParkineoContestFeatured({
   if (artists.length === 0) return null
   return (
     <section aria-labelledby="participantes-destacados" className="mt-8">
-      <p className="m-0" style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
-        {es ? 'Ya tienen ficha' : 'Already on the site'}
-      </p>
-      <h2 id="participantes-destacados" className="mt-1 mb-0" style={{ ...DISPLAY, fontSize: 'clamp(18px, 2.6vw, 26px)', lineHeight: 1.1 }}>
+      <h2 id="participantes-destacados" className="m-0" style={{ ...DISPLAY, fontSize: 'clamp(18px, 2.6vw, 26px)', lineHeight: 1.1 }}>
         {es ? 'Participantes destacados' : 'Featured participants'}
       </h2>
+      <p className="mt-3 mb-0 max-w-[720px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 1.8vw, 17px)', lineHeight: 1.55 }}>
+        {es
+          ? 'Destacamos a estos participantes porque, previo a este concurso, ya tenían ficha en la web. Les agradecemos mucho el interés en el concurso y que se hayan decidido a participar.'
+          : 'We highlight these participants because they already had a profile on the site before this contest. We thank them for their interest in the contest and for deciding to take part.'}
+      </p>
       <ul className="mt-4 mb-0 p-0 list-none grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {artists.map((artist) => (
           <li key={artist.slug}>
