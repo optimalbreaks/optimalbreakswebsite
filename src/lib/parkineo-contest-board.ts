@@ -15,6 +15,7 @@ import {
   type CommunityArtistCounts,
 } from '@/lib/community-top-artists'
 import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
+import { captionWithMentions, instagramMention } from '@/lib/share-caption'
 import {
   PARKINEO_CONTEST_LABELS_FALLBACK,
   PARKINEO_CONTEST_STATE_FALLBACK,
@@ -402,4 +403,90 @@ export async function loadParkineoContestFeatured(
   } catch {
     return empty
   }
+}
+
+const foldContestName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+
+const CONTEST_LABEL_SEAT_SLUG: Record<string, string> = {
+  dkr: 'dirty-kitchen-rave',
+  frequency: 'frequency-fusion-records',
+  samay: 'samay-records',
+}
+
+/**
+ * Pie que copia la R del concurso: la clasificación viva y los @ de las fichas
+ * (participantes, jurado y los tres sellos). Frequency Fusion se busca por slug:
+ * el asiento se llama «Frequency Fusion» y la ficha, «Frequency Fusion Records».
+ */
+export async function buildParkineoContestReelCaption(lang: string): Promise<string> {
+  const es = lang !== 'en'
+  const [board, labels] = await Promise.all([loadParkineoContestBoard(), loadParkineoContestLabels()])
+  const supabase = createCachedSupabase(300, [PUBLIC_CATALOG_CACHE_TAG])
+  const artists = await fetchAllPagesByCursor<{ id: string; name: string | null; name_display: string | null; socials: unknown }>((after, limit) => {
+    let q = supabase
+      .from('artists')
+      .select('id, name, name_display, socials')
+      .order('id', { ascending: true })
+      .limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
+  const artistMention = new Map<string, string>()
+  for (const row of artists) {
+    const mention = instagramMention(row.socials)
+    if (!mention) continue
+    for (const name of [row.name, row.name_display]) {
+      const key = foldContestName(name || '')
+      if (key && !artistMention.has(key)) artistMention.set(key, mention)
+    }
+  }
+  const mentions: string[] = []
+  const add = (mention: string | null) => {
+    if (mention && !mentions.includes(mention)) mentions.push(mention)
+  }
+  for (const track of board.tracks) add(artistMention.get(foldContestName(track.artist_name)) || null)
+  for (const seat of PARKINEO_JURY_SEATS) {
+    if (seat.seat === 'optimal') continue
+    const labelSlug = CONTEST_LABEL_SEAT_SLUG[seat.seat]
+    if (labelSlug) {
+      const label = labels.find((row) => row.slug === labelSlug)
+      add(instagramMention({ instagram: label?.instagram || '' }))
+      continue
+    }
+    add(artistMention.get(foldContestName(seat.es)) || artistMention.get(foldContestName(seat.en)) || null)
+  }
+  const phase = board.state.phase
+  const lines = [
+    es
+      ? `🏆 Concurso de productores de Optimal Breaks: así va la fase ${phase}. ${board.tracks.length} temas, ${board.notes} votos y tres ganadores, que publicarán en Dirty Kitchen Rave, Frequency Fusion y Samay Records.`
+      : `🏆 Optimal Breaks producers contest: how phase ${phase} stands. ${board.tracks.length} tracks, ${board.notes} votes and three winners, who will release on Dirty Kitchen Rave, Frequency Fusion and Samay Records.`,
+    '',
+    es ? '📊 La clasificación ahora mismo:' : '📊 The standings right now:',
+    '',
+    ...board.tracks.slice(0, 20).map((track, i) => `${i + 1}. ${track.title} · ${track.artist_name}`),
+    '',
+    es
+      ? '🎧 Escucha los temas y pon tu nota en optimalbreaks.com (link en la bio) 🔗 El público pone una nota y el jurado, seis más: todas valen igual.'
+      : '🎧 Listen to the tracks and leave your score at optimalbreaks.com (link in bio) 🔗 The public leaves one score and the jury, six more: all of them count the same.',
+  ]
+  if (board.state.submissions_open) {
+    lines.push(
+      '',
+      es
+        ? '🎛️ ¿Produces breakbeat? Los envíos siguen abiertos: un tema tuyo e inédito por fase. No hace falta ficha de artista.'
+        : '🎛️ Do you produce breakbeat? Entries are still open: one unreleased track of yours per phase. No artist profile needed.',
+    )
+  }
+  lines.push(
+    '',
+    es ? '📲 Mándaselo a ese colega que produce y no se atreve.' : '📲 Send it to that friend who produces and has not dared yet.',
+    '',
+    '#OptimalBreaks #breakbeat #breaks #concurso #productores',
+  )
+  return captionWithMentions(lines.join('\n'), mentions)
 }

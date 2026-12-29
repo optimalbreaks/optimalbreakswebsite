@@ -118,9 +118,28 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
             <ParkineoContestLabelsMini lang={lang} labels={contestLabels} />
           </div>
           <div className="mt-6 lg:hidden">{actions}</div>
-          {/* Solo admin: reel «así va el concurso», grabado por la fábrica con la foto de ese momento. */}
+          {/* Como el resto de páginas: compartir, y el admin ve R, F y FÁBRICA. El reel lo graba la fábrica. */}
           <div className="mt-4">
-            <ShareButtons url={`/${lang}/parkineo/concurso`} title="Concurso de productores | Optimal Breaks" lang={lang} factorySlug="concurso" factoryOnly />
+            <ShareButtons
+              url={`/${lang}/parkineo/concurso`}
+              title="Concurso de productores | Optimal Breaks"
+              lang={lang}
+              factorySlug="concurso"
+              pageReel={{
+                kind: 'blog',
+                factorySlug: 'concurso',
+                title: es ? 'Concurso de productores' : 'Producers contest',
+                date: null,
+                tags: ['concurso'],
+                artwork: parkineoContestOgImage(lang).url,
+                tracks: [],
+                artist: '',
+                label: '',
+                excerpt: es
+                  ? 'Así va el concurso de productores de breakbeat.'
+                  : 'How the breakbeat producers contest stands.',
+              }}
+            />
           </div>
           <div className="mt-8">
             <ParkineoContestPhases lang={lang} current={state.phase} />

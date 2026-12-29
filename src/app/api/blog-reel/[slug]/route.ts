@@ -18,7 +18,8 @@
  *
  * Página fija (29 dic 2026): slug `concurso`. Estado en `page_reels` (migración 129). El guion lo escribe la
  * fábrica con la foto del concurso en ese momento; aquí el admin lo pide (POST `{ status: "pedir" }`) y mira
- * cómo va (GET), y la fábrica apunta el resultado con la clave de servicio.
+ * cómo va (GET), y la fábrica apunta el resultado con la clave de servicio. GET `?caption=1` (admin) da el
+ * pie que copia la R: clasificación viva y los @ de las fichas.
  *
  * Un tema suelto (22 dic 2026): slug `tema-<id de chart_featured_tracks>`. Su estado vive en
  * `track_reels` (migración 128). La cola del PC lo encarga sola cuando una cuenta admin guarda
@@ -36,6 +37,7 @@ import { isGpt5Family, openAiChatCompletionsBody, resolveOpenAiModel } from '@/l
 import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
 import { MIN_RELEASE_DAY, getFortnightLive, getPeriodStats, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
+import { buildParkineoContestReelCaption } from '@/lib/parkineo-contest-board'
 import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
 import { aiShareCaption, buildPageVideoCaption, dayReelTense, lastShareCaptionSource } from '@/lib/share-caption'
 import { releaseBadge } from '@/lib/share-track'
@@ -1267,6 +1269,10 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     if (authorized(req)) return NextResponse.json({ error: 'el guion de esta página lo escribe la fábrica' }, { status: 404 })
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
+    if (req.nextUrl.searchParams.get('caption') === '1') {
+      const caption = await buildParkineoContestReelCaption(req.nextUrl.searchParams.get('lang') || 'es')
+      return NextResponse.json({ caption }, { headers: NO_STORE })
+    }
     return pageAdminGet(slug)
   }
   if (!authorized(req)) {

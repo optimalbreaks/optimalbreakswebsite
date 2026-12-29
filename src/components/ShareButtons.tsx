@@ -98,7 +98,7 @@ interface ShareButtonsProps {
   pageReel?: BlogReelInput
   /** Página fija con reel de fábrica (`/api/blog-reel/<slug>`, p. ej. `concurso`): el admin ve el botón FÁBRICA. */
   factorySlug?: string
-  /** Solo el botón FÁBRICA y la descarga, sin los botones de compartir. */
+  /** Solo el botón FÁBRICA y la descarga, sin los botones de compartir. El concurso ya no lo usa: va como el resto. */
   factoryOnly?: boolean
 }
 
@@ -384,6 +384,21 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
 
   /** R/F: sesión (`storyPlay` mix:…) o artículo del blog (`pageReel`). */
   const makeVideo = async (format: ReelFormat, onProgress: (r: number) => void, audio: ShareAudioSegment | null): Promise<ReelResult> => {
+    // El concurso no se pinta en el navegador: el vídeo entero lo graba la fábrica.
+    if (factorySlug === 'concurso') {
+      if (!pageReel?.reelUrl) {
+        throw new Error(es ? 'Pide el reel a la fábrica. Cuando el botón diga ✓ FÁBRICA, la R lo baja.' : 'Order the reel from the factory. Once the button reads ✓ FACTORY, R downloads it.')
+      }
+      onProgress(0.3)
+      const blob = await fetch(pageReel.reelUrl, { cache: 'no-store', signal: shareTimeout(90_000) })
+        .then((res) => (res.ok ? res.blob() : null))
+        .catch(() => null)
+      if (blob && blob.size > 0) {
+        onProgress(1)
+        return { blob, mime: 'video/mp4', ext: 'mp4' as const }
+      }
+      throw new Error(es ? 'No se ha podido bajar el reel de la fábrica.' : 'The factory reel could not be downloaded.')
+    }
     if (format === 'vertical' && pageReel?.reelUrl) {
       onProgress(0.3)
       // Si el vídeo de la fábrica no baja (red, archivo borrado), sale el del
@@ -417,6 +432,15 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   }
 
   const makeCaption = async (platform: SharePlatform) => {
+    if (factorySlug === 'concurso') {
+      const res = await fetch(`/api/blog-reel/concurso?caption=1&lang=${encodeURIComponent(lang)}`, {
+        cache: 'no-store',
+        signal: shareTimeout(45_000),
+      })
+      const j = (await res.json().catch(() => ({}))) as { caption?: string }
+      if (!res.ok || !j.caption) throw new Error(`reel data ${res.status}`)
+      return j.caption
+    }
     if (pageReel?.trackPlay) {
       const data = await getSetData()
       const status = releaseBadge(data.releaseDate, data.year)
@@ -786,9 +810,11 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         <VideoShareButtons
           lang={lang}
           title={title}
-          fileBase={pageReel?.month ? 'mes' : pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
+          fileBase={factorySlug === 'concurso' ? 'concurso' : pageReel?.month ? 'mes' : pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
           what={
-            pageReel?.month
+            factorySlug === 'concurso'
+              ? { es: 'del concurso', en: 'of the contest' }
+              : pageReel?.month
               ? { es: 'de lo más escuchado del mes', en: "of the month's most played" }
               : pageReel?.day
               ? { es: 'de los lanzamientos de hoy', en: "of today's releases" }
