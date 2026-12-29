@@ -250,20 +250,20 @@ export function ParkineoContestFeatured({
           <li key={artist.slug}>
             <Link
               href={`/${lang}/artists/${artist.slug}`}
-              className="flex h-full min-w-0 flex-col items-center gap-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] p-3 text-center text-[var(--ink)] no-underline shadow-[6px_6px_0_var(--ink)] hover:bg-[var(--yellow)] sm:p-4"
+              className="flex aspect-square h-full min-w-0 flex-col overflow-hidden border-[3px] border-[var(--ink)] bg-[var(--paper)] text-center text-[var(--ink)] no-underline shadow-[6px_6px_0_var(--ink)] hover:bg-[var(--yellow)]"
               aria-label={es ? `Ficha de ${artist.name}` : `${artist.name} profile`}
             >
-              <span className="block w-full">
+              <span className="relative min-h-0 w-full flex-1">
                 <CardThumbnail
                   src={artist.image_url}
                   alt=""
-                  aspectClass="aspect-square w-full"
-                  frameClass="border-[3px] border-[var(--ink)]"
+                  heightClass="h-full"
+                  frameClass="border-b-[3px] border-[var(--ink)]"
                   fit="cover"
                   sizes="(min-width: 1280px) 220px, (min-width: 768px) 30vw, 45vw"
                 />
               </span>
-              <span className="flex min-h-[2.4em] w-full items-center justify-center" style={{ ...DISPLAY, fontSize: 'clamp(13px, 1.5vw, 16px)', lineHeight: 1.15 }}>
+              <span className="flex min-h-[2.6em] w-full shrink-0 items-center justify-center px-2 py-2" style={{ ...DISPLAY, fontSize: 'clamp(12px, 1.4vw, 15px)', lineHeight: 1.15 }}>
                 {artist.name}
               </span>
             </Link>
