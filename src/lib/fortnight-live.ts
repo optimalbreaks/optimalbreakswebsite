@@ -671,7 +671,7 @@ export async function loadPeriodStats(from: string, until: string, prevFrom: str
   const labels = new Map<string, number>()
   for (const { f } of win) if (f.label && !AGGREGATOR_LABELS.has(normName(f.label))) bump(labels, f.label)
 
-  const bpms = win.map(({ f }) => Number(f.bpm)).filter(Boolean)
+  const bpms = centralBpms(win.map(({ f }) => Number(f.bpm)).filter(Boolean))
   const bands = new Map<string, number>()
   for (const b of bpms) {
     const lo = Math.floor(b / 5) * 5
@@ -712,7 +712,7 @@ export async function loadPeriodStats(from: string, until: string, prevFrom: str
     labels: topOf(labels, 8).map(([name, tracks]) => ({ name, slug: labelBy.get(normName(name)) || null, tracks })),
     sound: {
       avg_bpm: mean(bpms),
-      prev_avg_bpm: mean(prev.map((f) => Number(f.bpm)).filter(Boolean)),
+      prev_avg_bpm: mean(centralBpms(prev.map((f) => Number(f.bpm)).filter(Boolean))),
       bands: [...bands.entries()]
         .filter(([, c]) => c >= 2)
         .sort((a, b) => parseInt(a[0], 10) - parseInt(b[0], 10))
@@ -780,6 +780,23 @@ export function dayReleaseBlurb(lang: Locale, picks: number, rest: number): stri
   if (picks > 0 && rest === 0) return c.onlyPicks(picks)
   if (picks === 0) return c.onlyRest(rest)
   return c.both(picks, rest)
+}
+
+/**
+ * Beatport da algunos tempos a la mitad o a dos tercios del real (65, 93…) y hunden la media.
+ * Para la media y el reparto solo cuentan los valores centrales de la muestra: entre
+ * Q1 − 1,5·RIC y Q3 + 1,5·RIC (vallas de Tukey). Con menos de 8 temas no se quita nada.
+ */
+export function centralBpms(values: number[]): number[] {
+  const v = values.filter((b) => b > 0).sort((a, b) => a - b)
+  if (v.length < 8) return v
+  const q = (p: number) => {
+    const i = (v.length - 1) * p
+    const lo = Math.floor(i)
+    return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo)
+  }
+  const range = Math.max(q(0.75) - q(0.25), 2)
+  return v.filter((b) => b >= q(0.25) - 1.5 * range && b <= q(0.75) + 1.5 * range)
 }
 
 /** null si la BD falla: la página se queda con las cifras guardadas en el digest. */

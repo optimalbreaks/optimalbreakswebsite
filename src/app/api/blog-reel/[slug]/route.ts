@@ -4,7 +4,9 @@
  *
  * GET  → { spec }  (escenas al molde A · Fanzine, pista, audio firmado e imágenes reales).
  *        El guion se escribe una vez y se guarda en `blog_posts.reel_spec`; `?force=1` lo rehace.
- *        Mes y trimestre: `molde: "carta"` (los 20 más escuchados, en directo). No pasa por OpenAI.
+ *        Mes: `molde: "super"` (2:30 por listas: cifras, artistas y sellos en barras, votados y escuchados con su top 3; en directo).
+ *        Trimestre: `molde: "carta"` (los 20 más escuchados). Ninguno pasa por OpenAI.
+ *        Los dos tienen botón FÁBRICA: con sesión de admin, GET da el estado y POST `{ status: "pedir" }` lo encarga.
  * POST → { status, url? } marca `reel_status` / `reel_url` cuando el MP4 está subido o falló.
  *
  * Artículo del día (22 dic 2026): slug `dia-AAAA-MM-DD`. No es una fila de `blog_posts`;
@@ -29,7 +31,7 @@ import { createServiceSupabase, fetchAllRows } from '@/lib/supabase-admin'
 import { isGpt5Family, openAiChatCompletionsBody, resolveOpenAiModel } from '@/lib/openai-editorial'
 import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
-import { MIN_RELEASE_DAY, getFortnightLive, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
+import { MIN_RELEASE_DAY, getFortnightLive, getPeriodStats, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
 import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
 import { aiShareCaption, buildPageVideoCaption, dayReelTense, lastShareCaptionSource } from '@/lib/share-caption'
 import { releaseBadge } from '@/lib/share-track'
@@ -387,7 +389,7 @@ function cartaTitle(t: FortnightDigestTrack): string {
   return t.title
 }
 
-/** Mes y trimestre: el ranking en directo, para que la fábrica monte el minuto y medio. */
+/** Mes: el súper de 2:30 con sus listas. Trimestre (o un mes con menos de 10 temas): el minuto y medio. */
 async function cartaSpec(slug: string) {
   const supabase = createServiceSupabase()
   const { data, error } = await supabase
@@ -406,6 +408,13 @@ async function cartaSpec(slug: string) {
   const played = (live?.played?.length ? live.played : digest.played || []).slice(0, 20)
   if (!played.length) return NextResponse.json({ error: 'sin temas' }, { status: 422 })
   const starts = await trackSegmentStarts(supabase, played.map((t) => t.featured_id))
+  if (kind === 'mes' && played.length >= 10) {
+    return NextResponse.json({
+      spec: await monthSuperSpec(supabase, slug, (data.published_at as string | null) ?? null, digest, live, played, starts),
+      reel_status: data.reel_status ?? null,
+      reel_url: data.reel_url ?? null,
+    })
+  }
   const temas = played.map((t) => {
     const audio = cartaAudio(t.audio_src)
     const desde = startOfTrack(starts, t.featured_id)
@@ -736,6 +745,321 @@ async function dayAdminOrder(day: string) {
   return NextResponse.json({ ok: true, status: 'pedir', url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
 }
 
+// ── Artículo del mes: E · Súper por listas (29 dic 2026) ──────────────────────
+
+function absArt(url: string | null | undefined): string | null {
+  if (!url) return null
+  return url.startsWith('/') ? `${SITE}${url}` : (bigArt(url) || url)
+}
+
+function previousMonthStart(from: string): string {
+  return new Date(Date.UTC(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 2, 1)).toISOString().slice(0, 10)
+}
+
+/**
+ * 2:30 por listas (29 dic 2026, Narciso: «demasiado centrado en las escuchas… que se vean todos los nombres»).
+ * El mes en cifras; artistas y sellos en carrera de barras, con su nº 1 en grande; lo más votado y lo más
+ * escuchado con la lista entera en pantalla (suenan filas al azar) y su top 3; el tempo del mes y quién más
+ * publica. Qué suena en cada lista se sortea en cada pedido. Todo sale de los datos en directo del artículo;
+ * no pasa por OpenAI. Cada bloque dura compases enteros del tema que suena (lo cuadra la fábrica, `plan_super`).
+ */
+async function monthSuperSpec(
+  supabase: ReturnType<typeof createServiceSupabase>,
+  slug: string,
+  publishedAt: string | null,
+  digest: FortnightDigest,
+  live: Awaited<ReturnType<typeof getFortnightLive>>,
+  played: FortnightDigestTrack[],
+  starts: Map<string, number>,
+) {
+  const stats = await getPeriodStats(digest.from, digest.until, previousMonthStart(digest.from), { slug, publishedAt })
+  const totals = stats?.totals ?? digest.totals
+  const debut = stats?.debut_total ?? digest.debut_total
+  const sound = stats?.sound ?? digest.sound
+  const voted = (live?.voted?.length ? live.voted : digest.voted || []).filter((t) => t.value > 0).slice(0, 20)
+  const topArtists = (live?.played_artists ?? digest.played_artists ?? []).slice(0, 8)
+  const topLabels = (stats?.labels ?? digest.labels ?? []).slice(0, 8)
+  const busiest = (stats?.artists ?? digest.artists ?? []).slice(0, 8)
+  const month = monthStampName(digest.from, true)
+  const low = month.toLowerCase()
+  const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
+  type Tema = { titulo: string; artistas: string; sello: string; escuchas: number; dato?: string; portada: string | null; audio: string | null; bpm: number }
+  const temas: Tema[] = []
+  const index = new Map<string, number>()
+  const add = (t: FortnightDigestTrack, plays = 0): number => {
+    const key = t.featured_id || `${t.title}|${t.artists}`
+    const had = index.get(key)
+    if (had != null) return had
+    temas.push({ titulo: cartaTitle(t), artistas: t.artists, sello: t.label || '', escuchas: plays, portada: absArt(t.artwork_url), audio: cartaAudio(t.audio_src), bpm: t.bpm || 0 })
+    index.set(key, temas.length - 1)
+    return temas.length - 1
+  }
+  played.forEach((t) => add(t, t.value || 0))
+  const n = played.length
+  const votedAt = voted.map((t) => add(t))
+  /** Hasta aquí, temas de verdad. Detrás van las fichas del nº 1 de cada lista, que no suenan. */
+  const real = temas.length
+  const card = (t: { titulo: string; artistas: string; dato: string; portada: string | null; sello?: string }) => {
+    temas.push({ sello: '', escuchas: 0, audio: null, bpm: 0, ...t })
+    return temas.length - 1
+  }
+
+  // El sorteo: qué suena en cada lista. El top 3 de escuchas y de votos se guarda para su momento.
+  const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)]
+  const shuffle = <T,>(a: T[]): T[] => a.map((v) => [Math.random(), v] as const).sort((x, y) => x[0] - y[0]).map((x) => x[1])
+  const reserved = new Set<number>([0, 1, 2, ...votedAt.slice(0, 3)])
+  const used = new Set<number>()
+  const audible = (i: number) => !!temas[i]?.audio
+  const choose = (cands: number[]): number | null => {
+    const ok = cands.filter(audible)
+    for (const group of [ok.filter((i) => !used.has(i) && !reserved.has(i)), ok.filter((i) => !reserved.has(i)), ok]) {
+      if (group.length) {
+        const i = pick(group)
+        used.add(i)
+        return i
+      }
+    }
+    return null
+  }
+  const anyPlayed = () => choose(Array.from({ length: Math.max(0, n - 3) }, (_, k) => k + 3)) ?? choose([0, 1, 2])
+  const reals = Array.from({ length: real }, (_, i) => i)
+  const byArtist = (name: string) =>
+    reals.filter((i) => temas[i].artistas.split(',').some((s) => s.trim().toLowerCase() === name.toLowerCase()))
+  const byLabel = (name: string) => reals.filter((i) => temas[i].sello.toLowerCase() === name.toLowerCase())
+
+  type Fila = { n?: number; nombre: string; sub?: string; valor: number; unidad?: string; portada?: string | null }
+  type Sound = { row: number | null; i: number | null }
+  type Bloque = Record<string, unknown> & { tipo: string; seg?: number }
+  const listas: Record<string, unknown>[] = []
+  const bloques: Bloque[] = []
+  /** Una pantalla. Cada tema que suena en ella es un bloque; del segundo en adelante, `sigue` (no vuelve a entrar). */
+  const page = (tipo: string, head: Record<string, unknown>, filas: Fila[], sounds: Sound[], seg: number) => {
+    listas.push({ ...head, filas })
+    const lista = listas.length - 1
+    sounds.forEach((s, j) =>
+      bloques.push({ tipo, lista, seg, audio: s.i, ...(s.row != null ? { suena: s.row } : {}), ...(j ? { sigue: true } : {}) }),
+    )
+  }
+  /** `count` filas al azar con un tema que suene; primero, las que aún no han sonado. Suenan de abajo arriba. */
+  const draw = (rows: number[], tracksOf: (row: number) => number[], count: number): Sound[] => {
+    const order = shuffle(rows)
+    const out: Sound[] = []
+    for (const fresh of [true, false]) {
+      for (const row of order) {
+        if (out.length >= count || out.some((o) => o.row === row)) continue
+        const cands = tracksOf(row).filter((i) => audible(i) && (!fresh || (!used.has(i) && !reserved.has(i))))
+        if (cands.length) {
+          const i = pick(cands)
+          used.add(i)
+          out.push({ row, i })
+        }
+      }
+    }
+    while (out.length < count) out.push({ row: null, i: anyPlayed() })
+    return out.sort((a, b) => (b.row ?? -1) - (a.row ?? -1))
+  }
+
+  const images = async (table: 'artists' | 'labels', names: string[]) => {
+    const out = new Map<string, string | null>()
+    if (!names.length) return out
+    const { data } = await supabase.from(table).select('name, image_url').in('name', names)
+    for (const r of (data ?? []) as { name: string; image_url: string | null }[]) out.set(r.name, absArt(r.image_url))
+    return out
+  }
+  const [artistArt, labelArt] = await Promise.all([
+    images('artists', [...new Set([...topArtists.map((a) => a.name), ...busiest.map((a) => a.name)])]),
+    images('labels', topLabels.map((l) => l.name)),
+  ])
+  /** Sin foto en la ficha: la carátula de uno de sus temas. */
+  const artOf = (art: Map<string, string | null>, name: string, tracks: number[]) =>
+    art.get(name) ?? tracks.map((i) => temas[i].portada).find(Boolean) ?? null
+
+  /** Carrera de barras y, al llegar, el nº 1 en grande. */
+  const bars = (
+    head: { titulo: string; pie: string },
+    filas: Fila[],
+    tracksOf: (row: number) => number[],
+    top: { artistas: string; dato: string; cinta: string },
+  ) => {
+    if (filas.length < 3) return
+    const first = choose(tracksOf(0)) ?? anyPlayed()
+    const other = draw(filas.map((_, k) => k).slice(3), tracksOf, 1)
+    page('barras', head, filas, [...other, { row: 0, i: first }], 5.3)
+    bloques.push({
+      tipo: 'podio',
+      i: card({ titulo: filas[0].nombre, artistas: top.artistas, dato: top.dato, portada: filas[0].portada ?? null }),
+      audio: first,
+      seg: 3.5,
+      num: '01',
+      cinta: top.cinta,
+    })
+  }
+  const artistsSection = () =>
+    bars(
+      { titulo: 'LOS ARTISTAS DEL MES', pie: 'POR ESCUCHAS EN LA WEB' },
+      topArtists.map((a, k) => ({ n: k + 1, nombre: a.name, sub: plural(a.tracks, 'tema', 'temas'), valor: a.plays, unidad: 'escuchas', portada: artOf(artistArt, a.name, byArtist(a.name)) })),
+      (row) => byArtist(topArtists[row].name),
+      { artistas: `${plural(topArtists[0]?.tracks ?? 0, 'tema', 'temas')} en ${low}`, dato: `${topArtists[0]?.plays ?? 0} escuchas`, cinta: 'ARTISTA DEL MES' },
+    )
+  const labelsSection = () =>
+    bars(
+      { titulo: 'LOS SELLOS DEL MES', pie: 'POR TEMAS PUBLICADOS' },
+      topLabels.map((l, k) => ({ n: k + 1, nombre: l.name, sub: '', valor: l.tracks, unidad: 'temas', portada: artOf(labelArt, l.name, byLabel(l.name)) })),
+      (row) => byLabel(topLabels[row].name),
+      { artistas: 'el sello que más ha publicado', dato: `${plural(topLabels[0]?.tracks ?? 0, 'tema', 'temas')} en ${low}`, cinta: 'SELLO DEL MES' },
+    )
+  const busiestSection = () => {
+    if (busiest.length < 3) return
+    page(
+      'barras',
+      { titulo: 'LOS QUE MÁS PUBLICAN', pie: `TEMAS NUEVOS EN ${month}` },
+      busiest.map((a, k) => ({ n: k + 1, nombre: a.name, sub: plural(a.releases, 'disco', 'discos'), valor: a.tracks, unidad: 'temas', portada: artOf(artistArt, a.name, byArtist(a.name)) })),
+      draw(busiest.map((_, k) => k), (row) => byArtist(busiest[row].name), 2),
+      3.5,
+    )
+  }
+  /** El reparto de tempos. `sound.bands` ya viene sin los extremos erróneos de Beatport (`centralBpms`). */
+  const tempoSection = () => {
+    const bands = sound?.bands ?? []
+    if (bands.length < 3) return
+    const top = bands.reduce((best, b, k) => (b.count > bands[best].count ? k : best), 0)
+    page(
+      'columnas',
+      {
+        titulo: 'EL TEMPO DEL MES',
+        pie: sound?.avg_bpm ? `${Math.round(sound.avg_bpm)} BPM DE MEDIA` : '',
+        destaca: top,
+        nota: [`${bands[top].band} BPM`, `el tramo más repetido · ${plural(bands[top].count, 'tema', 'temas')}`],
+        eje: 'BPM',
+      },
+      bands.map((b) => ({ nombre: b.band.split('–')[0], valor: b.count })),
+      [{ row: null, i: anyPlayed() }],
+      5.3,
+    )
+  }
+  /** La lista entera en pantalla, del final al 4: una página de hasta 10 filas, o dos si la lista pasa de 13. */
+  const ranking = (titulo: string, list: FortnightDigestTrack[], at: number[], unidad: string) => {
+    const filas = list.map((t, k) => ({ n: k + 1, nombre: cartaTitle(t), sub: t.artists, valor: t.value, unidad, portada: absArt(t.artwork_url) }))
+    const pages = filas.length > 13 ? [[10, filas.length], [3, 10]] : filas.length > 3 ? [[3, filas.length]] : []
+    for (const [from, to] of pages) {
+      const rows = filas.slice(from, to)
+      page('lista', { titulo, pie: `DEL ${to} AL ${from + 1}` }, rows, draw(rows.map((_, k) => k), (row) => [at[from + row]], 2), 5.3)
+    }
+  }
+  const votedSection = () => {
+    if (voted.length < 3) return
+    ranking('LOS MÁS VOTADOS', voted, votedAt, 'votos')
+    for (const k of [2, 1, 0]) {
+      const t = voted[k]
+      bloques.push({
+        tipo: 'podio',
+        i: card({ titulo: cartaTitle(t), artistas: t.artists, sello: t.label || '', dato: plural(t.value, 'voto', 'votos'), portada: absArt(t.artwork_url) }),
+        audio: audible(votedAt[k]) ? votedAt[k] : anyPlayed(),
+        seg: k === 0 ? 5.3 : 3.5,
+        num: `0${k + 1}`,
+        cinta: k === 0 ? 'EL MÁS VOTADO' : `${k + 1}.º MÁS VOTADO`,
+      })
+    }
+  }
+  const playedSection = () => {
+    ranking('LOS MÁS ESCUCHADOS', played, played.map((_, k) => k), 'escuchas')
+    for (const k of [2, 1, 0].filter((i) => i < n)) {
+      const chosen = startOfTrack(starts, played[k].featured_id)
+      bloques.push({
+        tipo: 'podio',
+        i: k,
+        seg: k === 0 ? 12.2 : 8.8,
+        ...(audible(k) ? (chosen != null ? { desde: chosen } : {}) : { audio: anyPlayed() }),
+        ...(k === 0 ? { previa_compases: 2, espera: `Y EL Nº 1 DE ${month} ES…` } : {}),
+        cinta: k === 0 ? 'EL MÁS ESCUCHADO' : k === 1 ? 'SEGUNDO' : 'TERCERO',
+      })
+    }
+  }
+
+  const opening = anyPlayed()
+  bloques.push({ tipo: 'gancho', seg: 5.2, audio: opening }, { tipo: 'cifras', seg: 7, audio: opening })
+  const [firstBars, secondBars] = shuffle([artistsSection, labelsSection])
+  for (const section of [firstBars, votedSection, secondBars, tempoSection, busiestSection, playedSection]) section()
+  const length = bloques.reduce((s, b) => s + (b.seg || 0), 0) + 6.4
+  bloques.push({ tipo: 'cierre', audio: audible(0) ? 0 : anyPlayed() })
+
+  // Los temas de la lista de votos que al final no suenan ni salen en grande: la fábrica no los baja.
+  const shown = new Set<unknown>(bloques.flatMap((b) => [b.i, b.audio]))
+  temas.forEach((t, k) => {
+    if (k >= n && !shown.has(k)) {
+      t.portada = null
+      t.audio = null
+    }
+  })
+
+  return {
+    molde: 'super',
+    slug,
+    lang: 'es',
+    kind: 'mes',
+    sin_contador: true,
+    total: Math.min(DAY_REEL_SEC, Math.round(length)),
+    barra: `EL BREAKBEAT DEL MES DE ${month}`,
+    lineas: monthStampLines(true, month),
+    gancho: [`${totals.tracks} TEMAS EN ${month}`, 'ESTO ES LO MEJOR DEL MES'],
+    cifras: [
+      { n: totals.tracks, t: 'temas' },
+      { n: totals.releases, t: 'lanzamientos' },
+      { n: totals.artists, t: 'artistas' },
+      { n: totals.labels, t: 'sellos' },
+      ...(debut ? [{ n: debut, t: 'artistas nuevos' }] : []),
+      ...(sound?.avg_bpm ? [{ n: Math.round(sound.avg_bpm), t: 'BPM de media' }] : []),
+    ],
+    cifras_pie: 'LAS LISTAS DEL MES',
+    marquesina: [`LO MEJOR DE ${month}`, 'ARTISTAS · SELLOS · VOTOS · ESCUCHAS'],
+    cierre: { titulo: 'TODO, EN LA WEB', url: 'OPTIMALBREAKS.COM', pie: 'ENLACE EN LA BIO' },
+    listas,
+    temas,
+    bloques,
+  }
+}
+
+/** Artículo del mes o del trimestre: los que tienen botón FÁBRICA. null = no es de esos. */
+async function articleReelRow(slug: string) {
+  const sb = createServiceSupabase()
+  const { data } = await sb
+    .from('blog_posts')
+    .select('kind:digest->>kind, reel_status, reel_url, reel_updated_at')
+    .eq('slug', slug)
+    .maybeSingle()
+  const row = data as unknown as { kind: string | null; reel_status: string | null; reel_url: string | null; reel_updated_at: string | null } | null
+  return row && (row.kind === 'mes' || row.kind === 'trimestre') ? { sb, row } : null
+}
+
+/** El admin mira cómo va el reel del artículo. */
+async function articleAdminGet(slug: string) {
+  const a = await articleReelRow(slug)
+  if (!a) return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE })
+  return NextResponse.json(
+    { status: a.row.reel_status ?? null, url: a.row.reel_url ?? null, updated_at: a.row.reel_updated_at ?? null, stale: false },
+    { headers: NO_STORE },
+  )
+}
+
+/** El admin lo encarga. La cola del PC mira los artículos cada 10 minutos. */
+async function articleAdminOrder(slug: string) {
+  const a = await articleReelRow(slug)
+  if (!a) return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE })
+  const { sb, row } = a
+  const waiting = row.reel_status === 'pedir' || row.reel_status === 'en_cola'
+  const age = row.reel_updated_at ? Date.now() - Date.parse(row.reel_updated_at) : Infinity
+  if (waiting && age < DAY_REORDER_MS) {
+    return NextResponse.json({ ok: true, status: row.reel_status, url: row.reel_url ?? null, stale: false }, { headers: NO_STORE })
+  }
+  const { error } = await sb
+    .from('blog_posts')
+    .update({ reel_status: 'pedir', reel_updated_at: new Date().toISOString() } as never)
+    .eq('slug', slug)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE })
+  return NextResponse.json({ ok: true, status: 'pedir', url: row.reel_url ?? null, stale: false }, { headers: NO_STORE })
+}
+
 // ── Un tema suelto: `tema-<id de chart_featured_tracks>` ──────────────────────
 
 const TRACK_REEL_S = 30
@@ -901,7 +1225,11 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     if (!admin.ok) return admin.response
     return dayAdminGet(day)
   }
-  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  if (!authorized(req)) {
+    const admin = await requireAdmin(req)
+    if (!admin.ok) return admin.response
+    return articleAdminGet(slug)
+  }
   const carta = await cartaSpec(slug)
   if (carta) return carta
   const m = await loadMaterial(slug)
@@ -951,13 +1279,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   const { slug } = await ctx.params
   const day = dayOfSlug(slug)
   const trackAsk = trackOfSlug(slug)
-  if ((day || trackAsk) && !authorized(req)) {
+  if (!authorized(req)) {
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
     const asked = (await req.json().catch(() => ({}))) as { status?: string }
     if (asked.status !== 'pedir') return NextResponse.json({ error: 'status' }, { status: 400 })
     if (day) return dayAdminOrder(day)
-    if (!trackAsk) return NextResponse.json({ error: 'slug' }, { status: 400 })
+    if (!trackAsk) return articleAdminOrder(slug)
     const { error } = await createServiceSupabase()
       .from('track_reels')
       .upsert(
@@ -967,7 +1295,6 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ ok: true, status: 'pedir' })
   }
-  if (!authorized(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const body = (await req.json().catch(() => ({}))) as { status?: string; url?: string }
   const track = trackOfSlug(slug)
   if (track) {

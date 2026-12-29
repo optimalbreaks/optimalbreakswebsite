@@ -98,7 +98,7 @@ interface ShareButtonsProps {
   pageReel?: BlogReelInput
 }
 
-/** Reel del día grabado por la fábrica (`/api/blog-reel/dia-<día>`, tabla `day_reels`). */
+/** Reel grabado por la fábrica: el del día (`day_reels`) o el del artículo del mes (`blog_posts.reel_*`). */
 type FactoryReel = { status: string | null; url: string | null; stale: boolean }
 
 export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel: pageReelProp }: ShareButtonsProps) {
@@ -110,19 +110,20 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   const es = lang === 'es'
 
   /**
-   * Artículo del día: el admin encarga el reel a la fábrica (cola de render del PC) y,
+   * Artículo del día, del mes o del trimestre: el admin encarga el reel a la fábrica (cola de render del PC) y,
    * cuando está, la R baja ese MP4. Mientras no esté, o si la selección ha cambiado
    * después de grabarlo, la R lo sigue pintando en el navegador.
    */
   const dayIso = pageReelProp?.day?.iso
+  const factorySlug = dayIso ? `dia-${dayIso}` : pageReelProp?.factorySlug
   const [factory, setFactory] = useState<FactoryReel | null>(null)
   const [ordering, setOrdering] = useState(false)
   const factoryWaiting = factory?.status === 'pedir' || factory?.status === 'en_cola'
   useEffect(() => {
-    if (!isAdmin || !dayIso) return
+    if (!isAdmin || !factorySlug) return
     let alive = true
     const load = () =>
-      fetch(`/api/blog-reel/dia-${dayIso}`, { cache: 'no-store', signal: shareTimeout(20_000) })
+      fetch(`/api/blog-reel/${factorySlug}`, { cache: 'no-store', signal: shareTimeout(20_000) })
         .then((res) => (res.ok ? res.json() : null))
         .then((j: { status?: string | null; url?: string | null; stale?: boolean } | null) => {
           if (alive && j) setFactory({ status: j.status ?? null, url: j.url ?? null, stale: !!j.stale })
@@ -138,12 +139,12 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
       alive = false
       window.clearInterval(timer)
     }
-  }, [isAdmin, dayIso, factoryWaiting])
+  }, [isAdmin, factorySlug, factoryWaiting])
   const factoryUrl = factory?.status === 'hecho' && factory.url && !factory.stale ? factory.url : undefined
   const pageReel = pageReelProp && factoryUrl ? { ...pageReelProp, reelUrl: factoryUrl } : pageReelProp
 
   const orderFactory = async () => {
-    if (!dayIso || ordering) return
+    if (!factorySlug || ordering) return
     if (factoryWaiting) {
       shareNotice({
         es,
@@ -151,8 +152,8 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         title: es ? 'El reel ya está pedido a la fábrica.' : 'The reel is already ordered.',
         lines: [
           es
-            ? 'La cola de render del PC lo recoge en un minuto y tarda unos 6 en grabarlo (más si tiene otro vídeo delante). Este botón cambia solo cuando está.'
-            : 'The render queue on the PC picks it up within a minute and takes about 6 to render it (longer if another video is ahead). This button updates on its own.',
+            ? `La cola de render del PC lo recoge en ${dayIso ? 'un minuto y tarda unos 6' : 'menos de 10 minutos y tarda unos 8'} en grabarlo (más si tiene otro vídeo delante). Este botón cambia solo cuando está.`
+            : `The render queue on the PC picks it up within ${dayIso ? 'a minute and takes about 6' : '10 minutes and takes about 8'} to render it (longer if another video is ahead). This button updates on its own.`,
         ],
       })
       return
@@ -166,7 +167,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     }
     setOrdering(true)
     try {
-      const res = await fetch(`/api/blog-reel/dia-${dayIso}`, {
+      const res = await fetch(`/api/blog-reel/${factorySlug}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'pedir' }),
@@ -176,7 +177,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
       if (!res.ok) {
         throw new Error(
           j.error === 'sin temas'
-            ? (es ? 'Ese día no tiene temas.' : 'That day has no tracks.')
+            ? (es ? 'No hay temas para el reel.' : 'There are no tracks for the reel.')
             : `${res.status}${j.error ? ` ${j.error}` : ''}`,
         )
       }
@@ -187,14 +188,18 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         title: es ? 'Reel pedido a la fábrica.' : 'Reel ordered.',
         lines: es
           ? [
-              'Lo graba el PC de la cola de render: tiene que estar encendido. Lo recoge en un minuto y tarda unos 6 en grabarlo (más si tiene otro vídeo delante).',
+              `Lo graba el PC de la cola de render: tiene que estar encendido. Lo recoge en ${dayIso ? 'un minuto y tarda unos 6' : 'menos de 10 minutos y tarda unos 8'} en grabarlo (más si tiene otro vídeo delante).`,
               'Cuando esté, este botón pasa a «✓ FÁBRICA» y la R baja ese vídeo, ya con su música. Mientras tanto, la R lo sigue pintando aquí.',
-              'Se graba con la selección de ese momento: si después cambias los «+», hay que pedirlo otra vez.',
+              dayIso
+                ? 'Se graba con la selección de ese momento: si después cambias los «+», hay que pedirlo otra vez.'
+                : 'Se graba con las listas de ese momento: si después cambian las escuchas o los votos, se puede pedir otra vez.',
             ]
           : [
-              'The render-queue PC makes it: it has to be on. It picks the order up within a minute and takes about 6 to render it (longer if another video is ahead).',
+              `The render-queue PC makes it: it has to be on. It picks the order up within ${dayIso ? 'a minute and takes about 6' : '10 minutes and takes about 8'} to render it (longer if another video is ahead).`,
               'Once ready, this button turns into “✓ FACTORY” and R downloads that video, music included. Until then R keeps drawing it here.',
-              'It is rendered with the selection at that moment: if you change the “+” later, order it again.',
+              dayIso
+                ? 'It is rendered with the selection at that moment: if you change the “+” later, order it again.'
+                : 'It is rendered with the charts at that moment: if plays or votes move later, you can order it again.',
             ],
       })
     } catch (err) {
@@ -724,7 +729,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         />
       )}
 
-      {isAdmin && dayIso && (
+      {isAdmin && factorySlug && (
         <button
           type="button"
           onClick={orderFactory}
@@ -758,10 +763,10 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
                   : factory?.status === 'fallo'
                     ? (es ? 'La fábrica no pudo grabar el reel. Pulsa para pedirlo otra vez' : 'The factory could not render the reel. Tap to order it again')
                     : (es
-                        ? 'Pedir a la fábrica el reel del día: megamix al compás con lo mejor de cada tema, sin elegir fragmentos'
-                        : 'Order the day reel from the factory: a beat-matched megamix with the best part of each track, no fragments to pick')
+                        ? `Pedir a la fábrica el reel ${dayIso ? 'del día' : 'del artículo'}: megamix al compás con lo mejor de cada tema, sin elegir fragmentos`
+                        : `Order the ${dayIso ? 'day' : 'article'} reel from the factory: a beat-matched megamix with the best part of each track, no fragments to pick`)
           }
-          aria-label={es ? 'Reel del día grabado por la fábrica' : 'Day reel rendered by the factory'}
+          aria-label={es ? 'Reel grabado por la fábrica' : 'Reel rendered by the factory'}
         >
           {ordering
             ? '…'

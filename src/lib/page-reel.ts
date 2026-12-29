@@ -80,6 +80,11 @@ export type PageReelInput =
        * de ese tema (`renderReel`, banner de tema entero y gratis), no el molde de álbum.
        */
       trackPlay?: string
+      /**
+       * Artículo del mes o del trimestre: su slug en `/api/blog-reel/<slug>`. Con él, el admin ve
+       * el botón FÁBRICA, igual que en el artículo del día.
+       */
+      factorySlug?: string
       /** MP4 vertical de la fábrica (`blog_posts.reel_url`): la R lo descarga en vez de pintarlo. */
       reelUrl?: string
       /**

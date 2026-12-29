@@ -708,8 +708,17 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
     for (const n of f.names) if (normName(n) && mix.includes(normName(n))) inc(remixers, n)
   }
 
-  const bpms = win.map((f) => Number(f.bpm)).filter(Boolean)
-  const prevBpms = prev.map((f) => Number(f.bpm)).filter(Boolean)
+  // Beatport da algunos tempos a la mitad o a dos tercios del real: solo los valores centrales
+  // (vallas de Tukey, Q1 − 1,5·RIC a Q3 + 1,5·RIC). Mismo cálculo que `centralBpms` en src/lib/fortnight-live.ts.
+  const centralBpms = (values) => {
+    const v = values.filter((x) => x > 0).sort((x, y) => x - y)
+    if (v.length < 8) return v
+    const q = (p) => { const i = (v.length - 1) * p; const lo = Math.floor(i); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (i - lo) }
+    const range = Math.max(q(0.75) - q(0.25), 2)
+    return v.filter((x) => x >= q(0.25) - 1.5 * range && x <= q(0.75) + 1.5 * range)
+  }
+  const bpms = centralBpms(win.map((f) => Number(f.bpm)).filter(Boolean))
+  const prevBpms = centralBpms(prev.map((f) => Number(f.bpm)).filter(Boolean))
   const avg = (a) => (a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null)
   const bands = new Map()
   for (const b of bpms) { const lo = Math.floor(b / 5) * 5; inc(bands, `${lo}–${lo + 4}`) }
