@@ -401,6 +401,8 @@ Marks live in BD (25 Aug 2026). Add a row here when you fichas someone new.
 
 **Direct link (9 Dec 2026).** Narciso linked `zaibasdj@gmail.com` (display Dj žaibas, signed up the same evening) to `/artists/dj-zaibas` (`artists.claimed_by`). No claim form, no editorial mark, no label mark. `profiles.role` stays `user` (not collaborator). `accepts_bookings` stays `false`. The ficha shows verified; IG, R and F appear because of the claim. The public collaborator stamp does not.
 
+**Claim (29 Dec 2026).** Narciso spoke with Anon; he wants the ficha. The team filed and approved `claim_existing` for `cruzvalle2017@gmail.com` on `/artists/anon808`. The editorial mark stays. `profiles.role` stays `user`. `accepts_bookings` stays `false`. The ficha shows **VERIFICADO**. The verified-profile mail went to that account (Cc editorial).
+
 | Email | Credit name | `artist_key` | Slug | `user_id` |
 | --- | --- | --- | --- | --- |
 | `afghanheadspin@gmail.com` | Afghan Headspin | `afghan headspin` | `afghan-headspin` | `4df84b27-8162-493e-8bbd-67284b277513` |
