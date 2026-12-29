@@ -5,8 +5,9 @@ import { staticPageMetadata } from '@/lib/seo'
 import { parkineoContestOgImage } from '@/lib/og-section-images'
 import ParkineoContestStandings from '@/components/ParkineoContestStandings'
 import ParkineoContestPhases from '@/components/ParkineoContestPhases'
-import { ParkineoContestLabelsMini } from '@/components/ParkineoContestLabels'
-import { loadParkineoContestBoard, loadParkineoContestLabels } from '@/lib/parkineo-contest-board'
+import { ParkineoContestFeatured, ParkineoContestLabelsMini } from '@/components/ParkineoContestLabels'
+import { loadParkineoContestBoard, loadParkineoContestFeatured, loadParkineoContestLabels } from '@/lib/parkineo-contest-board'
+import type { ParkineoContestTrack } from '@/lib/parkineo-tracks'
 import {
   PARKINEO_CONTEST_PHASES,
   parkineoContestLabelsLine,
@@ -54,6 +55,9 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
   const { lang } = await params
   const es = lang === 'es'
   const [board, contestLabels] = await Promise.all([loadParkineoContestBoard(), loadParkineoContestLabels()])
+  const featured = await loadParkineoContestFeatured(board.tracks, board.past)
+  const withFicha = (list: ParkineoContestTrack[]) =>
+    list.map((track) => ({ ...track, artist_slug: featured.slugByName[track.artist_name] || null }))
   const { state } = board
   const phaseLabel = parkineoContestPhaseLabel(state.phase, es)
   const total = PARKINEO_CONTEST_PHASES.length
@@ -116,15 +120,16 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
           <div className="mt-8">
             <ParkineoContestPhases lang={lang} current={state.phase} />
           </div>
+          <ParkineoContestFeatured lang={lang} artists={featured.cards} />
         </div>
       </section>
-      <ParkineoContestStandings lang={lang} tracks={board.tracks} state={state} notes={board.notes} />
+      <ParkineoContestStandings lang={lang} tracks={withFicha(board.tracks)} state={state} notes={board.notes} />
       {/* Las fases cerradas quedan debajo, de la más reciente a la más antigua, con la misma tabla. */}
       {board.past.map((past) => (
         <ParkineoContestStandings
           key={past.phase}
           lang={lang}
-          tracks={past.tracks}
+          tracks={withFicha(past.tracks)}
           state={state}
           notes={past.notes}
           closedPhase={past.phase}

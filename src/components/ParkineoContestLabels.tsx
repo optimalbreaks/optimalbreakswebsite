@@ -8,6 +8,7 @@
 import Link from 'next/link'
 import CardThumbnail from '@/components/CardThumbnail'
 import { parkineoContestLabelShortName, type ParkineoContestLabel } from '@/lib/parkineo-tracks'
+import type { ParkineoContestArtistCard } from '@/lib/parkineo-contest-board'
 
 const MONO = { fontFamily: "'Courier Prime', monospace" } as const
 const DISPLAY = { fontFamily: "'Unbounded', sans-serif", fontWeight: 900, textTransform: 'uppercase' } as const
@@ -221,5 +222,52 @@ export function ParkineoContestLabelsStrip({ lang, labels }: { lang: string; lab
         ))}
       </ul>
     </div>
+  )
+}
+
+/** Productores de la fase que ya tienen ficha en la web. */
+export function ParkineoContestFeatured({
+  lang,
+  artists,
+}: {
+  lang: string
+  artists: ParkineoContestArtistCard[]
+}) {
+  const es = lang === 'es'
+  if (artists.length === 0) return null
+  return (
+    <section aria-labelledby="participantes-destacados" className="mt-8">
+      <p className="m-0" style={{ ...MONO, fontSize: '11px', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase' }}>
+        {es ? 'Ya tienen ficha' : 'Already on the site'}
+      </p>
+      <h2 id="participantes-destacados" className="mt-1 mb-0" style={{ ...DISPLAY, fontSize: 'clamp(18px, 2.6vw, 26px)', lineHeight: 1.1 }}>
+        {es ? 'Participantes destacados' : 'Featured participants'}
+      </h2>
+      <ul className="mt-4 mb-0 p-0 list-none grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {artists.map((artist) => (
+          <li key={artist.slug}>
+            <Link
+              href={`/${lang}/artists/${artist.slug}`}
+              className="flex h-full items-center gap-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] p-2 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] hover:bg-[var(--yellow)]"
+              aria-label={es ? `Ficha de ${artist.name}` : `${artist.name} profile`}
+            >
+              <span className="block w-14 shrink-0 sm:w-16">
+                <CardThumbnail
+                  src={artist.image_url}
+                  alt=""
+                  aspectClass="aspect-square w-full"
+                  frameClass="border-2 border-[var(--ink)]"
+                  fit="cover"
+                  sizes="64px"
+                />
+              </span>
+              <span className="min-w-0" style={{ ...DISPLAY, fontSize: '13px', lineHeight: 1.15 }}>
+                {artist.name}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

@@ -270,6 +270,15 @@ const EMPTY_IDS: Set<string> = new Set()
  * nota. Un juez ve su columna como el público («?» o raya, al momento): su nota ya
  * está en las estrellas. El total llega del servidor, que conoce las notas ocultas.
  */
+function ContestArtistName({ lang, name, slug }: { lang: string; name: string; slug?: string | null }) {
+  if (!slug) return <>{name}</>
+  return (
+    <Link href={`/${lang}/artists/${slug}`} className="text-[var(--ink)] underline decoration-[var(--red)] underline-offset-2 hover:text-[var(--red)]">
+      {name}
+    </Link>
+  )
+}
+
 function livePoints(
   track: ParkineoContestTrack,
   fresh: ParkineoContestPublicPoints | undefined,
@@ -597,11 +606,11 @@ export default function ParkineoContestStandings({
                             {track.title}
                           </p>
                           <p className="mt-1 mb-0 hidden truncate md:block" style={{ ...MONO, fontSize: '12px' }}>
-                            {track.artist_name}
+                            <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} />
                           </p>
                         </div>
                         <p className={`${CELL.artist} m-0 min-w-0 truncate`} style={{ ...MONO, fontSize: '12px' }}>
-                          {track.artist_name}
+                          <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} />
                         </p>
                         <span className={`${CELL.users} ${SCORE_CELL}`} style={DISPLAY}>{scoreOrDash(live.points_users)}</span>
                         {PARKINEO_JURY_SEATS.map((item, seatIndex) => (

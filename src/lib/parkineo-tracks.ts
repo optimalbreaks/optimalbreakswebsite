@@ -135,6 +135,8 @@ export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPublicPo
   rank: number
   /** Solo en una fase cerrada: el autor pasó a la siguiente. */
   advanced?: boolean
+  /** Ficha `/artists/[slug]` si el nombre del concurso coincide con una. */
+  artist_slug?: string | null
 }
 
 /** Asiento del jurado que ya puntuó, con la nota oculta al público. */

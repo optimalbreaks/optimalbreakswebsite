@@ -8,6 +8,7 @@ import { unstable_cache } from 'next/cache'
 import { createCachedSupabase } from '@/lib/supabase-server'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
+import { buildFullArtistSlugMap, findArtistSlug, type ArtistSlugRow } from '@/lib/artist-slug-map'
 import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
 import {
   PARKINEO_CONTEST_LABELS_FALLBACK,
@@ -322,4 +323,60 @@ export async function loadParkineoContestLabels(): Promise<ParkineoContestLabel[
 
 export function parkineoContestCut(phase: number): number {
   return parkineoContestPhaseMeta(phase).cut
+}
+
+export type ParkineoContestArtistCard = {
+  slug: string
+  name: string
+  image_url: string | null
+}
+
+type ArtistFichaRow = ArtistSlugRow & { id: string; image_url: string | null }
+
+async function loadArtistFichas(): Promise<ArtistFichaRow[]> {
+  const supabase = createCachedSupabase(300, [PUBLIC_CATALOG_CACHE_TAG])
+  return fetchAllPagesByCursor<ArtistFichaRow>((after, limit) => {
+    let q = supabase
+      .from('artists')
+      .select('id, slug, name, name_display, image_url')
+      .order('id', { ascending: true })
+      .limit(limit)
+    if (after) q = q.gt('id', after)
+    return q
+  })
+}
+
+/** Fichas de los productores publicados en el concurso, en el orden de la fase viva. */
+export async function loadParkineoContestFeatured(
+  tracks: ParkineoContestTrack[],
+  past: ParkineoContestPastPhase[] = [],
+): Promise<{ cards: ParkineoContestArtistCard[]; slugByName: Record<string, string> }> {
+  const names = [...tracks, ...past.flatMap((phase) => phase.tracks)].map((track) => track.artist_name)
+  const empty = { cards: [] as ParkineoContestArtistCard[], slugByName: {} as Record<string, string> }
+  if (!names.length) return empty
+  try {
+    const rows = await loadArtistFichas()
+    const map = buildFullArtistSlugMap(rows)
+    const bySlug = new Map(rows.map((row) => [row.slug, row]))
+    const cards: ParkineoContestArtistCard[] = []
+    const slugByName: Record<string, string> = {}
+    const seen = new Set<string>()
+    for (const name of names) {
+      const slug = findArtistSlug(name, map)
+      if (!slug) continue
+      slugByName[name] = slug
+      if (seen.has(slug)) continue
+      const row = bySlug.get(slug)
+      if (!row) continue
+      seen.add(slug)
+      cards.push({
+        slug,
+        name: row.name_display?.trim() || row.name?.trim() || name,
+        image_url: row.image_url?.trim() || null,
+      })
+    }
+    return { cards, slugByName }
+  } catch {
+    return empty
+  }
 }
