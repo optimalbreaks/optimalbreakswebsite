@@ -6,6 +6,7 @@ import { parkineoContestOgImage } from '@/lib/og-section-images'
 import ParkineoContestStandings from '@/components/ParkineoContestStandings'
 import ParkineoContestPhases from '@/components/ParkineoContestPhases'
 import { ParkineoContestFeatured, ParkineoContestLabelsMini } from '@/components/ParkineoContestLabels'
+import ShareButtons from '@/components/ShareButtons'
 import { loadParkineoContestBoard, loadParkineoContestFeatured, loadParkineoContestLabels } from '@/lib/parkineo-contest-board'
 import type { ParkineoContestTrack } from '@/lib/parkineo-tracks'
 import {
@@ -107,8 +108,8 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
               </h1>
               <p className="mt-5 mb-0 max-w-[620px]" style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(16px, 2vw, 19px)', lineHeight: 1.6 }}>
                 {es
-                  ? `Productores de breakbeat sin sello. Un tema por fase. Pasan 20, luego 10, 5 y 3. En la final quedan tres ganadores, todos por igual: cada uno publica en ${parkineoContestLabelsLine(true)}, según el acuerdo entre los sellos.`
-                  : `Breakbeat producers with no label yet. One track per phase. 20 go through, then 10, 5 and 3. The final leaves three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
+                  ? `Productores de breakbeat. Un tema por fase. Pasan 20, luego 10, 5 y 3. En la final quedan tres ganadores, todos por igual: cada uno publica en ${parkineoContestLabelsLine(true)}, según el acuerdo entre los sellos.`
+                  : `Breakbeat producers. One track per phase. 20 go through, then 10, 5 and 3. The final leaves three winners, all equal: each one is released on ${parkineoContestLabelsLine(false)}, as the labels agree.`}
               </p>
             </div>
             <div className="hidden lg:block">{actions}</div>
@@ -117,6 +118,10 @@ export default async function ParkineoContestPage({ params }: { params: Promise<
             <ParkineoContestLabelsMini lang={lang} labels={contestLabels} />
           </div>
           <div className="mt-6 lg:hidden">{actions}</div>
+          {/* Solo admin: reel «así va el concurso», grabado por la fábrica con la foto de ese momento. */}
+          <div className="mt-4">
+            <ShareButtons url={`/${lang}/parkineo/concurso`} title="Concurso de productores | Optimal Breaks" lang={lang} factorySlug="concurso" factoryOnly />
+          </div>
           <div className="mt-8">
             <ParkineoContestPhases lang={lang} current={state.phase} />
           </div>
