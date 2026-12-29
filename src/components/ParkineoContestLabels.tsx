@@ -245,25 +245,25 @@ export function ParkineoContestFeatured({
           ? 'Destacamos a estos participantes porque, previo a este concurso, ya tenían ficha en la web. Les agradecemos mucho el interés en el concurso y que se hayan decidido a participar.'
           : 'We highlight these participants because they already had a profile on the site before this contest. We thank them for their interest in the contest and for deciding to take part.'}
       </p>
-      <ul className="mt-4 mb-0 p-0 list-none grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="mt-4 mb-0 p-0 list-none grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         {artists.map((artist) => (
           <li key={artist.slug}>
             <Link
               href={`/${lang}/artists/${artist.slug}`}
-              className="flex h-full items-center gap-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] p-2 text-[var(--ink)] no-underline shadow-[4px_4px_0_var(--ink)] hover:bg-[var(--yellow)]"
+              className="flex h-full min-w-0 flex-col items-center gap-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] p-3 text-center text-[var(--ink)] no-underline shadow-[6px_6px_0_var(--ink)] hover:bg-[var(--yellow)] sm:p-4"
               aria-label={es ? `Ficha de ${artist.name}` : `${artist.name} profile`}
             >
-              <span className="block w-14 shrink-0 sm:w-16">
+              <span className="block w-full">
                 <CardThumbnail
                   src={artist.image_url}
                   alt=""
                   aspectClass="aspect-square w-full"
-                  frameClass="border-2 border-[var(--ink)]"
+                  frameClass="border-[3px] border-[var(--ink)]"
                   fit="cover"
-                  sizes="64px"
+                  sizes="(min-width: 1280px) 220px, (min-width: 768px) 30vw, 45vw"
                 />
               </span>
-              <span className="min-w-0" style={{ ...DISPLAY, fontSize: '13px', lineHeight: 1.15 }}>
+              <span className="flex min-h-[2.4em] w-full items-center justify-center" style={{ ...DISPLAY, fontSize: 'clamp(13px, 1.5vw, 16px)', lineHeight: 1.15 }}>
                 {artist.name}
               </span>
             </Link>
