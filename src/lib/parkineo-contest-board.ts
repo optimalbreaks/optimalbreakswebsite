@@ -9,6 +9,11 @@ import { createCachedSupabase } from '@/lib/supabase-server'
 import { createServiceSupabase } from '@/lib/supabase-admin'
 import { fetchAllPagesByCursor } from '@/lib/supabase-paginate'
 import { buildFullArtistSlugMap, findArtistSlug, type ArtistSlugRow } from '@/lib/artist-slug-map'
+import {
+  communityCountsForArtist,
+  getCommunityArtistBoard,
+  type CommunityArtistCounts,
+} from '@/lib/community-top-artists'
 import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
 import {
   PARKINEO_CONTEST_LABELS_FALLBACK,
@@ -346,7 +351,23 @@ async function loadArtistFichas(): Promise<ArtistFichaRow[]> {
   })
 }
 
-/** Fichas de los productores publicados en el concurso, en el orden de la fase viva. */
+/** Mismo criterio que el tablero de artistas de `/topalltimes`: saves, fans, temas, nombre. */
+function compareHistoricalArtistBoard(
+  a: { name: string; counts: CommunityArtistCounts | null },
+  b: { name: string; counts: CommunityArtistCounts | null },
+): number {
+  if (!a.counts && !b.counts) return a.name.localeCompare(b.name)
+  if (!a.counts) return 1
+  if (!b.counts) return -1
+  return (
+    b.counts.saves - a.counts.saves ||
+    b.counts.fans - a.counts.fans ||
+    b.counts.tracks - a.counts.tracks ||
+    a.name.localeCompare(b.name)
+  )
+}
+
+/** Fichas de los productores publicados, en el orden del Top histórico de artistas. */
 export async function loadParkineoContestFeatured(
   tracks: ParkineoContestTrack[],
   past: ParkineoContestPastPhase[] = [],
@@ -355,10 +376,10 @@ export async function loadParkineoContestFeatured(
   const empty = { cards: [] as ParkineoContestArtistCard[], slugByName: {} as Record<string, string> }
   if (!names.length) return empty
   try {
-    const rows = await loadArtistFichas()
+    const [rows, board] = await Promise.all([loadArtistFichas(), getCommunityArtistBoard()])
     const map = buildFullArtistSlugMap(rows)
     const bySlug = new Map(rows.map((row) => [row.slug, row]))
-    const cards: ParkineoContestArtistCard[] = []
+    const ranked: { card: ParkineoContestArtistCard; counts: CommunityArtistCounts | null }[] = []
     const slugByName: Record<string, string> = {}
     const seen = new Set<string>()
     for (const name of names) {
@@ -369,13 +390,15 @@ export async function loadParkineoContestFeatured(
       const row = bySlug.get(slug)
       if (!row) continue
       seen.add(slug)
-      cards.push({
+      const card = {
         slug,
         name: row.name_display?.trim() || row.name?.trim() || name,
         image_url: row.image_url?.trim() || null,
-      })
+      }
+      ranked.push({ card, counts: communityCountsForArtist(board, row) })
     }
-    return { cards, slugByName }
+    ranked.sort((a, b) => compareHistoricalArtistBoard({ name: a.card.name, counts: a.counts }, { name: b.card.name, counts: b.counts }))
+    return { cards: ranked.map((row) => row.card), slugByName }
   } catch {
     return empty
   }

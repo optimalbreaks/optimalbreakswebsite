@@ -225,7 +225,7 @@ export function ParkineoContestLabelsStrip({ lang, labels }: { lang: string; lab
   )
 }
 
-/** Productores de la fase que ya tienen ficha en la web. */
+/** Productores de la fase que ya tienen ficha, en el orden del Top histórico de artistas. */
 export function ParkineoContestFeatured({
   lang,
   artists,
