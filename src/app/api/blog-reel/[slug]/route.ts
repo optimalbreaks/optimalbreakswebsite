@@ -16,6 +16,10 @@
  * GET `?caption=1` (clave de servicio) → { caption, source }: el pie de Instagram del día, el
  * mismo que copia la R. La fábrica lo guarda en `INSTAGRAM.txt`, al lado del MP4.
  *
+ * Página fija (29 dic 2026): slug `concurso`. Estado en `page_reels` (migración 129). El guion lo escribe la
+ * fábrica con la foto del concurso en ese momento; aquí el admin lo pide (POST `{ status: "pedir" }`) y mira
+ * cómo va (GET), y la fábrica apunta el resultado con la clave de servicio.
+ *
  * Un tema suelto (22 dic 2026): slug `tema-<id de chart_featured_tracks>`. Su estado vive en
  * `track_reels` (migración 128). La cola del PC lo encarga sola cuando una cuenta admin guarda
  * (+) el tema, después de que el admin elija el trozo de 30 s. Con la clave de servicio, GET da
@@ -1060,6 +1064,40 @@ async function articleAdminOrder(slug: string) {
   return NextResponse.json({ ok: true, status: 'pedir', url: row.reel_url ?? null, stale: false }, { headers: NO_STORE })
 }
 
+// ── Páginas con reel propio: slug fijo, estado en `page_reels` (migración 129) ──
+// `concurso`: «así va el concurso» (/parkineo/concurso). El guion lo escribe la fábrica con la foto
+// del concurso en ese momento (`fabrica.optimal_concurso`); aquí solo se pide y se apunta el estado.
+
+const PAGE_REELS = new Set(['concurso'])
+
+async function pageAdminGet(slug: string) {
+  const { data } = await createServiceSupabase()
+    .from('page_reels')
+    .select('reel_status, reel_url, reel_updated_at')
+    .eq('slug', slug)
+    .maybeSingle()
+  return NextResponse.json(
+    { status: data?.reel_status ?? null, url: data?.reel_url ?? null, updated_at: data?.reel_updated_at ?? null, stale: false },
+    { headers: NO_STORE },
+  )
+}
+
+/** El admin lo encarga. La cola del PC lo recoge en un minuto. */
+async function pageAdminOrder(slug: string) {
+  const sb = createServiceSupabase()
+  const { data: row } = await sb.from('page_reels').select('reel_status, reel_url, reel_updated_at').eq('slug', slug).maybeSingle()
+  const waiting = row?.reel_status === 'pedir' || row?.reel_status === 'en_cola'
+  const age = row?.reel_updated_at ? Date.now() - Date.parse(row.reel_updated_at) : Infinity
+  if (waiting && age < DAY_REORDER_MS) {
+    return NextResponse.json({ ok: true, status: row?.reel_status, url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
+  }
+  const { error } = await sb
+    .from('page_reels')
+    .upsert({ slug, reel_status: 'pedir', reel_updated_at: new Date().toISOString() }, { onConflict: 'slug' })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500, headers: NO_STORE })
+  return NextResponse.json({ ok: true, status: 'pedir', url: row?.reel_url ?? null, stale: false }, { headers: NO_STORE })
+}
+
 // ── Un tema suelto: `tema-<id de chart_featured_tracks>` ──────────────────────
 
 const TRACK_REEL_S = 30
@@ -1225,6 +1263,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     if (!admin.ok) return admin.response
     return dayAdminGet(day)
   }
+  if (PAGE_REELS.has(slug)) {
+    if (authorized(req)) return NextResponse.json({ error: 'el guion de esta página lo escribe la fábrica' }, { status: 404 })
+    const admin = await requireAdmin(req)
+    if (!admin.ok) return admin.response
+    return pageAdminGet(slug)
+  }
   if (!authorized(req)) {
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
@@ -1285,7 +1329,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     const asked = (await req.json().catch(() => ({}))) as { status?: string }
     if (asked.status !== 'pedir') return NextResponse.json({ error: 'status' }, { status: 400 })
     if (day) return dayAdminOrder(day)
-    if (!trackAsk) return articleAdminOrder(slug)
+    if (!trackAsk) return PAGE_REELS.has(slug) ? pageAdminOrder(slug) : articleAdminOrder(slug)
     const { error } = await createServiceSupabase()
       .from('track_reels')
       .upsert(
@@ -1321,6 +1365,16 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
   if (status === 'hecho') {
     if (!/^https:\/\//.test(String(body.url || ''))) return NextResponse.json({ error: 'url' }, { status: 400 })
     patch.reel_url = body.url
+  }
+  if (PAGE_REELS.has(slug)) {
+    const { error } = await createServiceSupabase()
+      .from('page_reels')
+      .upsert(
+        { slug, reel_status: status, reel_updated_at: new Date().toISOString(), ...(status === 'hecho' ? { reel_url: String(body.url) } : {}) },
+        { onConflict: 'slug' },
+      )
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ ok: true, status })
   }
   if (day) {
     const { error } = await createServiceSupabase()

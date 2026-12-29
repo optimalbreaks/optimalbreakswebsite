@@ -96,12 +96,16 @@ interface ShareButtonsProps {
    * ven entonces los botones R y F del artículo.
    */
   pageReel?: BlogReelInput
+  /** Página fija con reel de fábrica (`/api/blog-reel/<slug>`, p. ej. `concurso`): el admin ve el botón FÁBRICA. */
+  factorySlug?: string
+  /** Solo el botón FÁBRICA y la descarga, sin los botones de compartir. */
+  factoryOnly?: boolean
 }
 
 /** Reel grabado por la fábrica: el del día (`day_reels`) o el del artículo del mes (`blog_posts.reel_*`). */
 type FactoryReel = { status: string | null; url: string | null; stale: boolean }
 
-export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel: pageReelProp }: ShareButtonsProps) {
+export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pageReel: pageReelProp, factorySlug: factorySlugProp, factoryOnly }: ShareButtonsProps) {
   const [copied, setCopied] = useState(false)
   const [copiedShort, setCopiedShort] = useState(false)
   const [storyState, setStoryState] = useState<'idle' | 'busy' | 'ready' | 'done'>('idle')
@@ -115,7 +119,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
    * después de grabarlo, la R lo sigue pintando en el navegador.
    */
   const dayIso = pageReelProp?.day?.iso
-  const factorySlug = dayIso ? `dia-${dayIso}` : pageReelProp?.factorySlug
+  const factorySlug = dayIso ? `dia-${dayIso}` : pageReelProp?.factorySlug ?? factorySlugProp
   const [factory, setFactory] = useState<FactoryReel | null>(null)
   const [ordering, setOrdering] = useState(false)
   const factoryWaiting = factory?.status === 'pedir' || factory?.status === 'en_cola'
@@ -213,6 +217,58 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
       setOrdering(false)
     }
   }
+  const factoryButton = isAdmin && factorySlug ? (
+        <button
+          type="button"
+          onClick={orderFactory}
+          disabled={ordering}
+          className={`inline-flex items-center justify-center h-9 px-3 border-2 transition-all duration-150 cursor-pointer disabled:cursor-wait ${
+            factoryUrl
+              ? 'bg-[var(--acid)] border-[var(--acid)] text-white'
+              : factory?.status === 'fallo'
+                ? 'bg-[var(--red)] border-[var(--red)] text-white'
+                : factoryWaiting || factory?.stale
+                  ? 'bg-[var(--yellow)] border-[var(--yellow)] text-[var(--ink)]'
+                  : 'border-white/30 bg-[var(--ink)] text-white/80 hover:border-white hover:text-white'
+          }`}
+          style={{
+            fontFamily: "'Courier Prime', monospace",
+            fontWeight: 700,
+            fontSize: '11px',
+            letterSpacing: '1px',
+          }}
+          title={
+            factoryUrl
+              ? (es
+                  ? 'Reel de la fábrica listo: la R lo baja ya con su música. Pulsa aquí solo para grabarlo otra vez'
+                  : 'Factory reel ready: R downloads it with its music. Tap here only to render it again')
+              : factoryWaiting
+                ? (es ? 'Reel pedido: la cola de render del PC lo está grabando' : 'Reel ordered: the render queue on the PC is on it')
+                : factory?.stale
+                  ? (es
+                      ? 'La selección ha cambiado desde que se grabó el reel: pídelo otra vez. Mientras, la R lo pinta aquí'
+                      : 'The selection changed after the reel was rendered: order it again. Meanwhile R draws it here')
+                  : factory?.status === 'fallo'
+                    ? (es ? 'La fábrica no pudo grabar el reel. Pulsa para pedirlo otra vez' : 'The factory could not render the reel. Tap to order it again')
+                    : (es
+                        ? `Pedir a la fábrica el reel ${dayIso ? 'del día' : factorySlugProp ? 'de esta página' : 'del artículo'}${factorySlugProp ? '' : ': megamix al compás con lo mejor de cada tema, sin elegir fragmentos'}`
+                        : `Order the ${dayIso ? 'day' : factorySlugProp ? 'page' : 'article'} reel from the factory${factorySlugProp ? '' : ': a beat-matched megamix with the best part of each track, no fragments to pick'}`)
+          }
+          aria-label={es ? 'Reel grabado por la fábrica' : 'Reel rendered by the factory'}
+        >
+          {ordering
+            ? '…'
+            : factoryUrl
+              ? (es ? '✓ FÁBRICA' : '✓ FACTORY')
+              : factoryWaiting
+                ? (es ? 'EN COLA…' : 'QUEUED…')
+                : factory?.stale
+                  ? (es ? 'REHACER' : 'REDO')
+                  : factory?.status === 'fallo'
+                    ? (es ? '✕ FÁBRICA' : '✕ FACTORY')
+                    : (es ? 'FÁBRICA' : 'FACTORY')}
+        </button>
+  ) : null
   const fullUrl = buildAbsoluteShareUrl(url)
   const fullShortUrl = shortUrl ? buildAbsoluteShareUrl(shortUrl) : null
   const encodedUrl = encodeURIComponent(fullUrl)
@@ -615,6 +671,27 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
     }
   }
 
+  // Página sin botones de compartir (el concurso): solo el encargo a la fábrica y, cuando está, el vídeo.
+  if (factoryOnly) {
+    if (!factoryButton) return null
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {factoryButton}
+        {factoryUrl && (
+          <a
+            href={factoryUrl}
+            download
+            className="inline-flex items-center justify-center h-9 px-3 border-2 border-white/30 bg-[var(--ink)] text-white/80 no-underline hover:border-white hover:text-white"
+            style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '1px' }}
+            title={es ? 'Bajar el reel de la fábrica' : 'Download the factory reel'}
+          >
+            ↓ REEL
+          </a>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span
@@ -729,58 +806,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         />
       )}
 
-      {isAdmin && factorySlug && (
-        <button
-          type="button"
-          onClick={orderFactory}
-          disabled={ordering}
-          className={`inline-flex items-center justify-center h-9 px-3 border-2 transition-all duration-150 cursor-pointer disabled:cursor-wait ${
-            factoryUrl
-              ? 'bg-[var(--acid)] border-[var(--acid)] text-white'
-              : factory?.status === 'fallo'
-                ? 'bg-[var(--red)] border-[var(--red)] text-white'
-                : factoryWaiting || factory?.stale
-                  ? 'bg-[var(--yellow)] border-[var(--yellow)] text-[var(--ink)]'
-                  : 'border-white/30 bg-[var(--ink)] text-white/80 hover:border-white hover:text-white'
-          }`}
-          style={{
-            fontFamily: "'Courier Prime', monospace",
-            fontWeight: 700,
-            fontSize: '11px',
-            letterSpacing: '1px',
-          }}
-          title={
-            factoryUrl
-              ? (es
-                  ? 'Reel de la fábrica listo: la R lo baja ya con su música. Pulsa aquí solo para grabarlo otra vez'
-                  : 'Factory reel ready: R downloads it with its music. Tap here only to render it again')
-              : factoryWaiting
-                ? (es ? 'Reel pedido: la cola de render del PC lo está grabando' : 'Reel ordered: the render queue on the PC is on it')
-                : factory?.stale
-                  ? (es
-                      ? 'La selección ha cambiado desde que se grabó el reel: pídelo otra vez. Mientras, la R lo pinta aquí'
-                      : 'The selection changed after the reel was rendered: order it again. Meanwhile R draws it here')
-                  : factory?.status === 'fallo'
-                    ? (es ? 'La fábrica no pudo grabar el reel. Pulsa para pedirlo otra vez' : 'The factory could not render the reel. Tap to order it again')
-                    : (es
-                        ? `Pedir a la fábrica el reel ${dayIso ? 'del día' : 'del artículo'}: megamix al compás con lo mejor de cada tema, sin elegir fragmentos`
-                        : `Order the ${dayIso ? 'day' : 'article'} reel from the factory: a beat-matched megamix with the best part of each track, no fragments to pick`)
-          }
-          aria-label={es ? 'Reel grabado por la fábrica' : 'Reel rendered by the factory'}
-        >
-          {ordering
-            ? '…'
-            : factoryUrl
-              ? (es ? '✓ FÁBRICA' : '✓ FACTORY')
-              : factoryWaiting
-                ? (es ? 'EN COLA…' : 'QUEUED…')
-                : factory?.stale
-                  ? (es ? 'REHACER' : 'REDO')
-                  : factory?.status === 'fallo'
-                    ? (es ? '✕ FÁBRICA' : '✕ FACTORY')
-                    : (es ? 'FÁBRICA' : 'FACTORY')}
-        </button>
-      )}
+      {factoryButton}
 
       {fullShortUrl && (
         <button

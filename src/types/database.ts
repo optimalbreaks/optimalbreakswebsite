@@ -548,6 +548,12 @@ export interface Database {
         Update: Partial<Omit<DayReelRow, 'day'>>
         Relationships: DbRelationship[]
       }
+      page_reels: {
+        Row: PageReelRow
+        Insert: Pick<PageReelRow, 'slug'> & Partial<Omit<PageReelRow, 'slug'>>
+        Update: Partial<Omit<PageReelRow, 'slug'>>
+        Relationships: DbRelationship[]
+      }
       track_reels: {
         Row: TrackReelRow
         Insert: Pick<TrackReelRow, 'track_id'> & Partial<Omit<TrackReelRow, 'track_id'>>
@@ -817,6 +823,14 @@ export interface ShareSegmentStartRow extends Record<string, unknown> {
   start_sec: number
   updated_by: string | null
   updated_at: string
+}
+
+/** Reel de la fábrica de una página fija, p. ej. el concurso (migración 129). Solo service role. */
+export interface PageReelRow extends Record<string, unknown> {
+  slug: string
+  reel_status: string | null
+  reel_url: string | null
+  reel_updated_at: string
 }
 
 /** Reel de la fábrica del artículo del día (migración 125). Solo service role. */
