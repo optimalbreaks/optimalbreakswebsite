@@ -424,6 +424,7 @@ Marks live in BD (25 Aug 2026). Add a row here when you fichas someone new.
 | `tonylizana@gmail.com` | Tony Lizana | `tony lizana` | `tony-lizana` | `48731eaa-c60c-44ae-a066-a41248b0da3a` |
 | `doltbreaks@gmail.com` | DOLT | `dolt` | — | `4871a20b-300f-4a63-97b4-97f004b60c24` |
 | `fl2breaks@gmail.com` | FL-2 | `fl 2` | `fl-2` | `cd1f2453-f319-487b-ae97-aae0a2e3de23` |
+| `cruzvalle2017@gmail.com` | ANON808 | `anon808` | `anon808` | `a2625982-9b7b-4208-88d1-1cf221a3311d` |
 
 **Family marks** (25 Sep 2026; song chart 6 Oct 2026). The account is not the artist. Mark it against the credit name of someone already marked or claimed. Those «+» do not bump *that* name on the artist board and do not raise that song on the track Top 100. Other credits on the same track still count on the artist board. My Tracks stays. No `claimed_by`, no bookings. List column **Familiar** = Marcado; **Artista** stays `—`.
 
