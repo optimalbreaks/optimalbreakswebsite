@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================
-// OPTIMAL BREAKS — OG del concurso de productores amateurs (Parkineo)
+// OPTIMAL BREAKS — OG del concurso de productores de breakbeat (Parkineo)
 // Salida: public/images/opengraph/sections/parkineo-concurso[-en].png (1200×630)
 // Tarjeta tipográfica (como charts-catalog): cinta amarilla, papel crema,
 // mini clasificación de liga con línea de corte y fases 20 → 10 → 5 → 3 → F.
@@ -26,7 +26,7 @@ function fontFace(family, dir, weight) {
 const COPY = {
   es: {
     tag: 'Parkineo · Concurso',
-    lines: ['Concurso', 'productores', 'amateurs'],
+    lines: ['Concurso', 'productores', 'breakbeat'],
     prize: 'Tres ganadores, tres sellos',
     labels: 'Dirty Kitchen Rave + Frequency Fusion + Samay',
     phases: 'Fases',
@@ -39,7 +39,7 @@ const COPY = {
   },
   en: {
     tag: 'Parkineo · Contest',
-    lines: ['Amateur', 'producers', 'contest'],
+    lines: ['Breakbeat', 'producers', 'contest'],
     prize: 'Three winners, three labels',
     labels: 'Dirty Kitchen Rave + Frequency Fusion + Samay',
     phases: 'Phases',

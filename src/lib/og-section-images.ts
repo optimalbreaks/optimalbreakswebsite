@@ -156,8 +156,11 @@ export function sectionOgImageAlt(key: SectionOgKey, lang: Locale): string {
  */
 export function parkineoContestOgImage(lang: Locale) {
   const file = lang === 'en' ? 'parkineo-concurso-en.png' : 'parkineo-concurso.png'
+  // El archivo se pisa al rehacer la tarjeta. Facebook guarda la imagen por URL:
+  // al cambiar el dibujo hay que subir este número o sigue saliendo la anterior.
+  const bust = '20261229'
   return {
-    url: `https://www.optimalbreaks.com${SECTION_OG_BASE}/${file}`,
+    url: `https://www.optimalbreaks.com${SECTION_OG_BASE}/${file}?v=${bust}`,
     width: 1200,
     height: 630,
     type: 'image/png',
