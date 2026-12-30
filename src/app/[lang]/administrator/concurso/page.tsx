@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ParkineoTrackPlayButton } from '@/components/ParkineoTracks'
+import CountryBadge from '@/components/CountryBadge'
 import {
   compareParkineoContestPoints,
   formatTrackLength,
@@ -41,6 +42,7 @@ type TrackRow = {
   points_dkr: number
   account_name: string | null
   account_email: string | null
+  country?: string | null
 }
 
 type JuryRow = {
@@ -408,6 +410,9 @@ export default function ContestAdminPage() {
                                 {inside ? 'Pasa' : 'Fuera'}
                               </span>
                             ) : null}
+                            {track.country ? (
+                              <CountryBadge country={track.country} lang={lang} size="xs" variant="plain" showLabel={false} className="mr-1 inline-flex align-middle" />
+                            ) : null}
                             {track.artist_name}
                             <span className="opacity-60">{track.account_email ? ` · ${track.account_email}` : ''}</span>
                           </p>
@@ -513,6 +518,9 @@ export default function ContestAdminPage() {
               {track.title}
             </h2>
             <p className="mt-1 mb-0 text-[13px] leading-snug" style={MONO}>
+              {track.country ? (
+                <CountryBadge country={track.country} lang={lang} size="xs" variant="plain" showLabel={false} className="mr-1 inline-flex align-middle" />
+              ) : null}
               {track.artist_name} · {formatTrackLength(track.duration_seconds)}
               {madridStamp(track.created_at) ? ` · enviado el ${madridStamp(track.created_at)}` : ''}
               {eligible ? '' : ' · anterior al concurso'}

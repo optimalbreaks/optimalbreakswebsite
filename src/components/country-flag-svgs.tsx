@@ -66,6 +66,15 @@ function FlagRU({ className }: FlagProps) {
   )
 }
 
+function FlagUA({ className }: FlagProps) {
+  return (
+    <svg className={className} viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <rect width="640" height="240" fill="#0057B7" />
+      <rect width="640" height="240" y="240" fill="#FFD700" />
+    </svg>
+  )
+}
+
 function FlagAU({ className }: FlagProps) {
   return (
     <svg className={className} viewBox="0 0 640 480" xmlns="http://www.w3.org/2000/svg" aria-hidden>
@@ -293,6 +302,7 @@ const FLAG_MAP: Record<string, ComponentType<FlagProps>> = {
   us: FlagUS,
   gb: FlagGB,
   es: FlagES,
+  ua: FlagUA,
   fr: FlagFR,
   de: FlagDE,
   ru: FlagRU,

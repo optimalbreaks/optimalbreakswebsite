@@ -137,6 +137,8 @@ export type ParkineoContestTrack = ParkineoTrackPublic & ParkineoContestPublicPo
   advanced?: boolean
   /** Ficha `/artists/[slug]` si el nombre del concurso coincide con una. */
   artist_slug?: string | null
+  /** ISO del país si consta en la ficha o en el perfil. Sin dato, no hay bandera. */
+  country?: string | null
 }
 
 /** Asiento del jurado que ya puntuó, con la nota oculta al público. */

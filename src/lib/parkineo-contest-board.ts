@@ -15,6 +15,7 @@ import {
   type CommunityArtistCounts,
 } from '@/lib/community-top-artists'
 import { PUBLIC_CATALOG_CACHE_TAG, PUBLIC_PARKINEO_CACHE_TAG } from '@/lib/revalidate-public'
+import { isoCountryCodeFromCode } from '@/lib/seo'
 import { captionWithMentions, instagramMention } from '@/lib/share-caption'
 import {
   PARKINEO_CONTEST_LABELS_FALLBACK,
@@ -190,6 +191,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
 
   let scores: Record<string, ParkineoContestPoints> = {}
   let ownerByTrack: Record<string, string> = {}
+  let countryByTrack: Record<string, string | null> = {}
   // Quién pasó a cada fase: `advancedTo[2]` son las cuentas que salieron de la fase 1.
   const advancedTo: Record<number, Set<string>> = {}
   try {
@@ -229,6 +231,10 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
     /* si el recuento falla, el tablero sale igual a 0 */
   }
 
+  countryByTrack = await loadParkineoContestCountries(
+    all.map((track) => ({ id: track.id, artist_name: track.artist_name, user_id: ownerByTrack[track.id] || '' })),
+  )
+
   // El orden usa el número de notas del público como desempate; ese número no sale de aquí.
   // Sí sale la suma de la fase: notas del público más notas del jurado (casilla «Votos»).
   const phaseBoard = (phase: number) => {
@@ -249,6 +255,7 @@ async function loadBoardUncached(): Promise<ParkineoContestBoard> {
       .map(({ track, points }, index) => ({
         ...track,
         ...publicParkineoContestPoints(points),
+        country: countryByTrack[track.id] || null,
         rank: index + 1,
         ...(phase < state.phase ? { advanced: Boolean(passed?.has(ownerByTrack[track.id])) } : {}),
       }))
@@ -283,7 +290,7 @@ export async function loadParkineoTrackPoints(trackId: string, ownerId: string):
 }
 
 export async function loadParkineoContestBoard(): Promise<ParkineoContestBoard> {
-  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v10'], {
+  return unstable_cache(loadBoardUncached, ['parkineo-contest-board-v11'], {
     revalidate: 300,
     tags: [PUBLIC_PARKINEO_CACHE_TAG],
   })()
@@ -337,19 +344,79 @@ export type ParkineoContestArtistCard = {
   image_url: string | null
 }
 
-type ArtistFichaRow = ArtistSlugRow & { id: string; image_url: string | null }
+type ArtistFichaRow = ArtistSlugRow & { id: string; image_url: string | null; country?: string | null }
 
 async function loadArtistFichas(): Promise<ArtistFichaRow[]> {
   const supabase = createCachedSupabase(300, [PUBLIC_CATALOG_CACHE_TAG])
   return fetchAllPagesByCursor<ArtistFichaRow>((after, limit) => {
     let q = supabase
       .from('artists')
-      .select('id, slug, name, name_display, image_url')
+      .select('id, slug, name, name_display, image_url, country')
       .order('id', { ascending: true })
       .limit(limit)
     if (after) q = q.gt('id', after)
     return q
   })
+}
+
+function contestCountryIso(value: string | null | undefined): string | null {
+  return isoCountryCodeFromCode(value)
+}
+
+/**
+ * País de cada tema: ficha reclamada, ficha marcada, ficha cuyo nombre coincide,
+ * y si no el país del perfil. No se infiere por el correo. Sin dato, null.
+ */
+export async function loadParkineoContestCountries(
+  tracks: { id: string; artist_name: string; user_id: string }[],
+): Promise<Record<string, string | null>> {
+  const out: Record<string, string | null> = {}
+  if (!tracks.length) return out
+  const userIds = [...new Set(tracks.map((track) => track.user_id).filter(Boolean))]
+  try {
+    const svc = createServiceSupabase()
+    const fichas = await loadArtistFichas()
+    const map = buildFullArtistSlugMap(fichas)
+    const bySlug = new Map(fichas.map((row) => [row.slug, row]))
+    const claimedByUser = new Map<string, string | null>()
+    const markedByUser = new Map<string, string | null>()
+    const profileByUser = new Map<string, string | null>()
+    if (userIds.length) {
+      const [{ data: claimed }, { data: marks }, { data: profiles }] = await Promise.all([
+        svc.from('artists').select('claimed_by, country').in('claimed_by', userIds),
+        svc.from('editorial_artist_marks').select('user_id, artist_id').in('user_id', userIds),
+        svc.from('profiles').select('id, country').in('id', userIds),
+      ])
+      for (const row of claimed || []) {
+        if (row.claimed_by) claimedByUser.set(row.claimed_by, contestCountryIso(row.country))
+      }
+      const markIds = [...new Set((marks || []).map((row) => row.artist_id).filter(Boolean))] as string[]
+      const markCountry = new Map<string, string | null>()
+      if (markIds.length) {
+        const { data: marked } = await svc.from('artists').select('id, country').in('id', markIds)
+        for (const row of marked || []) markCountry.set(row.id, contestCountryIso(row.country))
+      }
+      for (const row of marks || []) {
+        if (row.artist_id && !markedByUser.has(row.user_id)) {
+          markedByUser.set(row.user_id, markCountry.get(row.artist_id) || null)
+        }
+      }
+      for (const row of profiles || []) profileByUser.set(row.id, contestCountryIso(row.country))
+    }
+    for (const track of tracks) {
+      const slug = findArtistSlug(track.artist_name, map)
+      const named = slug ? contestCountryIso(bySlug.get(slug)?.country) : null
+      out[track.id] =
+        claimedByUser.get(track.user_id) ||
+        markedByUser.get(track.user_id) ||
+        named ||
+        profileByUser.get(track.user_id) ||
+        null
+    }
+  } catch {
+    for (const track of tracks) out[track.id] = null
+  }
+  return out
 }
 
 /** Mismo criterio que el tablero de artistas de `/topalltimes`: saves, fans, temas, nombre. */

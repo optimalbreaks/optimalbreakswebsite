@@ -265,6 +265,7 @@ export async function siteNameForLang(lang: Locale): Promise<string> {
  *  No es exhaustivo — cubre los países habituales del archivo Optimal Breaks. */
 const COUNTRY_NAMES: Record<string, { es: string; en: string }> = {
   ES: { es: 'España', en: 'Spain' },
+  UA: { es: 'Ucrania', en: 'Ukraine' },
   UK: { es: 'Reino Unido', en: 'United Kingdom' },
   GB: { es: 'Reino Unido', en: 'United Kingdom' },
   US: { es: 'Estados Unidos', en: 'United States' },

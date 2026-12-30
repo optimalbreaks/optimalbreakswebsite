@@ -14,6 +14,7 @@ import {
   isParkineoJurySeat,
 } from '@/lib/parkineo-tracks'
 import {
+  loadParkineoContestCountries,
   loadParkineoContestStateLive,
   loadParkineoContestantIds,
   loadParkineoJuryMap,
@@ -80,6 +81,9 @@ export async function GET(request: NextRequest) {
   const contest = await loadParkineoContestStateLive()
   // Quién pasó cada corte: el panel pinta «Pasa» o «Fuera» en la tabla de una fase cerrada.
   const { data: advances } = await svc.from('parkineo_contest_advances').select('user_id, phase')
+  const countries = await loadParkineoContestCountries(
+    ordered.map((row) => ({ id: row.id, artist_name: row.artist_name, user_id: row.user_id })),
+  )
   return NextResponse.json({
     contest,
     advances: advances || [],
@@ -87,6 +91,7 @@ export async function GET(request: NextRequest) {
     data: ordered.map((row) => ({
       ...row,
       ...(scores[row.id] || emptyParkineoContestPoints()),
+      country: countries[row.id] || null,
       account_name: names[row.user_id]?.display_name || names[row.user_id]?.username || null,
       account_email: names[row.user_id]?.email || null,
     })),

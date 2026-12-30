@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { guestPlaybackDenied } from '@/lib/saves-gate'
 import { useAuth } from '@/components/AuthProvider'
 import { ParkineoTrackPlayButton, parkineoPreviewItem, PARKINEO_QUEUE } from '@/components/ParkineoTracks'
+import CountryBadge from '@/components/CountryBadge'
 import {
   PARKINEO_LISTEN_EVENT,
   parkineoListenSnapshot,
@@ -270,12 +271,29 @@ const EMPTY_IDS: Set<string> = new Set()
  * nota. Un juez ve su columna como el público («?» o raya, al momento): su nota ya
  * está en las estrellas. El total llega del servidor, que conoce las notas ocultas.
  */
-function ContestArtistName({ lang, name, slug }: { lang: string; name: string; slug?: string | null }) {
-  if (!slug) return <>{name}</>
-  return (
+function ContestArtistName({
+  lang,
+  name,
+  slug,
+  country,
+}: {
+  lang: string
+  name: string
+  slug?: string | null
+  country?: string | null
+}) {
+  const label = slug ? (
     <Link href={`/${lang}/artists/${slug}`} className="text-[var(--ink)] underline decoration-[var(--red)] underline-offset-2 hover:text-[var(--red)]">
       {name}
     </Link>
+  ) : (
+    name
+  )
+  return (
+    <span className="inline-flex max-w-full items-center gap-1 align-middle">
+      {country ? <CountryBadge country={country} lang={lang} size="xs" variant="plain" showLabel={false} className="shrink-0" /> : null}
+      <span className="min-w-0 truncate">{label}</span>
+    </span>
   )
 }
 
@@ -606,11 +624,11 @@ export default function ParkineoContestStandings({
                             {track.title}
                           </p>
                           <p className="mt-1 mb-0 hidden truncate md:block" style={{ ...MONO, fontSize: '12px' }}>
-                            <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} />
+                            <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} country={track.country} />
                           </p>
                         </div>
                         <p className={`${CELL.artist} m-0 min-w-0 truncate`} style={{ ...MONO, fontSize: '12px' }}>
-                          <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} />
+                          <ContestArtistName lang={lang} name={track.artist_name} slug={track.artist_slug} country={track.country} />
                         </p>
                         <span className={`${CELL.users} ${SCORE_CELL}`} style={DISPLAY}>{scoreOrDash(live.points_users)}</span>
                         {PARKINEO_JURY_SEATS.map((item, seatIndex) => (
