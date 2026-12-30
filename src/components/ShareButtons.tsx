@@ -146,6 +146,40 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   }, [isAdmin, factorySlug, factoryWaiting])
   const factoryUrl = factory?.status === 'hecho' && factory.url && !factory.stale ? factory.url : undefined
   const pageReel = pageReelProp && factoryUrl ? { ...pageReelProp, reelUrl: factoryUrl } : pageReelProp
+  // Portada del reel de la fábrica (30 dic 2026): los súper reels dejan su primer fotograma en
+  // `media/reel-covers/<slug>.jpg`. Se mira si existe (los reels cortos no la tienen) y, si está,
+  // sale «↓ PORTADA» al lado del botón de la fábrica.
+  const [cover, setCover] = useState<{ forUrl: string; url: string } | null>(null)
+  useEffect(() => {
+    const m = factoryUrl?.match(/^(.*\/storage\/v1\/object\/public\/)blog-reels\/([^/?]+)\.mp4(\?.*)?$/)
+    if (!factoryUrl || !m) return
+    const candidate = `${m[1]}media/reel-covers/${m[2]}.jpg${m[3] ?? ''}`
+    let alive = true
+    fetch(candidate, { method: 'HEAD', cache: 'no-store', signal: shareTimeout(20_000) })
+      .then((res) => { if (alive && res.ok) setCover({ forUrl: factoryUrl, url: candidate }) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [factoryUrl])
+  const coverUrl = cover && cover.forUrl === factoryUrl ? cover.url : null
+  const downloadCover = async () => {
+    if (!coverUrl) return
+    try {
+      const blob = await fetch(coverUrl, { cache: 'no-store', signal: shareTimeout(60_000) }).then((res) => {
+        if (!res.ok) throw new Error(String(res.status))
+        return res.blob()
+      })
+      const href = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = href
+      a.download = `portada-${factorySlug ?? 'reel'}.jpg`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      window.setTimeout(() => URL.revokeObjectURL(href), 10_000)
+    } catch {
+      window.open(coverUrl, '_blank', 'noopener')
+    }
+  }
 
   const orderFactory = async () => {
     if (!factorySlug || ordering) return
@@ -267,6 +301,17 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
                   : factory?.status === 'fallo'
                     ? (es ? '✕ FÁBRICA' : '✕ FACTORY')
                     : (es ? 'FÁBRICA' : 'FACTORY')}
+        </button>
+  ) : null
+  const coverButton = isAdmin && coverUrl ? (
+        <button
+          type="button"
+          onClick={downloadCover}
+          className="inline-flex items-center justify-center h-9 px-3 border-2 border-white/30 bg-[var(--ink)] text-white/80 cursor-pointer transition-all duration-150 hover:border-white hover:text-white"
+          style={{ fontFamily: "'Courier Prime', monospace", fontWeight: 700, fontSize: '11px', letterSpacing: '1px' }}
+          title={es ? 'Bajar la portada del reel de la fábrica (para la cuadrícula de Instagram)' : 'Download the factory reel cover (for the Instagram grid)'}
+        >
+          {es ? '↓ PORTADA' : '↓ COVER'}
         </button>
   ) : null
   const fullUrl = buildAbsoluteShareUrl(url)
@@ -712,6 +757,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
             ↓ REEL
           </a>
         )}
+        {coverButton}
       </div>
     )
   }
@@ -833,6 +879,7 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
       )}
 
       {factoryButton}
+      {coverButton}
 
       {fullShortUrl && (
         <button

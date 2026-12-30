@@ -18,9 +18,9 @@
 // hasta entonces el marco dice «Por anunciar».
 // Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
 // anuncia el mes que Narciso ha dicho. Diciembre de 2026: un CD de DJ Žaibas.
+// Enero de 2027 (30 dic 2026): la camiseta Corazón Andalú, regalo de Ceceo.
 // Debajo de `#premios`, «Próximos premios» (`LEAGUE_UPCOMING_PRIZES`): el
-// saco de premios aún sin mes. Al cerrar se elige cuál se da. No se atan
-// a enero ni a ningún otro mes hasta que Narciso lo diga.
+// saco de premios aún sin mes. Al cerrar se elige cuál se da.
 // ============================================
 
 'use client'
@@ -28,6 +28,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/components/AuthProvider'
+import ShareButtons from '@/components/ShareButtons'
 import type { Locale } from '@/lib/i18n-config'
 import type { LeagueHallMonth, LeagueRow, LeagueScores, LeagueView } from '@/lib/user-league'
 
@@ -203,12 +204,26 @@ const LEAGUE_PRIZES: Record<string, {
       { es: 'Ficha de DJ Žaibas →', en: 'DJ Žaibas profile →', path: '/artists/dj-zaibas' },
     ],
   },
+  // Narciso, 30 dic 2026: «el premio del próximo mes va a ser la camiseta de Corazón Andalú».
+  // `cover` es una imagen de la web (empieza por «/»): no pasa por el proxy.
+  '2027-01': {
+    itemEs: 'Camiseta Corazón Andalú',
+    itemEn: 'Andalusian Heart T-shirt',
+    byEs: 'Regalo de Ceceo',
+    byEn: 'A gift from Ceceo',
+    lineEs: 'una camiseta Corazón Andalú, regalo de Ceceo',
+    lineEn: 'a Corazón Andalú (Andalusian Heart) T-shirt, a gift from Ceceo',
+    blurbEs: 'Ceceo, marca de ropa con orígenes gaditanos, regala una camiseta Corazón Andalú a quien acabe enero en el primer puesto.',
+    blurbEn: 'Ceceo, a clothing brand with roots in Cádiz, is giving a Corazón Andalú T-shirt to whoever ends January in first place.',
+    cover: '/images/prizes/ceceo-camiseta-corazon-andalu-negra.webp',
+    links: [],
+  },
 }
 
 /**
- * Premios posibles de los meses que vienen, sin mes asignado (27 dic 2026).
- * Al cerrar cada mes se elige cuál se da. No meter aquí un mes: eso va en
- * `LEAGUE_PRIZES` cuando Narciso lo diga.
+ * Premios posibles de los meses que vienen (27 dic 2026).
+ * El que ya tiene mes lo dice en la etiqueta; el resto se elige al cerrar.
+ * No meter aquí un mes: eso va en `LEAGUE_PRIZES` cuando Narciso lo diga.
  */
 const LEAGUE_UPCOMING_PRIZES: Array<{
   id: string
@@ -254,8 +269,8 @@ const LEAGUE_UPCOMING_PRIZES: Array<{
     imageFit: 'contain',
     imageAltEs: 'Camiseta Corazón Andalú Negra de Ceceo',
     imageAltEn: 'Ceceo black Andalusian Heart T-shirt',
-    kickerEs: 'Regalo de Ceceo',
-    kickerEn: 'A gift from Ceceo',
+    kickerEs: 'Premio de enero · regalo de Ceceo',
+    kickerEn: 'January prize · a gift from Ceceo',
     titleEs: 'Camiseta Corazón Andalú',
     titleEn: 'Andalusian Heart T-shirt',
     byEs: 'Marca de ropa con orígenes gaditanos',
@@ -443,6 +458,10 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   {es ? 'Qué consigo con mis puntos ↓' : 'What do my points get me ↓'}
                 </a>
               </div>
+              {/* Solo admin (30 dic 2026): pedir a la fábrica el reel «así va Top Users» y bajar el vídeo y su portada. */}
+              <div className="mt-3">
+                <ShareButtons url={`/${lang}/topusers`} title="Top Users | Optimal Breaks" lang={lang} factorySlug="topusers" factoryOnly />
+              </div>
             </div>
 
             <dl className="m-0 grid grid-cols-3 border-[3px] border-[var(--ink)] bg-[var(--paper)] shadow-[6px_6px_0_var(--ink)] self-start lg:self-end">
@@ -534,10 +553,12 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                 <div className="flex shrink-0 gap-3 border-t-[3px] border-[var(--ink)] bg-[var(--yellow)] p-4 lg:w-[460px] lg:border-l-[3px] lg:border-t-0">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={`/api/og/image-proxy?src=${encodeURIComponent(prize.cover)}`}
+                    src={prize.cover.startsWith('/') ? prize.cover : `/api/og/image-proxy?src=${encodeURIComponent(prize.cover)}`}
                     alt=""
                     loading="lazy"
-                    className="h-24 w-24 shrink-0 border-[3px] border-[var(--ink)] bg-[var(--paper-dark)] object-cover shadow-[4px_4px_0_var(--ink)] sm:h-28 sm:w-28"
+                    className={`h-24 w-24 shrink-0 border-[3px] border-[var(--ink)] shadow-[4px_4px_0_var(--ink)] sm:h-28 sm:w-28 ${
+                      prize.cover.startsWith('/') ? 'bg-white object-contain p-1' : 'bg-[var(--paper-dark)] object-cover'
+                    }`}
                   />
                   <div className="min-w-0">
                     <div style={{ ...HEAD, fontSize: '10px', color: 'var(--red)' }}>
@@ -985,11 +1006,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                   style={{ fontFamily: "'Special Elite', monospace", fontSize: 'clamp(15px, 2vw, 17px)', lineHeight: 1.6 }}
                 >
                   {es
-                    ? 'Estos premios todavía no tienen mes. Cuando se cierre la clasificación, elegimos cuál se lleva el ganador.'
-                    : 'These prizes are not tied to a month yet. When the league closes, we pick which one the winner gets.'}
+                    ? 'Los premios que vienen. El que ya tiene mes lo dice en su etiqueta; el resto se elige al cerrar la clasificación.'
+                    : 'The prizes to come. The one that already has a month says so on its label; the rest are picked when the league closes.'}
                 </p>
                 <ul className="m-0 mt-6 grid list-none gap-4 p-0 md:grid-cols-2">
-                  {LEAGUE_UPCOMING_PRIZES.map((item) => (
+                  {LEAGUE_UPCOMING_PRIZES.filter((item) => item.image !== prize?.cover).map((item) => (
                     <li
                       key={item.id}
                       className="flex flex-col border-[3px] border-[var(--ink)] bg-white shadow-[5px_5px_0_var(--ink)] sm:flex-row"

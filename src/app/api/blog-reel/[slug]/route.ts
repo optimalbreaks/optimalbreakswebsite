@@ -1070,7 +1070,10 @@ async function articleAdminOrder(slug: string) {
 // `concurso`: «así va el concurso» (/parkineo/concurso). El guion lo escribe la fábrica con la foto
 // del concurso en ese momento (`fabrica.optimal_concurso`); aquí solo se pide y se apunta el estado.
 
-const PAGE_REELS = new Set(['concurso'])
+// `topusers` (30 dic 2026): «así va Top Users», el concurso de usuarios (/topusers). Igual: lo escribe
+// la fábrica (`fabrica.optimal_topusers`) con lo que la liga enseña a cualquiera, nunca las notas.
+
+const PAGE_REELS = new Set(['concurso', 'topusers'])
 
 async function pageAdminGet(slug: string) {
   const { data } = await createServiceSupabase()
@@ -1270,6 +1273,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
     if (req.nextUrl.searchParams.get('caption') === '1') {
+      if (slug !== 'concurso') return NextResponse.json({ error: 'caption' }, { status: 404, headers: NO_STORE })
       const caption = await buildParkineoContestReelCaption(req.nextUrl.searchParams.get('lang') || 'es')
       return NextResponse.json({ caption }, { headers: NO_STORE })
     }
