@@ -2,6 +2,22 @@
 
 What a **logged-in user** can do today on the public site and in **My Breaks**, and which Supabase tables are involved.
 
+**Cómo se mide el engagement (Narciso, 30 dic 2026).** La medida principal son tres cifras: **escuchas** (`track_play_events`), **tiempo de escucha** (`user_listen_days.seconds`, desde el 22 dic 2026) y **canciones «+»** (`saved_chart_tracks`). Las altas de cuenta, los logins y el concurso se leen después, como contexto. **Los favoritos y los corazones apenas cuentan:** corazones de artista, sello, evento o Parkineo, mixes guardados, vistos en vivo y valoraciones. Siguen en la ficha y en Mis Breaks; no son el termómetro de si la web se usa.
+
+| Medida | Tabla | Qué es |
+|---|---|---|
+| Escuchas | `track_play_events` | Un play de tema. El anónimo suma al total y no cuenta como oyente. Desde el 21 dic 2026, sin sesión no suena. |
+| Tiempo | `user_listen_days.seconds` | Segundos de escucha por cuenta y día de Madrid. No hay reloj de página. Antes del 22 dic 2026 no hay serie. |
+| «+» | `saved_chart_tracks` | Guardar un tema en Mis Tracks. Es el voto del Top y del bloqueo de 20. |
+
+Corte 30 dic 2026, 16:01 Madrid, para no confundir volumen: 55.288 escuchas · 14.866 «+» · 47 h de escucha (desde el 22 dic) · 1.865 corazones de artista (99 cuentas) · 423 de sello · 29 de evento · 8 de Parkineo · 79 mixes guardados.
+
+**Línea de tiempo (mismo corte, 16:06).** Ha ido a más. Escuchas: ~500/semana en julio → 2.500–5.000 en oct–nov → 6.164 en la semana del 21 dic (máximo). «+»: menos de 250/semana en verano → 4.156 en noviembre → 4.540 en diciembre. Valle del 1–20 dic (~2.600 escuchas y ~450 «+» por semana). El tiempo no tiene serie antes del 22 dic. La semana del 28 dic, a esa hora, iba incompleta.
+
+**Concurso (corte 30 dic, 16:08).** El salto largo (julio→noviembre) es anterior al concurso (primera nota el 19 dic). El 19–20, con la votación ya abierta, las escuchas del catálogo siguen bajas (611 en dos días). Desde el 21: 8.119 escuchas, 3.432 «+», 47 h. Quien ha puntuado el concurso aporta 2.478 escuchas (31 %), 1.251 «+» (36 %) y 18,7 h (40 %). El resto oye y guarda sin puntuar. Las escuchas de Parkineo van en `parkineo_play_events` (461 desde el 21) y no entran en las 8.119 del catálogo.
+
+**GA4 (corte 30 dic 2026, ~16:18, propiedad Optimal Breaks).** Solo cuenta a quien aceptó cookies de analítica. Mide visitas y tiempo en página, no escuchas ni «+». El tiempo medio de interacción de GA no es `user_listen_days`. Del 1 abr al 30 dic: ~11 mil usuarios activos. Por mes: octubre 1.554 usuarios / 11.212 vistas / 3 min 50 s; noviembre 1.104 / 8.429 / 3 min 57 s; diciembre (hasta el 30) 1.393 / 11.073 / 3 min 45 s. Octubre es el máximo de visitas; diciembre recupera noviembre y no lo supera. En producto, las escuchas de diciembre (16.016) sí pasan a octubre (13.809). Diciembre: 2.149 sesiones con interacción, 1,54 por usuario, 62 % de interacción. España 1.027 usuarios (74 %). Páginas: `/es/charts` 980 vistas, `/es` 973, `/es/parkineo/concurso` 909 (160 usuarios, 3 min 04 s), `/es/topalltimes` 394, `/es/votatus20` 376, `/es/login` 306 (en noviembre, 128). `/es/administrator` 285 vistas de 5 usuarios, 1 h 19 min: es el panel, no el público. Desde el 30 dic 2026 GA4 no recibe hits de `/[lang]/administrator` (`ga-disable-<id>`). La curva de usuarios sube desde el 16 dic y pica hacia el 21–22.
+
 **ES:** Misma información; términos UI en inglés/español según diccionario del sitio.
 
 ---

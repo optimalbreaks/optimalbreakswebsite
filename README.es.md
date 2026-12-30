@@ -114,6 +114,7 @@ Documentación en inglés: [README.md — Authentication](README.md#authenticati
 
 - Variable **`NEXT_PUBLIC_GA_MEASUREMENT_ID`** (ID de medición `G-…`): en `.env.local` y en **Vercel → Environment Variables** para que producción cargue gtag. Si no está definida, no se carga Google Analytics.
 - Código: **`src/components/GoogleAnalytics.tsx`** (componente `GoogleAnalytics` de `@next/third-parties/google` + script previo de consentimiento; import dinámico) y **`src/components/CookieBanner.tsx`** (evento `ob-cookie-consent`; barra inferior **diferida** tras LCP — `PerformanceObserver` o máx. ~4,5 s — para no competir con el primer render).
+- **`/[lang]/administrator` no manda nada a GA4** (`ga-disable-<id>` en `[lang]/layout.tsx`, también al navegar dentro de la web): esas vistas son el panel editorial.
 
 Más contexto (CSP, flujo): [README.md — Analytics](./README.md#analytics-google-analytics-4).
 
@@ -533,6 +534,8 @@ Guía detallada: **[`docs/IMAGES_AND_WEBP.md`](./docs/IMAGES_AND_WEBP.md)**. Ret
 - Se usa en listados, fichas, home, blog y dashboard.
 
 ### My Breaks / interacción del usuario
+
+**Cómo se mide el engagement (Narciso, 30 dic 2026).** La medida principal son **escuchas** (`track_play_events`), **tiempo de escucha** (`user_listen_days.seconds`, desde el 22 dic 2026) y **canciones «+»** (`saved_chart_tracks`). Altas, logins y concurso van de contexto. **Los favoritos y los corazones apenas cuentan.** Corte del 30 dic: la serie ha ido a más (valle 1–20 dic, máximo la semana del 21). El concurso mueve un tercio de las tres medidas desde el 21; el salto largo es anterior. GA4 (solo cookies aceptadas) mide visitas: el máximo de usuarios es octubre; diciembre recupera noviembre. Spec: **[`docs/USER_ENGAGEMENT.md`](./docs/USER_ENGAGEMENT.md)**.
 
 Política: **valoración con estrellas solo en artistas y eventos** (experiencias presenciales). Todo lo demás es **favorito / guardar** binario. **[`docs/USER_ENGAGEMENT.md`](./docs/USER_ENGAGEMENT.md)**. Migración **`032_event_ratings_attendance_fields.sql`** para campos extra en valoración de eventos.
 

@@ -107,6 +107,8 @@ This split helps the site feel both like an archive and like a living magazine w
 
 ## User engagement (My Breaks)
 
+**How engagement is measured (Narciso, 30 Dec 2026).** Primary figures: **listens** (`track_play_events`), **listen time** (`user_listen_days.seconds`, from 22 Dec 2026) and **track «+»** (`saved_chart_tracks`). Account sign-ups, logins and the contest are context. **Favorites and hearts barely count** (artist, label, event or Parkineo hearts, saved mixes, seen-live, ratings). Cut of 30 Dec: the series has grown (dip 1–20 Dec, peak the week of 21 Dec). The contest accounts for about a third of the three figures since 21 Dec; the long rise predates it. GA4 (accepted analytics cookies only) measures visits: the user peak is October; December recovers November. Spec: [`docs/USER_ENGAGEMENT.md`](docs/USER_ENGAGEMENT.md).
+
 ### Pig comic (`/comic`)
 
 Video episodes in Spanish and English. Each entry lives in `COMIC_EPISODES` (`src/content/comic.ts`): file base per language, title, duration, track and synopsis. Videos and posters are **not** in the repo: public Supabase bucket `comic`, `videos/<base>[_vertical].mp4` and `posters/<base>[_vertical].jpg` (eight files per episode). New episode = upload the eight files + one entry at the end of the list. Rendered by `ComicPlayer`. Latest: **Winter Festival** (21 Dec 2026, 113 s, Kritycal System — *It Up Wonderful*). Comic and section-guide videos are not behind the guest play gate.
@@ -172,7 +174,7 @@ Optional measurement ID (public env var, safe in the browser):
 
 Implementation:
 
-- **`src/components/GoogleAnalytics.tsx`** — loads **`GoogleAnalytics`** from **`@next/third-parties/google`** (official Next.js integration: gtag.js + automatic **page_view** tracking on App Router navigations). A small inline **`Script`** runs first to set **Consent Mode v2** defaults (`analytics_storage` and ad-related flags **denied** until the user accepts analytics cookies).
+- **`src/components/GoogleAnalytics.tsx`** — loads **`GoogleAnalytics`** from **`@next/third-parties/google`** (official Next.js integration: gtag.js + automatic **page_view** tracking on App Router navigations). A small inline **`Script`** runs first to set **Consent Mode v2** defaults (`analytics_storage` and ad-related flags **denied** until the user accepts analytics cookies). **`/[lang]/administrator` sends nothing to GA4** (`ga-disable-<id>` in `[lang]/layout.tsx`, including client navigations): those hits are the editorial desk.
 - **`src/components/CookieBanner.tsx`** — persists choices and dispatches **`ob-cookie-consent`**; `GoogleAnalytics` listens and calls **`gtag('consent', 'update', …)`** when analytics is granted or revoked. Loaded with **`next/dynamic` (`ssr: false`)**; mounts as a **bottom bar** after LCP (waits for `largest-contentful-paint` via `PerformanceObserver`, max ~4.5 s) so it does not compete for LCP on first paint.
 
 CSP in **`next.config.js`** already allows `googletagmanager.com` and `google-analytics.com` in `connect-src` / `script-src` as needed. SoundCloud’s hidden player also needs `https://w.soundcloud.com` on both, and `https://api.soundcloud.com` on `connect-src` — see [How songs enter the catalogue](#how-songs-enter-the-catalogue).
@@ -485,7 +487,7 @@ Layout below is relative to the **repo root** (the directory that contains `pack
 │   ├── ADMIN_CHAT_CAPTURA.md   # Admin chat widget (tools + Confirm, dates w/o year, PWA, OCR)
 │   ├── ARTIST_AI_AGENT.md      # Full guide: AI artist agent (ES/EN)
 │   ├── IMAGES_AND_WEBP.md      # public/images vs Storage, displayImageUrl, WebP rules
-│   ├── USER_ENGAGEMENT.md      # Favorites, seen live, event attendance, ratings
+│   ├── USER_ENGAGEMENT.md      # Engagement = listens, listen time, «+»; hearts barely count
 │   └── GUIA_MAILS.md           # Campaign + Auth mail (OVH SMTP, design, CID JPEGs)
 ├── mailing/
 │   ├── supabase/               # Auth email HTML → paste into Supabase Email templates (see README there)

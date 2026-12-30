@@ -44,6 +44,15 @@ const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID
  */
 const GA_CONSENT_DEFAULT_SCRIPT = `(function(){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}window.gtag=gtag;var g='denied';try{var m=document.cookie.match(/(?:^|; )ob_consent=([^;]*)/);if(m){var c=JSON.parse(decodeURIComponent(m[1]));if(c&&c.analytics===true)g='granted'}}catch(e){}gtag('consent','default',{'analytics_storage':g,'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','wait_for_update':500});})();`
 
+/**
+ * /administrator is the editorial desk (Narciso). GA4 must not receive those hits,
+ * including App Router client navigations (history.pushState fires before React).
+ * Official opt-out: window['ga-disable-' + measurementId] = true.
+ */
+function gaAdminGateScript(measurementId: string) {
+  return `(function(){var id=${JSON.stringify(measurementId)};if(window.__obGaAdminGate)return;window.__obGaAdminGate=1;function admin(p){return /\\/administrator(?:\\/|$)/.test(p||'')}function sync(p){window['ga-disable-'+id]=admin(p)}sync(location.pathname);function wrap(fn){return function(s,t,u){try{var path=(u!=null&&u!=='')?new URL(String(u),location.href).pathname:location.pathname;sync(path)}catch(e){}return fn.apply(this,arguments)}}history.pushState=wrap(history.pushState);history.replaceState=wrap(history.replaceState);window.addEventListener('popstate',function(){sync(location.pathname)})})();`
+}
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -169,10 +178,16 @@ export default async function LangLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         {GA_MEASUREMENT_ID ? (
-          <script
-            id="ga-consent-default"
-            dangerouslySetInnerHTML={{ __html: GA_CONSENT_DEFAULT_SCRIPT }}
-          />
+          <>
+            <script
+              id="ga-consent-default"
+              dangerouslySetInnerHTML={{ __html: GA_CONSENT_DEFAULT_SCRIPT }}
+            />
+            <script
+              id="ga-admin-gate"
+              dangerouslySetInnerHTML={{ __html: gaAdminGateScript(GA_MEASUREMENT_ID) }}
+            />
+          </>
         ) : null}
       </head>
       <body>
