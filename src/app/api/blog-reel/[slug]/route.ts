@@ -21,6 +21,9 @@
  * cómo va (GET), y la fábrica apunta el resultado con la clave de servicio. GET `?caption=1` (admin) da el
  * pie que copia la R: clasificación viva y los @ de las fichas.
  *
+ * Evento de la agenda (30 dic 2026): slug `evento-<slug>`. Misma tabla `page_reels`. El guion lo escribe la
+ * fábrica. GET `?caption=1` (admin) da el pie de la R: fecha, sitio, cartel y los @ de las fichas.
+ *
  * Un tema suelto (22 dic 2026): slug `tema-<id de chart_featured_tracks>`. Su estado vive en
  * `track_reels` (migración 128). La cola del PC lo encarga sola cuando una cuenta admin guarda
  * (+) el tema, después de que el admin elija el trozo de 30 s. Con la clave de servicio, GET da
@@ -38,10 +41,11 @@ import { attachOnSiteFullAudio } from '@/lib/track-canonical-key'
 import { isGiftDownloadTrack } from '@/lib/gift-download'
 import { MIN_RELEASE_DAY, getFortnightLive, getPeriodStats, loadDayReleases, rankDayReelTracks } from '@/lib/fortnight-live'
 import { buildParkineoContestReelCaption } from '@/lib/parkineo-contest-board'
+import { flattenLineupArtistNames, normalizeForEntityMatch } from '@/lib/artist-entity-match'
 import { DAY_MAX_TRACKS, DAY_REEL_SEC, dayStampLines, dayTrackSeconds, monthReelPlan, monthStampLines, monthStampName } from '@/lib/page-reel-design'
-import { aiShareCaption, buildPageVideoCaption, dayReelTense, lastShareCaptionSource } from '@/lib/share-caption'
+import { aiShareCaption, buildPageVideoCaption, captionWithMentions, dayReelTense, instagramMention, lastShareCaptionSource } from '@/lib/share-caption'
 import { releaseBadge } from '@/lib/share-track'
-import type { BeatportTopTrack, ChartFeaturedTrack, FortnightDigest, FortnightDigestTrack } from '@/types/database'
+import type { BeatportTopTrack, ChartFeaturedTrack, EventScheduleSlot, EventStage, FortnightDigest, FortnightDigestTrack } from '@/types/database'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -1075,6 +1079,80 @@ async function articleAdminOrder(slug: string) {
 
 const PAGE_REELS = new Set(['concurso', 'topusers'])
 
+// `evento-<slug del evento>` (30 dic 2026): el reel de un evento de la agenda (/events/<slug>). Misma tabla `page_reels`;
+// el guion lo escribe la fábrica (`fabrica.optimal_evento`) con la ficha del evento: cartel, fecha, sitio y line-up.
+const EVENT_REEL = /^evento-[a-z0-9][a-z0-9-]{0,118}$/
+const isPageReel = (slug: string) => PAGE_REELS.has(slug) || EVENT_REEL.test(slug)
+
+const EVENT_MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const EVENT_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+function eventSpokenDate(iso: string | null, es: boolean): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '')
+  if (!m) return iso || ''
+  const day = Number(m[3])
+  const month = Number(m[2]) - 1
+  return es ? `${day} de ${EVENT_MONTHS_ES[month]} de ${m[1]}` : `${EVENT_MONTHS_EN[month]} ${day}, ${m[1]}`
+}
+
+/** Pie que copia la R del evento: ficha pública y los @ que ya están en las fichas. */
+async function buildEventReelCaption(eventSlug: string, lang: string): Promise<string | null> {
+  const es = lang !== 'en'
+  const sb = createServiceSupabase()
+  const { data: event } = await sb
+    .from('events')
+    .select('name, date_start, venue, city, doors_open, age_restriction, lineup, stages, schedule, socials')
+    .eq('slug', eventSlug)
+    .maybeSingle()
+  if (!event) return null
+  const slots: string[] = []
+  for (const stage of (event.stages || []) as EventStage[]) {
+    for (const name of stage.lineup || []) slots.push(name)
+  }
+  for (const name of event.lineup || []) slots.push(name)
+  for (const slot of (event.schedule || []) as EventScheduleSlot[]) {
+    if (slot.artist) slots.push(slot.artist)
+  }
+  const lineup = flattenLineupArtistNames(slots)
+  const { data: artists } = await fetchAllRows<{ name: string | null; name_display: string | null; socials: unknown }>((from, to) =>
+    sb.from('artists').select('name, name_display, socials').order('id', { ascending: true }).range(from, to),
+  )
+  const mentionByName = new Map<string, string>()
+  for (const row of artists) {
+    const mention = instagramMention(row.socials)
+    if (!mention) continue
+    for (const name of [row.name, row.name_display]) {
+      const key = normalizeForEntityMatch(name || '')
+      if (key && !mentionByName.has(key)) mentionByName.set(key, mention)
+    }
+  }
+  const mentions: string[] = []
+  const add = (mention: string | null) => {
+    if (mention && !mentions.includes(mention)) mentions.push(mention)
+  }
+  add(instagramMention(event.socials))
+  for (const name of lineup) add(mentionByName.get(normalizeForEntityMatch(name)) || null)
+  const where = [event.venue, event.city].filter(Boolean).join(', ')
+  const when = eventSpokenDate(event.date_start, es)
+  const extra = [event.doors_open ? (es ? `Puertas: ${event.doors_open}` : `Doors: ${event.doors_open}`) : '', event.age_restriction || '']
+    .filter(Boolean)
+    .join(' · ')
+  const lines = [
+    `📅 ${event.name}${when ? `: ${when}` : ''}${where ? `, ${where}` : ''}.`,
+    '',
+    ...(lineup.length ? [es ? '🎧 En el cartel:' : '🎧 On the bill:', '', ...lineup.map((name) => `· ${name}`), ''] : []),
+    ...(extra ? [`🚪 ${extra}`, ''] : []),
+    es
+      ? '👉 Entradas y toda la info en la agenda de optimalbreaks.com (link en la bio) 🔗'
+      : '👉 Tickets and the full info in the Optimal Breaks agenda (link in bio) 🔗',
+    '',
+    es ? '📲 Mándaselo a quien se viene contigo.' : '📲 Send it to whoever is coming with you.',
+    '',
+    '#OptimalBreaks #breakbeat #breaks #agenda',
+  ]
+  return captionWithMentions(lines.join('\n'), mentions)
+}
+
 async function pageAdminGet(slug: string) {
   const { data } = await createServiceSupabase()
     .from('page_reels')
@@ -1090,6 +1168,10 @@ async function pageAdminGet(slug: string) {
 /** El admin lo encarga. La cola del PC lo recoge en un minuto. */
 async function pageAdminOrder(slug: string) {
   const sb = createServiceSupabase()
+  if (EVENT_REEL.test(slug)) {
+    const { data: event } = await sb.from('events').select('slug').eq('slug', slug.slice(7)).maybeSingle()
+    if (!event) return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE })
+  }
   const { data: row } = await sb.from('page_reels').select('reel_status, reel_url, reel_updated_at').eq('slug', slug).maybeSingle()
   const waiting = row?.reel_status === 'pedir' || row?.reel_status === 'en_cola'
   const age = row?.reel_updated_at ? Date.now() - Date.parse(row.reel_updated_at) : Infinity
@@ -1268,14 +1350,22 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
     if (!admin.ok) return admin.response
     return dayAdminGet(day)
   }
-  if (PAGE_REELS.has(slug)) {
+  if (isPageReel(slug)) {
     if (authorized(req)) return NextResponse.json({ error: 'el guion de esta página lo escribe la fábrica' }, { status: 404 })
     const admin = await requireAdmin(req)
     if (!admin.ok) return admin.response
     if (req.nextUrl.searchParams.get('caption') === '1') {
-      if (slug !== 'concurso') return NextResponse.json({ error: 'caption' }, { status: 404, headers: NO_STORE })
-      const caption = await buildParkineoContestReelCaption(req.nextUrl.searchParams.get('lang') || 'es')
-      return NextResponse.json({ caption }, { headers: NO_STORE })
+      const lang = req.nextUrl.searchParams.get('lang') || 'es'
+      if (slug === 'concurso') {
+        const caption = await buildParkineoContestReelCaption(lang)
+        return NextResponse.json({ caption }, { headers: NO_STORE })
+      }
+      if (EVENT_REEL.test(slug)) {
+        const caption = await buildEventReelCaption(slug.slice(7), lang)
+        if (!caption) return NextResponse.json({ error: 'not found' }, { status: 404, headers: NO_STORE })
+        return NextResponse.json({ caption }, { headers: NO_STORE })
+      }
+      return NextResponse.json({ error: 'caption' }, { status: 404, headers: NO_STORE })
     }
     return pageAdminGet(slug)
   }
@@ -1339,7 +1429,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     const asked = (await req.json().catch(() => ({}))) as { status?: string }
     if (asked.status !== 'pedir') return NextResponse.json({ error: 'status' }, { status: 400 })
     if (day) return dayAdminOrder(day)
-    if (!trackAsk) return PAGE_REELS.has(slug) ? pageAdminOrder(slug) : articleAdminOrder(slug)
+    if (!trackAsk) return isPageReel(slug) ? pageAdminOrder(slug) : articleAdminOrder(slug)
     const { error } = await createServiceSupabase()
       .from('track_reels')
       .upsert(
@@ -1376,7 +1466,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     if (!/^https:\/\//.test(String(body.url || ''))) return NextResponse.json({ error: 'url' }, { status: 400 })
     patch.reel_url = body.url
   }
-  if (PAGE_REELS.has(slug)) {
+  if (isPageReel(slug)) {
     const { error } = await createServiceSupabase()
       .from('page_reels')
       .upsert(

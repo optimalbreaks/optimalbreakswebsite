@@ -929,7 +929,25 @@ export default async function EventDetailPage({ params, searchParams }: Props) {
                 autoOpenForm={autoOpenEventReview}
               />
               <FanCounter type="event" entityId={event.id} lang={lang} />
-              <ShareButtons url={`/${lang}/events/${slug}`} title={`${event.name} | Optimal Breaks`} lang={lang} />
+              {/* 30 dic 2026: el admin ve R y FÁBRICA; el reel del evento lo graba la fábrica (cartel, fecha, sitio y line-up). */}
+              <ShareButtons
+                url={`/${lang}/events/${slug}`}
+                title={`${event.name} | Optimal Breaks`}
+                lang={lang}
+                factorySlug={`evento-${slug}`}
+                pageReel={{
+                  kind: 'blog',
+                  factorySlug: `evento-${slug}`,
+                  title: event.name,
+                  date: event.date_start ?? null,
+                  tags: ['evento'],
+                  artwork: event.image_url ?? '',
+                  tracks: [],
+                  artist: '',
+                  label: '',
+                  excerpt: (lang === 'es' ? event.description_es : event.description_en) ?? '',
+                }}
+              />
             </div>
 
             {cancelled && (

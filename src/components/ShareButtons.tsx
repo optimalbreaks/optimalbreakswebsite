@@ -429,8 +429,8 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
 
   /** R/F: sesión (`storyPlay` mix:…) o artículo del blog (`pageReel`). */
   const makeVideo = async (format: ReelFormat, onProgress: (r: number) => void, audio: ShareAudioSegment | null): Promise<ReelResult> => {
-    // El concurso no se pinta en el navegador: el vídeo entero lo graba la fábrica.
-    if (factorySlug === 'concurso') {
+    // El concurso y los eventos no se pintan en el navegador: el vídeo entero lo graba la fábrica.
+    if (factorySlug === 'concurso' || factorySlug?.startsWith('evento-')) {
       if (!pageReel?.reelUrl) {
         throw new Error(es ? 'Pide el reel a la fábrica. Cuando el botón diga ✓ FÁBRICA, la R lo baja.' : 'Order the reel from the factory. Once the button reads ✓ FACTORY, R downloads it.')
       }
@@ -477,6 +477,16 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   }
 
   const makeCaption = async (platform: SharePlatform) => {
+    // Evento de la agenda (30 dic 2026): el pie lo arma la web, con los @ de las fichas.
+    if (factorySlug?.startsWith('evento-')) {
+      const res = await fetch(`/api/blog-reel/${factorySlug}?caption=1&lang=${encodeURIComponent(lang)}`, {
+        cache: 'no-store',
+        signal: shareTimeout(45_000),
+      })
+      const j = (await res.json().catch(() => ({}))) as { caption?: string }
+      if (!res.ok || !j.caption) throw new Error(`reel data ${res.status}`)
+      return j.caption
+    }
     if (factorySlug === 'concurso') {
       const res = await fetch(`/api/blog-reel/concurso?caption=1&lang=${encodeURIComponent(lang)}`, {
         cache: 'no-store',
@@ -856,10 +866,12 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
         <VideoShareButtons
           lang={lang}
           title={title}
-          fileBase={factorySlug === 'concurso' ? 'concurso' : pageReel?.month ? 'mes' : pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
+          fileBase={factorySlug === 'concurso' ? 'concurso' : factorySlug?.startsWith('evento-') ? 'evento' : pageReel?.month ? 'mes' : pageReel?.day ? 'dia' : pageReel?.agenda ? 'agenda' : pageReel ? 'blog' : 'set'}
           what={
             factorySlug === 'concurso'
               ? { es: 'del concurso', en: 'of the contest' }
+              : factorySlug?.startsWith('evento-')
+              ? { es: 'del evento', en: 'of the event' }
               : pageReel?.month
               ? { es: 'de lo más escuchado del mes', en: "of the month's most played" }
               : pageReel?.day
