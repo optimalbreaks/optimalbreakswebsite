@@ -87,6 +87,8 @@ export type PageReelInput =
       factorySlug?: string
       /** MP4 vertical de la fábrica (`blog_posts.reel_url`): la R lo descarga en vez de pintarlo. */
       reelUrl?: string
+      /** Pie de Instagram guardado con el artículo (`digest.caption`): con reel de fábrica, la R lo copia sin pasar por el redactor. */
+      caption?: string
       /**
        * Regalo de Woter. El audio es el tema cedido y el vídeo es `animGift`,
        * no el molde de álbum ni el banner de exclusiva.

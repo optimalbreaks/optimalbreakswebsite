@@ -34,7 +34,7 @@
  * rankings de 20, escuchas y votos como en el trimestre. Añade `festivals`: los diez festivales
  * del año con más artistas del Top 100 en el cartel (a igualdad, el cartel más largo). Kind
  * `anio`, slug `breakbeat-<año>-en-cifras`, ficha en /blog (no entra en /topreleases ni en
- * «Temazos»). --textos <json> usa esos textos ({ excerpt_es, excerpt_en, tags, copy_es, copy_en })
+ * «Temazos»). --textos <json> usa esos textos ({ excerpt_es, excerpt_en, tags, copy_es, copy_en, caption_es?, caption_en? })
  * y no llama a OpenAI; vale también para mes y trimestre.
  *
  * --quincena: resumen de los 14 días que acaban ese día (por defecto, hoy en Madrid).
@@ -1296,7 +1296,7 @@ async function mainQuincena(args) {
     const { data: old } = await sb.from('blog_posts').select('title_es, title_en, excerpt_es, excerpt_en, tags, digest').eq('slug', q.slug).maybeSingle()
     if (!old?.digest?.copy) throw new Error(`--mantener-textos: ${q.slug} no tiene textos guardados`)
     console.log('[blog-agent] Datos nuevos, mismos textos')
-    raw = { ...old, copy_es: old.digest.copy.es, copy_en: old.digest.copy.en }
+    raw = { ...old, copy_es: old.digest.copy.es, copy_en: old.digest.copy.en, caption_es: old.digest.caption?.es, caption_en: old.digest.caption?.en }
   } else if (args.textos) {
     // Textos ya escritos (JSON con la misma forma que devuelve el modelo): no se llama a OpenAI.
     const file = resolve(process.cwd(), args.textos)
@@ -1309,7 +1309,11 @@ async function mainQuincena(args) {
     raw = await openAiJson({ system: QUINCENA_SYSTEM, user: brief })
   }
   const live = (c) => ({ ...cleanCopy(c), released: '', played: '', voted: '' })
-  const digest = { ...q.digest, copy: { es: live(raw.copy_es), en: live(raw.copy_en) } }
+  // Pie de Instagram del reel que va con el artículo (caption_es / caption_en): la R lo copia tal cual.
+  const caption = Object.fromEntries(
+    [['es', raw.caption_es], ['en', raw.caption_en]].map(([k, v]) => [k, String(v || '').trim().slice(0, 2200)]).filter(([, v]) => v),
+  )
+  const digest = { ...q.digest, copy: { es: live(raw.copy_es), en: live(raw.copy_en) }, ...(Object.keys(caption).length ? { caption } : {}) }
   const row = {
     slug: q.slug,
     title_es: tituloQuincena(q.from, q.until, 'es', q.kind),

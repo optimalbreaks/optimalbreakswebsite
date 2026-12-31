@@ -1685,6 +1685,8 @@ export interface FortnightDigest {
   kind?: 'quincena' | 'mes' | 'trimestre' | 'semana' | 'anio'
   /** Solo `anio`: los diez festivales con más artistas del Top 100 en el cartel. */
   festivals?: FortnightDigestFestival[]
+  /** Pie de Instagram del reel que va con el artículo, con los @ ya puestos (`caption_es` / `caption_en` del JSON de --textos). La R lo copia tal cual. */
+  caption?: { es?: string; en?: string }
   /** Solo `semana`: temas con el «+» de la cuenta editorial, por orden de salida. */
   picks?: FortnightDigestTrack[]
   /** Solo `semana`: foto fija. Momento del recuento; la ficha no lo recalcula. */

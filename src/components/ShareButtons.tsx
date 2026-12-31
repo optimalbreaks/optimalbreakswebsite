@@ -477,6 +477,8 @@ export default function ShareButtons({ url, title, lang, shortUrl, storyPlay, pa
   }
 
   const makeCaption = async (platform: SharePlatform) => {
+    // Reel hecho aparte con su pie guardado (el año en cifras): el texto va enganchado al vídeo, con sus @.
+    if (platform === 'instagram' && pageReel?.kind === 'blog' && pageReel.reelUrl && pageReel.caption) return pageReel.caption
     // Evento de la agenda (30 dic 2026): el pie lo arma la web, con los @ de las fichas.
     if (factorySlug?.startsWith('evento-')) {
       const res = await fetch(`/api/blog-reel/${factorySlug}?caption=1&lang=${encodeURIComponent(lang)}`, {

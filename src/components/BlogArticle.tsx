@@ -359,6 +359,7 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
     kind: 'blog' as const,
     reelUrl: (post.reel_url || '').trim() || undefined,
     factorySlug: month || quarter ? safeSlug : undefined,
+    caption: (safeLang === 'es' ? storedDigest?.caption?.es : storedDigest?.caption?.en)?.trim() || undefined,
     title,
     date: post.published_at ?? null,
     tags: ((post.tags ?? []) as string[]).slice(0, 6),
