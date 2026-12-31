@@ -178,6 +178,17 @@ Bookings ([`docs/GUIA_IMPLEMENTACION_BOOKINGS.md`](./GUIA_IMPLEMENTACION_BOOKING
 6. El editor dice «mándalo». Entonces `--send`.
 7. Anotar en esta guía: fecha, asunto, N enviados, criterio de audiencia, fallos.
 
+### Campañas 30 dic 2026: No seas lechón
+
+Narciso las vio y pidió mandarlas. Envío uno a uno, Cc a `contacto@`. Confirmados; fuera bajas y buzones editoriales. Sin confirmar: 3 de lista vacía, no se les escribe.
+
+| Campaña | Asunto | Criterio | Enviados |
+|---|---|---|---|
+| `933a0b98-afc0-44ab-8f28-294ba48bd427` | No seas lechón: tu lista sigue vacía | 0 «+» de por vida | **120**, 0 fallos |
+| `f25cd4f5-aef1-46aa-9d0c-fb60a33f7162` | No seas lechón: te has quedado en {{SAVES}} | 20–24 «+» en 30 días y sin voto en 7 días. `{{SAVES}}` = esos 20–24, no el total de por vida | **34**, 0 fallos |
+
+Cierre 23:25 Madrid. Primera tanda 93 (22:17–22:21): OVH cortó a 200 mensajes/hora con la copia. Pausa hasta las 23:22. Segunda tanda: 25 + 34. Los 2 que cayeron por cuota se reintentaron y salieron. El segundo mail **no** se lanzó desde el panel: allí la audiencia sigue en `confirmed`. HTML del cómic: sofá, transformación, episodio 59 s, sin lista de temas. CTA `/es/votatus20`.
+
 En redes Acttax:
 
 ```powershell
