@@ -7,7 +7,7 @@
 // los carteles/retratos se guardan a tamaño original (114 carteles de eventos
 // = 38,6 MB; medias de 340 KB, picos de 2 MB) y se pintaban en tarjetas de
 // 160–400 px con <img> crudo. Con `fill` + `sizes` el edge sirve la anchura
-// que toca en WebP/AVIF y la cachea. Hosts fuera de `images.remotePatterns`
+// que toca en WebP y la cachea 31 días. Hosts fuera de `images.remotePatterns`
 // (next.config.js) caen a `unoptimized` para no romper con 400.
 // ============================================
 

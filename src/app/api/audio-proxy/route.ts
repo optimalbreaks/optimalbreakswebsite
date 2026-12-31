@@ -22,5 +22,9 @@ export async function GET(request: NextRequest) {
 
   // Reenvía `Range` al CDN de Beatport y devuelve 206/Content-Range tal cual
   // (imprescindible para iOS Safari y para el seek). Ver lib/audio-upstream.
-  return streamAudioUpstream(request, parsed.toString(), 'public, max-age=86400, s-maxage=86400')
+  return streamAudioUpstream(
+    request,
+    parsed.toString(),
+    'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+  )
 }

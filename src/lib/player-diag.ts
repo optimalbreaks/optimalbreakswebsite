@@ -18,8 +18,8 @@ type DiagEvent = { seq: number; ts: number; ev: string; hidden: boolean; d?: Rec
 
 const ENDPOINT = '/api/player-diag'
 const MAX_PER_SESSION = 4000
-const BATCH = 30
-const FLUSH_DELAY_MS = 3000
+const BATCH = 40
+const FLUSH_DELAY_MS = 8000
 /** Eventos tras los que puede congelarse la página: se mandan ya. */
 /** Uno cada 8 s por tema: el primero de cada pista siempre entra. */
 const NOISY = new Set(['playing', 'waiting', 'stalled', 'suspend', 'emptied', 'abort'])

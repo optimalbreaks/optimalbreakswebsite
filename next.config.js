@@ -11,18 +11,23 @@ const nextConfig = {
     '/api/audio/*': ['./private/music/*.mp3'],
     // Solo el MP3. El WAV del regalo está en el bucket privado gift-masters, en dos trozos.
     '/api/gifts/*/file': ['./private/music/woter-gone-gone-gone.mp3'],
+    // Chromium (~63 MB) solo en «Traer ahora». El chat y featured-import
+    // en Vercel no abren navegador (`browser: !process.env.VERCEL`).
     '/api/admin/imports': ['./node_modules/@sparticuz/chromium/**/*'],
-    // El chat editorial busca la ficha de Beatport antes de archivar un YouTube.
-    '/api/admin/agent/chat': ['./node_modules/@sparticuz/chromium/**/*'],
-    '/api/admin/featured-import': ['./node_modules/@sparticuz/chromium/**/*'],
   },
 
   images: {
     // Carteles/retratos vía next/image (CardThumbnail): las variantes
-    // optimizadas se quedan en el edge 1 día aunque Storage mande max-age=3600.
-    // Los carteles de eventos van versionados (?v=updated_at), así que un
-    // reemplazo no se queda atrapado en esta caché.
-    minimumCacheTTL: 86400,
+    // optimizadas se quedan en el edge 31 días (tope de caché local de
+    // Vercel). Un STALE diario volvía a cobrar transformación (factura
+    // dic 2026: 222k transforms). Los carteles de eventos van versionados
+    // (?v=updated_at), así que un reemplazo no se queda atrapado.
+    minimumCacheTTL: 2678400,
+    formats: ['image/webp'],
+    // El sitio no pinta a 2048/3840: esas anchuras solo multiplicaban variantes.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    // 160 cubre miniaturas de 80 px a 2× sin saltar a 256.
+    imageSizes: [48, 64, 96, 128, 160, 256, 384],
     remotePatterns: [
       {
         protocol: 'https',

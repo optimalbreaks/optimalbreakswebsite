@@ -52,10 +52,8 @@ type Props = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
-/** `?play=beatport:<id>` debe influir en OG en tiempo de petición. */
-export const dynamic = 'force-dynamic'
-/** Logos / metadatos del sello: sin caché PostgREST (evita placeholder tras UPSERT). */
-export const revalidate = 0
+/** `?play=beatport:<id>` lee searchParams: la página ya es dinámica. Los datos van por Data Cache (300 s), igual que la ficha de artista. */
+
 type LabelSeoRow = Pick<
   Label,
   'name' | 'description_en' | 'description_es' | 'image_url' | 'og_image_url' | 'country' | 'founded_year'

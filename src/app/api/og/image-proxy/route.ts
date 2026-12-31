@@ -47,7 +47,7 @@ function imageResponse(body: BodyInit, contentType: string) {
     status: 200,
     headers: {
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+      'Cache-Control': 'public, max-age=86400, s-maxage=2678400, stale-while-revalidate=604800',
       ...CORS_HEADERS,
     },
   })
@@ -63,7 +63,7 @@ async function fetchAllowedImage(raw: string): Promise<ArrayBuffer | null> {
   if (parsed.protocol !== 'https:' || !ALLOWED_HOSTS.has(parsed.hostname)) return null
   const upstream = await fetch(parsed.toString(), {
     headers: IMAGE_HEADERS,
-    next: { revalidate: 86400 },
+    next: { revalidate: 2678400 },
   })
   if (!upstream.ok) return null
   const ct = upstream.headers.get('content-type') || ''
@@ -132,7 +132,7 @@ export async function GET(request: NextRequest) {
   try {
     const upstream = await fetch(parsed.toString(), {
       headers: IMAGE_HEADERS,
-      next: { revalidate: 86400 },
+      next: { revalidate: 2678400 },
     })
 
     if (!upstream.ok) {
@@ -161,7 +161,7 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         'Content-Type': ct,
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'public, max-age=86400, s-maxage=2678400, stale-while-revalidate=604800',
         ...CORS_HEADERS,
       },
     })
