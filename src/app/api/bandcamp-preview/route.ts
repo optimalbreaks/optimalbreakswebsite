@@ -50,7 +50,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Not a Bandcamp URL' }, { status: 403 })
   }
 
-  const cacheControl = 'public, max-age=3600, s-maxage=3600'
+  // El HTML de Bandcamp sigue a 1 h (el token del MP3 caduca). El audio
+  // ya resuelto se queda en la CDN 7 días, igual que el proxy de Beatport.
+  const cacheControl = 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'
   try {
     const cachedMp3 = await resolveMp3Url(parsed.toString(), false)
     if (cachedMp3) {

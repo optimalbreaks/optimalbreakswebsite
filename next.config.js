@@ -15,6 +15,22 @@ const nextConfig = {
     // en Vercel no abren navegador (`browser: !process.env.VERCEL`).
     '/api/admin/imports': ['./node_modules/@sparticuz/chromium/**/*'],
   },
+  // El mismo módulo de Beatport importa Chromium: sin este recorte el
+  // trazado lo mete también en el chat y en featured-import.
+  outputFileTracingExcludes: {
+    '/api/admin/featured-import': [
+      './node_modules/@sparticuz/chromium/**/*',
+      './node_modules/playwright-core/**/*',
+    ],
+    '/api/admin/agent': [
+      './node_modules/@sparticuz/chromium/**/*',
+      './node_modules/playwright-core/**/*',
+    ],
+    '/api/admin/agent/*': [
+      './node_modules/@sparticuz/chromium/**/*',
+      './node_modules/playwright-core/**/*',
+    ],
+  },
 
   images: {
     // Carteles/retratos vía next/image (CardThumbnail): las variantes
