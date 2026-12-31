@@ -32,7 +32,8 @@ export function isReleaseRoundupSlug(slug: string): boolean {
  */
 export function isReleaseRoundup(slug: string, kind?: string | null): boolean {
   if (kind === 'quincena' || kind === 'mes' || kind === 'trimestre') return true
-  if (kind === 'agenda' || kind === 'semana') return false
+  // El año en cifras (`anio`) es un artículo del blog, no una ficha de novedades.
+  if (kind === 'agenda' || kind === 'semana' || kind === 'anio') return false
   return isReleaseRoundupSlug(slug)
 }
 

@@ -15,6 +15,7 @@
  *
  *   npm run db:blog:agent -- --trimestre 2026-07 [mismas opciones]
  *   npm run db:blog:agent -- --mes [YYYY-MM] [mismas opciones]
+ *   npm run db:blog:agent -- --anio [YYYY] [--textos textos.json] [mismas opciones]
  *
  * --mes (desde oct 2026 sustituye a la quincena): los temas con release en ese mes natural
  * (por defecto, el mes en curso). Slug `mes-breakbeat-<desde>-<hasta>`, ranking de 20,
@@ -27,6 +28,14 @@
  * (kind `semana`, ficha en /blog, no en /topreleases ni en Temazos 2026) más `picks`: los
  * temas con «+» de contacto@eskaladigital.com («La selección de Optimal Breaks»). Escuchas
  * y votos desde siempre, porque un adelanto se oye y se vota antes de salir.
+ *
+ * --anio (31 dic 2026): «El breakbeat de 2026 en cifras». El mismo digest para el año natural
+ * (por defecto, el año en curso en Madrid): temas con salida del 1 de enero al 31 de diciembre,
+ * rankings de 20, escuchas y votos como en el trimestre. Añade `festivals`: los diez festivales
+ * del año con más artistas del Top 100 en el cartel (a igualdad, el cartel más largo). Kind
+ * `anio`, slug `breakbeat-<año>-en-cifras`, ficha en /blog (no entra en /topreleases ni en
+ * «Temazos»). --textos <json> usa esos textos ({ excerpt_es, excerpt_en, tags, copy_es, copy_en })
+ * y no llama a OpenAI; vale también para mes y trimestre.
  *
  * --quincena: resumen de los 14 días que acaban ese día (por defecto, hoy en Madrid).
  * --trimestre: el mismo artículo para tres meses (primer mes: 01, 04, 07 o 10). Slug
@@ -438,6 +447,13 @@ function trimestreDe(ym) {
   return { from, until: addDaysYmd(next.toISOString().slice(0, 10), -1), prevFrom: prev.toISOString().slice(0, 10) }
 }
 
+/** `--anio 2026` → del 1 de enero al 31 de diciembre; el anterior, el año de antes. */
+function anioDe(y) {
+  const m = /^(\d{4})$/.exec(y || '')
+  if (!m) throw new Error('--anio espera el año: 2026')
+  return { from: `${y}-01-01`, until: `${y}-12-31`, prevFrom: `${Number(y) - 1}-01-01` }
+}
+
 /** `--mes 2026-10` → del 1 al 31 de octubre; el anterior empieza el 1 de septiembre. */
 function mesDe(ym) {
   const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(ym || '')
@@ -453,6 +469,9 @@ const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio'
 const PLAYS_SINCE = '2026-10-06'
 function tituloQuincena(from, until, lang, kind = 'quincena') {
   const heard = until >= PLAYS_SINCE
+  if (kind === 'anio') {
+    return lang === 'es' ? `El breakbeat de ${from.slice(0, 4)} en cifras` : `Breakbeat in ${from.slice(0, 4)}, by the numbers`
+  }
   if (kind === 'trimestre') {
     const s = SEASONS[from.slice(5, 7)]
     if (lang === 'es') return `${heard ? 'Los más escuchados' : 'Los más votados'} ${s.es} de ${from.slice(0, 4)}`
@@ -624,19 +643,21 @@ async function loadLiveRanking(from, until, topN) {
   return fn(from, until, topN)
 }
 
-async function computeQuincena(untilArg, trimestre = null, semana = null, mes = null) {
+async function computeQuincena(untilArg, trimestre = null, semana = null, mes = null, anio = null) {
   const creds = supabaseApiCredentials()
   if (!creds) throw new Error('Faltan NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY')
   const sb = createClient(creds.url, creds.key, { auth: { persistSession: false } })
 
-  const kind = trimestre ? 'trimestre' : mes ? 'mes' : semana ? 'semana' : 'quincena'
-  const period = trimestre ? trimestreDe(trimestre) : mes ? mesDe(mes) : null
+  const kind = anio ? 'anio' : trimestre ? 'trimestre' : mes ? 'mes' : semana ? 'semana' : 'quincena'
+  const period = anio ? anioDe(anio) : trimestre ? trimestreDe(trimestre) : mes ? mesDe(mes) : null
   const until = period ? period.until : semana ? addDaysYmd(semana, 6) : untilArg
   const from = period ? period.from : semana || addDaysYmd(until, -13)
   const prevFrom = period ? period.prevFrom : addDaysYmd(from, semana ? -7 : -14)
-  const TOP = trimestre || mes ? 20 : 10
+  const TOP = trimestre || mes || anio ? 20 : 10
   // Gramática del brief: la quincena / el mes / el trimestre / la semana que viene.
-  const G = trimestre
+  const G = anio
+    ? { del: 'del año', en: 'en el año', esta: 'este año', ant: 'Año anterior', ant_l: 'año anterior', NOM: 'AÑO' }
+    : trimestre
     ? { del: 'del trimestre', en: 'en el trimestre', esta: 'este trimestre', ant: 'Trimestre anterior', ant_l: 'trimestre anterior', NOM: 'TRIMESTRE' }
     : mes
       ? { del: 'del mes', en: 'en el mes', esta: 'este mes', ant: 'Mes anterior', ant_l: 'mes anterior', NOM: 'MES' }
@@ -645,6 +666,7 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
       : { del: 'de la quincena', en: 'en la quincena', esta: 'esta quincena', ant: 'Quincena anterior', ant_l: 'quincena anterior', NOM: 'QUINCENA' }
   const inWin = (d) => d >= from && d <= until
   // Un adelanto se escucha antes de salir: la semana que viene y el mes cuentan todas las escuchas.
+  // El año cuenta todas las escuchas guardadas, como la página en directo (sin corte de fecha).
   const sinceIso = semana || mes ? `${PLAYS_SINCE}T00:00:00Z` : `${addDaysYmd(from, -1)}T00:00:00Z`
 
   const [editions, featAll, artistRows, labelRows] = await Promise.all([
@@ -740,7 +762,7 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
 
   // Top 100 de artistas (all-time) y votos de la quincena, con la misma ruta pública.
   const [board, votes] = await Promise.all([
-    fetchCommunityTop('limit=5'),
+    fetchCommunityTop(anio ? 'limit=5&artists=100' : 'limit=5'),
     // La semana que viene: los votos llegan antes del lanzamiento, desde siempre hasta el domingo.
     fetchCommunityTop(semana ? `limit=100&until=${until}` : `limit=100&since=${from}&until=${until}`),
   ])
@@ -772,7 +794,7 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
     loadSelfListenSkip(sb),
   ])
   // Las escuchas se registran desde el 6 oct 2026: un trimestre anterior cuenta todas, no las de sus días.
-  const playsWin = trimestre || mes || semana ? plays : plays.filter((p) => inWin(madridDay(p.created_at)))
+  const playsWin = trimestre || mes || semana || anio ? plays : plays.filter((p) => inWin(madridDay(p.created_at)))
   const featByKey = new Map(feat.filter((f) => f.link_url).map((f) => [normUrl(f.link_url), f]))
   const playCount = new Map()
   for (const p of playsWin) {
@@ -837,6 +859,9 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
     bandcamp_url: f.bandcamp_url ?? null,
   }))
 
+  // Festivales del año: más artistas del Top 100 de artistas en el cartel; a igualdad, el cartel más largo.
+  const festivals = anio ? await loadYearFestivals(sb, from, until, top100) : []
+
   const L = []
   const sec = (title, lines) => {
     if (!lines.length) return
@@ -880,6 +905,10 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
   )
   sec('Países de los artistas con ficha (código ISO)', countries.size ? [ranked(countries, 6).map(([c, n]) => `${c}: ${n}`).join(', ')] : [])
   sec('Exclusivas: tema completo cedido por el artista, se escucha entero gratis en la web', exclusives.map(trackLine))
+  sec(
+    'Festivales del año con más artistas del Top 100 de artistas en el cartel (fecha · sitio · cartel · del Top 100)',
+    festivals.map((f, i) => `${i + 1}. ${f.name} — ${f.date} · ${[f.city, f.country].filter(Boolean).join(', ')} · ${f.lineup} artistas · ${f.top100} del Top 100`),
+  )
 
   const data = L.join('\n')
   const scopeRule = semana
@@ -888,14 +917,16 @@ async function computeQuincena(untilArg, trimestre = null, semana = null, mes = 
 - Si un día concentra casi todo (normalmente el viernes), dilo en el intro.`
     : mes
       ? `- El artículo trata SOLO de los temas con fecha de salida en ${MESES_ES[Number(from.slice(5, 7)) - 1]} de ${from.slice(0, 4)}: qué sale, quién lo firma, qué se escucha y se vota. El mes puede estar aún en curso: los últimos días llegan como adelantos que ya suenan en la web. No digas que el mes ha terminado. Nada de sesiones ni de temas de otros meses.`
+      : anio
+        ? `- El artículo es el balance de ${from.slice(0, 4)}: los temas con fecha de salida en el año, quién los firma, qué se ha escuchado y votado, y los festivales del año. Las escuchas son todas las guardadas en la web hasta hoy (la web las cuenta desde el segundo semestre): no digas que cubren el año entero. «festivals»: 1–2 frases sobre los festivales de la lista, sin repetir cifras.`
       : `- El artículo trata SOLO de los temas que han salido en ${trimestre ? `estos tres meses (${SEASONS[from.slice(5, 7)].es.replace(/^de la |^del /, '')})` : 'estas dos semanas'}: qué ha salido, quién lo firma, qué se ha escuchado y votado. Nada de sesiones, ni de adelantos, ni de lo que saldrá.`
-  const brief = `ARTÍCULO ${trimestre ? 'TRIMESTRAL' : mes ? 'MENSUAL' : semana ? 'DE LA PRÓXIMA SEMANA (A DÍA DE HOY)' : 'QUINCENAL'} DE OPTIMAL BREAKS — DATOS DE LA WEB (fuente única; no inventes ni redondees cifras)
+  const brief = `ARTÍCULO ${anio ? 'ANUAL' : trimestre ? 'TRIMESTRAL' : mes ? 'MENSUAL' : semana ? 'DE LA PRÓXIMA SEMANA (A DÍA DE HOY)' : 'QUINCENAL'} DE OPTIMAL BREAKS — DATOS DE LA WEB (fuente única; no inventes ni redondees cifras)
 ${data}
 
 QUÉ ESCRIBES: SOLO TEXTOS CORTOS
 La página ya pinta los datos con gráficos, carátulas, rankings y fotos. Tú pones la voz: frases de revista musical, con gancho, que digan lo que el gráfico no dice (quién destaca, qué sorprende, qué conviene escuchar).
 ${scopeRule}
-- Un texto por bloque: intro, ${semana ? 'picks, ' : ''}artists, top100, labels, sound, debut. released, played y voted van vacíos: la página los escribe sola con el recuento en directo.
+- Un texto por bloque: intro, ${semana ? 'picks, ' : ''}artists, top100, labels, sound, debut${anio ? ', festivals' : ''}. released, played y voted van vacíos: la página los escribe sola con el recuento en directo.
 - Escuchas y votos cambian cada día: ni en el intro ni en el excerpt digas quién va primero en escuchas o votos.
 - intro: 2 frases como máximo. Los demás: 1–2 frases, 40 palabras como máximo cada uno.
 - No repitas listas ni cifras que ya enseña el gráfico; cita como mucho 1–3 nombres por bloque.
@@ -909,7 +940,7 @@ Devuelve SOLO este JSON:
   "excerpt_es": "1 frase, 150–200 caracteres",
   "excerpt_en": "...",
   "tags": ["${semana ? 'próxima semana' : kind}", "new releases", "breakbeat", "${semana ? 'adelantos' : 'top 100'}", "… 2–4 nombres propios"],
-  "copy_es": { "intro": "", ${semana ? '"picks": "", ' : ''}"released": "", "played": "", "voted": "", "artists": "", "top100": "", "labels": "", "sound": "", "debut": "" },
+  "copy_es": { "intro": "", ${semana ? '"picks": "", ' : ''}"released": "", "played": "", "voted": "", "artists": "", "top100": "", "labels": "", "sound": "", "debut": ""${anio ? ', "festivals": ""' : ''} },
   "copy_en": { mismas claves, en inglés }
 }`
 
@@ -1025,6 +1056,7 @@ Devuelve SOLO este JSON:
     },
     debut: debutantes.slice(0, 24).map((n) => ({ name: n, slug: slugOf(n) })),
     debut_total: debutantes.length,
+    ...(anio ? { festivals } : {}),
   }
 
   // «A día de hoy»: la ficha de la semana no recalcula. Se congela el recuento de la página.
@@ -1045,7 +1077,7 @@ Devuelve SOLO este JSON:
     kind,
     from,
     until,
-    slug: `${semana ? 'proxima-semana' : kind}-breakbeat-${from}-${until}`,
+    slug: anio ? `breakbeat-${from.slice(0, 4)}-en-cifras` : `${semana ? 'proxima-semana' : kind}-breakbeat-${from}-${until}`,
     titleHint: tituloQuincena(from, until, 'es', kind),
     brief,
     // La semana que viene: la selección ya va en el digest; la lista de abajo la duplicaría.
@@ -1062,6 +1094,8 @@ const COPY_KEYS = ['intro', 'picks', 'released', 'played', 'voted', 'artists', '
 function cleanCopy(obj) {
   const out = {}
   for (const k of COPY_KEYS) out[k] = String(obj?.[k] ?? '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
+  // Solo el año: el texto del bloque de festivales.
+  if (obj?.festivals) out.festivals = String(obj.festivals).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
   return out
 }
 
@@ -1072,20 +1106,25 @@ function digestToHtml(digest, lang) {
   const es = lang === 'es'
   const q = digest.kind === 'trimestre'
   const m = digest.kind === 'mes'
+  const y = digest.kind === 'anio'
+  const fests = (digest.festivals || [])
+    .map((f) => `<li>${escHtml(f.name)} — ${escHtml(f.date)}${f.city ? ` — ${escHtml(f.city)}` : ''}</li>`)
+    .join('\n')
   const picks = (digest.picks || [])
     .map((t) => `<li>${escHtml(t.release_date || '')} — ${escHtml(t.artists)} — ${escHtml(t.title)}${t.label ? ` [${escHtml(t.label)}]` : ''}</li>`)
     .join('\n')
   return [
     c.intro ? `<p>${escHtml(c.intro)}</p>` : '',
     picks ? `<h2>${es ? `Los ${digest.picks.length} destacados que vienen` : `The ${digest.picks.length} highlights on the way`}</h2>\n${c.picks ? `<p>${escHtml(c.picks)}</p>\n` : ''}<ul>\n${picks}\n</ul>` : '',
-    h(es ? 'Lo que ha salido' : q ? 'Out this quarter' : m ? 'Out this month' : 'Out this fortnight', c.released),
+    h(es ? 'Lo que ha salido' : y ? 'Out this year' : q ? 'Out this quarter' : m ? 'Out this month' : 'Out this fortnight', c.released),
     h(es ? 'Lo más escuchado' : 'Most played', c.played),
     h(es ? 'Lo más votado' : 'Most voted', c.voted),
     h(es ? 'Quién más ha publicado' : 'Who released the most', c.artists),
     h(es ? 'Estrellas del Top 100 con temas nuevos' : 'Top 100 stars with new music', c.top100),
-    h(es ? (q ? 'Sellos del trimestre' : m ? 'Sellos del mes' : 'Sellos de la quincena') : q ? 'Labels of the quarter' : m ? 'Labels of the month' : 'Labels of the fortnight', c.labels),
+    h(es ? (y ? 'Sellos del año' : q ? 'Sellos del trimestre' : m ? 'Sellos del mes' : 'Sellos de la quincena') : y ? 'Labels of the year' : q ? 'Labels of the quarter' : m ? 'Labels of the month' : 'Labels of the fortnight', c.labels),
     h(es ? 'Radiografía sonora' : 'Sound check', c.sound),
     h(es ? 'Debutantes' : 'Debut artists', c.debut),
+    fests ? `<h2>${es ? 'Los festivales del año' : 'Festivals of the year'}</h2>\n${c.festivals ? `<p>${escHtml(c.festivals)}</p>\n` : ''}<ol>\n${fests}\n</ol>` : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -1180,6 +1219,11 @@ function parseArgs(argv) {
       const next = argv[i + 1]
       out.agenda = next && /^\d{4}-\d{2}-\d{2}$/.test(next) ? argv[++i] : madridDay(Date.now())
     }
+    else if (a === '--anio') {
+      const next = argv[i + 1]
+      out.anio = next && /^\d{4}$/.test(next) ? argv[++i] : madridDay(Date.now()).slice(0, 4)
+    }
+    else if (a === '--textos') out.textos = argv[++i] || ''
     else if (a === '--solo-datos') out.soloDatos = true
     else if (a === '--borrador') out.borrador = true
     else if (a === '--forzar') out.forzar = true
@@ -1224,7 +1268,9 @@ function loadBrief(paths) {
 
 async function mainQuincena(args) {
   console.log(
-    args.trimestre
+    args.anio
+      ? `[blog-agent] Año ${args.anio}: leyendo datos…`
+      : args.trimestre
       ? `[blog-agent] Trimestre ${args.trimestre}: leyendo datos…`
       : args.mes
         ? `[blog-agent] Mes ${args.mes}: leyendo datos…`
@@ -1232,7 +1278,7 @@ async function mainQuincena(args) {
         ? `[blog-agent] Semana que empieza el ${args.semana}: leyendo adelantos…`
         : `[blog-agent] Quincena que acaba el ${args.quincena}: leyendo datos…`,
   )
-  const q = await computeQuincena(args.quincena, args.trimestre || null, args.semana || null, args.mes || null)
+  const q = await computeQuincena(args.quincena, args.trimestre || null, args.semana || null, args.mes || null, args.anio || null)
   const brief = [q.brief, loadBrief(args.briefPaths)].filter(Boolean).join('\n\n---\n\nNOTAS DEL EDITOR:\n')
   if (!q.votesReady) {
     console.warn(`[blog-agent] ${SITE_URL} aún no filtra el Top 100 por fechas: falta desplegar. Sin bloque de votos.`)
@@ -1251,6 +1297,13 @@ async function mainQuincena(args) {
     if (!old?.digest?.copy) throw new Error(`--mantener-textos: ${q.slug} no tiene textos guardados`)
     console.log('[blog-agent] Datos nuevos, mismos textos')
     raw = { ...old, copy_es: old.digest.copy.es, copy_en: old.digest.copy.en }
+  } else if (args.textos) {
+    // Textos ya escritos (JSON con la misma forma que devuelve el modelo): no se llama a OpenAI.
+    const file = resolve(process.cwd(), args.textos)
+    if (!existsSync(file)) throw new Error(`--textos: no existe ${file}`)
+    raw = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+    if (!raw?.copy_es?.intro || !raw?.copy_en?.intro) throw new Error('--textos: faltan copy_es.intro o copy_en.intro')
+    console.log(`[blog-agent] Textos de ${args.textos}`)
   } else {
     console.log('[blog-agent] Redactando…')
     raw = await openAiJson({ system: QUINCENA_SYSTEM, user: brief })
@@ -1266,7 +1319,7 @@ async function mainQuincena(args) {
     content_es: digestToHtml(digest, 'es'),
     content_en: digestToHtml(digest, 'en'),
     category: q.kind === 'semana' ? 'article' : 'ranking',
-    tags: uniqueTags([q.kind === 'semana' ? 'próxima semana' : q.kind, ...(Array.isArray(raw.tags) ? raw.tags : [])]),
+    tags: uniqueTags([q.kind === 'semana' ? 'próxima semana' : q.kind === 'anio' ? q.from.slice(0, 4) : q.kind, ...(Array.isArray(raw.tags) ? raw.tags : [])]),
     author: 'Optimal Breaks',
     is_published: !args.borrador,
     is_featured: false,
@@ -1285,7 +1338,7 @@ async function mainQuincena(args) {
   const result = await upsertBlogPost(row, { refusePublished: !args.forzar })
   console.log(`[blog-agent] ${row.is_published ? 'Publicado' : 'Borrador'} (${result.action}) — ${row.title_es}`)
   console.log(`[blog-agent] ${SITE_URL}/es/blog/${row.slug}`)
-  if (row.is_published && q.kind !== 'semana') syncTemazosPlaylist()
+  if (row.is_published && q.kind !== 'semana' && q.kind !== 'anio') syncTemazosPlaylist()
 }
 
 const AGENDA_SYSTEM = `Eres el editor de Optimal Breaks (revista y archivo de breakbeat, bilingüe ES/EN). Escribes el texto corto del artículo de agenda: las citas de breakbeat de los próximos 14 días. Tono: revista musical, directo, con gancho, cerca de «te los vas a perder» sin usar esa frase como título. No cites el número exacto de eventos (la ficha lo calcula en vivo y cambia). No inventes citas, ciudades ni lineups: solo lo que viene en la lista. Devuelves UN objeto JSON válido y nada más, con esta forma:
@@ -1327,6 +1380,64 @@ function eventLineup(row) {
   for (const n of row.lineup || []) push(n)
   for (const st of row.stages || []) for (const n of st?.lineup || []) push(n)
   return names
+}
+
+/** Nombres sueltos de un cartel: «A vs B», «A b2b B», «A & B» o «Grupo (A & B)» cuentan cada uno. */
+function lineupSingles(names) {
+  const out = []
+  for (const raw of names) {
+    const parts = String(raw || '')
+      .replace(/[()]/g, ' & ')
+      .split(/\s+(?:vs\.?|b2b|b3b|feat\.?|ft\.?|&|\+)\s+/i)
+    for (const p of parts) {
+      const t = p.trim()
+      if (t) out.push(t)
+    }
+  }
+  return out
+}
+
+/**
+ * Festivales del año (artículo `--anio`): los diez con más artistas del Top 100 de artistas
+ * en el cartel; a igualdad, el cartel más largo y, después, el que fue antes. Festival =
+ * `event_type` festival, etiqueta «festival» o «festival»/«fest» en el nombre. Sin cancelados.
+ */
+async function loadYearFestivals(sb, from, until, board) {
+  const next = addDaysYmd(until, 1)
+  const rows = await fetchAllRows(
+    sb,
+    'events',
+    'id,slug,name,date_start,date_end,city,venue,country,lineup,stages,image_url,tags,event_type',
+    (q) => q.gte('date_start', from).lt('date_start', next),
+  )
+  const rankBy = new Map(board.filter((a) => a.rank <= 100).map((a) => [normName(a.name), a.rank]))
+  const out = []
+  for (const row of rows) {
+    if (!row.slug || !row.name || eventCancelled(row.tags)) continue
+    const isFestival =
+      row.event_type === 'festival' ||
+      (row.tags || []).some((t) => tagNorm(t) === 'festival') ||
+      /\bfest(ival)?\b/i.test(row.name)
+    if (!isFestival) continue
+    // Un «A vs B» son dos artistas: el cartel se cuenta nombre a nombre.
+    const lineup = [...new Set(lineupSingles(eventLineup(row)).map(normName).filter(Boolean))]
+    const ranks = [...new Set(lineup.map((n) => rankBy.get(n)).filter(Boolean))].sort((a, b) => a - b)
+    if (!ranks.length) continue
+    out.push({
+      slug: row.slug,
+      name: row.name,
+      date: ymdOf(row.date_start),
+      date_end: ymdOf(row.date_end) && ymdOf(row.date_end) !== ymdOf(row.date_start) ? ymdOf(row.date_end) : null,
+      city: String(row.city || '').trim() || null,
+      country: String(row.country || '').trim() || null,
+      image_url: row.image_url || null,
+      lineup: lineup.length,
+      top100: ranks.length,
+      best_rank: ranks[0],
+    })
+  }
+  out.sort((a, b) => b.top100 - a.top100 || b.lineup - a.lineup || String(a.date).localeCompare(String(b.date)))
+  return out.slice(0, 10)
 }
 
 function eventPlace(row) {
@@ -1579,7 +1690,7 @@ async function main() {
     process.exit(r.status ?? 1)
   }
   if (args.agenda) return mainAgenda(args)
-  if (args.quincena || args.trimestre || args.mes || args.semana) return mainQuincena(args)
+  if (args.quincena || args.trimestre || args.mes || args.semana || args.anio) return mainQuincena(args)
   if (!args.slug || (!args.titleHint && !args.fromJson)) {
     console.error(
       'Uso: node scripts/generar-blog-agente.mjs <slug> "Título ES" [--featured] [--brief archivo.txt] [--no-search] [--json-only] [--save-json] [--from-json [ruta]]',

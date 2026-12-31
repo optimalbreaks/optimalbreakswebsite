@@ -170,9 +170,11 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
   const quarter = storedDigest?.kind === 'trimestre'
   const month = storedDigest?.kind === 'mes'
   const week = storedDigest?.kind === 'semana'
+  // El año en cifras (`anio`): como el trimestre (rankings de 20, cifras guardadas), pero vive en /blog.
+  const year = storedDigest?.kind === 'anio'
   // La próxima semana es «a día de hoy»: foto fija del generador, no se recalcula.
   const live = storedDigest && !week
-    ? await getFortnightLive(storedDigest.from, storedDigest.until, quarter || month ? 20 : 10, { slug: post.slug, publishedAt: post.published_at })
+    ? await getFortnightLive(storedDigest.from, storedDigest.until, quarter || month || year ? 20 : 10, { slug: post.slug, publishedAt: post.published_at })
     : null
   // El mes también recalcula cifras, artistas, sellos, sonido y debutantes (temas con salida en el mes).
   const stats = storedDigest && month
@@ -196,7 +198,7 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
     : ''
   const fortnightWeeks = (() => {
     if (!digest) return ''
-    if (quarter) {
+    if (quarter || year) {
       const month = (iso: string) =>
         new Date(`${iso}T12:00:00Z`).toLocaleDateString(safeLang === 'es' ? 'es-ES' : 'en-GB', { month: 'long', timeZone: 'UTC' })
       return safeLang === 'es'
@@ -452,7 +454,7 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
               stars: digest.top100.slice(0, 6).map((a) => ({ rank: a.rank, name: a.name, track: a.tracks[0]?.title || '', image: abs(a.image_url) })),
             }
           })(),
-          period: quarter ? ('QUARTER' as const) : month ? ('MONTH' as const) : week ? ('WEEK' as const) : undefined,
+          period: year ? ('YEAR' as const) : quarter ? ('QUARTER' as const) : month ? ('MONTH' as const) : week ? ('WEEK' as const) : undefined,
           from: digest.from,
           until: digest.until,
           totals: { ...digest.totals, prev: digest.totals.prev_tracks },
@@ -579,8 +581,8 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
           {digest && (
             <p className="text-[14px] leading-snug mb-3" style={{ fontFamily: "'Courier Prime', monospace" }}>
               {safeLang === 'es'
-                ? `Una playlist con lo mejor ${quarter ? 'del trimestre' : 'de la quincena'}: las exclusivas, lo más escuchado en la web y, después, lo más votado y los temas nuevos de las estrellas del top histórico. Solo temas salidos del ${fortnightRange}.`
-                : `A playlist with the best of the ${quarter ? 'quarter' : 'fortnight'}: exclusives, the most played on the site, then the most voted and new tracks by all-time top stars. Only tracks released ${fortnightRange}.`}
+                ? `Una playlist con lo mejor ${year ? 'del año' : quarter ? 'del trimestre' : 'de la quincena'}: las exclusivas, lo más escuchado en la web y, después, lo más votado y los temas nuevos de las estrellas del top histórico. Solo temas salidos del ${fortnightRange}.`
+                : `A playlist with the best of the ${year ? 'year' : quarter ? 'quarter' : 'fortnight'}: exclusives, the most played on the site, then the most voted and new tracks by all-time top stars. Only tracks released ${fortnightRange}.`}
             </p>
           )}
           <BeatportTopTracks
@@ -594,8 +596,8 @@ export async function ArticlePage({ params }: Props, home: ArticleHome) {
             heading={
               digest
                 ? safeLang === 'es'
-                  ? `LAS ${albumTracks.length} IMPRESCINDIBLES ${quarter ? 'DEL TRIMESTRE' : month ? 'DEL MES' : 'DE LA QUINCENA'}`
-                  : `THE ${quarter ? "QUARTER'S" : month ? "MONTH'S" : "FORTNIGHT'S"} ${albumTracks.length} ESSENTIALS`
+                  ? `LAS ${albumTracks.length} IMPRESCINDIBLES ${year ? 'DEL AÑO' : quarter ? 'DEL TRIMESTRE' : month ? 'DEL MES' : 'DE LA QUINCENA'}`
+                  : `THE ${year ? "YEAR'S" : quarter ? "QUARTER'S" : month ? "MONTH'S" : "FORTNIGHT'S"} ${albumTracks.length} ESSENTIALS`
                 : post.beatport_release_url
                   ? safeLang === 'es' ? 'ESCUCHAR EL ÁLBUM' : 'LISTEN TO THE ALBUM'
                   : safeLang === 'es' ? 'DALE AL PLAY' : 'HIT PLAY'

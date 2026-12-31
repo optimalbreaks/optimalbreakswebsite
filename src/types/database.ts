@@ -1662,11 +1662,29 @@ export interface FortnightDigestCopy {
   debut: string
   /** Solo `semana`: la selección de la casa. */
   picks?: string
+  /** Solo `anio`: el bloque de festivales. */
+  festivals?: string
+}
+
+/** Festival del año (`kind: 'anio'`): cuántos artistas del Top 100 de artistas llevaba el cartel. */
+export interface FortnightDigestFestival {
+  slug: string
+  name: string
+  date: string | null
+  date_end: string | null
+  city: string | null
+  country: string | null
+  image_url: string | null
+  lineup: number
+  top100: number
+  best_rank: number
 }
 
 export interface FortnightDigest {
-  /** Ausente = quincena. `mes` = mes natural (desde oct 2026). `semana` = lo que sale la semana que viene (adelantos). */
-  kind?: 'quincena' | 'mes' | 'trimestre' | 'semana'
+  /** Ausente = quincena. `mes` = mes natural (desde oct 2026). `semana` = lo que sale la semana que viene (adelantos). `anio` = el año natural en cifras (dic 2026); vive en /blog. */
+  kind?: 'quincena' | 'mes' | 'trimestre' | 'semana' | 'anio'
+  /** Solo `anio`: los diez festivales con más artistas del Top 100 en el cartel. */
+  festivals?: FortnightDigestFestival[]
   /** Solo `semana`: temas con el «+» de la cuenta editorial, por orden de salida. */
   picks?: FortnightDigestTrack[]
   /** Solo `semana`: foto fija. Momento del recuento; la ficha no lo recalcula. */

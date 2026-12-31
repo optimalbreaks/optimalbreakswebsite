@@ -311,7 +311,7 @@ export function buildPageVideoCaption(
     first?: string
     excerpt?: string
     /** Resumen de /topreleases. */
-    period?: 'FORTNIGHT' | 'MONTH' | 'QUARTER' | 'WEEK'
+    period?: 'FORTNIGHT' | 'MONTH' | 'QUARTER' | 'WEEK' | 'YEAR'
     artists?: number
     labels?: number
     topPlayed?: string
@@ -403,8 +403,8 @@ export function buildPageVideoCaption(
   if (kind === 'digest') {
     const week = d.period === 'WEEK'
     const p = es
-      ? d.period === 'QUARTER' ? 'del trimestre' : d.period === 'MONTH' ? 'del mes' : week ? 'de la semana que viene' : 'de la quincena'
-      : d.period === 'QUARTER' ? 'quarter' : d.period === 'MONTH' ? 'month' : week ? 'next week' : 'fortnight'
+      ? d.period === 'YEAR' ? 'del año' : d.period === 'QUARTER' ? 'del trimestre' : d.period === 'MONTH' ? 'del mes' : week ? 'de la semana que viene' : 'de la quincena'
+      : d.period === 'YEAR' ? 'year' : d.period === 'QUARTER' ? 'quarter' : d.period === 'MONTH' ? 'month' : week ? 'next week' : 'fortnight'
     return [
       es ? `📊 El breakbeat ${p}, en datos.` : `📊 The ${p} in breakbeat, in numbers.`,
       d.title || null,

@@ -163,6 +163,41 @@ const MONTH = {
   },
 }
 
+/** El año natural en cifras (`kind: 'anio'`, dic 2026). */
+const YEAR = {
+  es: {
+    fortnight: 'AÑO',
+    prev: 'año anterior',
+    labelsTitle: 'Sellos del año',
+    playAll: (n: number) => `▶ ESCUCHAR EL AÑO · ${n} TEMAS`,
+  },
+  en: {
+    fortnight: 'YEAR',
+    prev: 'previous year',
+    released: 'Most played this year',
+    labelsTitle: 'Labels of the year',
+    playAll: (n: number) => `▶ PLAY THE YEAR · ${n} TRACKS`,
+  },
+}
+
+/** Solo el año: los festivales con más artistas del top histórico de artistas en el cartel. */
+const FESTIVALS = {
+  es: {
+    title: 'Los festivales del año',
+    line: 'Los diez festivales con más artistas del top histórico en el cartel.',
+    note: (lineup: number, top: number) => `${lineup} artistas en el cartel · ${top} del top histórico`,
+    cta: 'Todos los festivales y las fiestas, con su cartel, están en la agenda.',
+    btn: 'VER LA AGENDA →',
+  },
+  en: {
+    title: 'Festivals of the year',
+    line: 'The ten festivals with the most all-time top artists on the bill.',
+    note: (lineup: number, top: number) => `${lineup} artists on the bill · ${top} from the all-time top`,
+    cta: 'Every festival and club night, with its line-up, is on the agenda.',
+    btn: 'SEE THE AGENDA →',
+  },
+}
+
 /** Lo que sale la semana que viene: todo son adelantos y los números son de antes del lanzamiento. */
 const WEEK = {
   es: {
@@ -463,6 +498,37 @@ function Bars({ rows, lang, base }: { rows: { name: string; slug: string | null;
           </div>
           <div className="h-4 border-[2px] border-[var(--ink)] bg-[var(--paper)]">
             <div className="h-full bg-[var(--ink)]" style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Festivales del año: cartel, puesto, fecha y sitio, y una barra con los artistas del top histórico que llevaba. */
+function FestivalRows({ festivals, lang }: { festivals: NonNullable<Digest['festivals']>; lang: Locale }) {
+  const max = Math.max(1, ...festivals.map((f) => f.top100))
+  return (
+    <div className="border-[3px] border-[var(--ink)] bg-[var(--paper)]">
+      {festivals.map((f, i) => (
+        <div key={f.slug} className="flex gap-3 sm:gap-4 p-3 sm:p-4 border-b-[3px] border-[var(--ink)]/10 last:border-b-0">
+          <div className="relative w-16 sm:w-20 shrink-0 self-start">
+            <CardThumbnail src={f.image_url} alt={f.name} aspectClass="aspect-square" frameClass="border-[3px] border-[var(--ink)]" sizes="80px" />
+            <span className="absolute top-1 left-1 bg-[var(--red)] text-white border-[2px] border-[var(--ink)] px-1.5 text-[12px] font-black" style={display}>{i + 1}</span>
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="text-[14px] sm:text-[16px] font-black uppercase leading-tight" style={display}>
+              <Link href={`/${lang}/events/${f.slug}`} className="underline decoration-[var(--red)] underline-offset-2 hover:text-[var(--red)]">
+                {f.name}
+              </Link>
+            </div>
+            <div className="text-[12px] text-[var(--dim)] mt-1" style={mono}>
+              {[shortDate(f.date, lang), f.city].filter(Boolean).join(' · ')}
+            </div>
+            <div className="text-[12px] mt-2 mb-1" style={mono}>{FESTIVALS[lang].note(f.lineup, f.top100)}</div>
+            <div className="h-4 border-[2px] border-[var(--ink)] bg-[var(--paper)]">
+              <div className="h-full bg-[var(--ink)]" style={{ width: `${Math.max(4, (f.top100 / max) * 100)}%` }} />
+            </div>
           </div>
         </div>
       ))}
@@ -963,7 +1029,9 @@ export default function FortnightDigest({
 }) {
   const week = d.kind === 'semana'
   const t =
-    d.kind === 'trimestre'
+    d.kind === 'anio'
+      ? { ...T[lang], ...YEAR[lang] }
+      : d.kind === 'trimestre'
       ? { ...T[lang], ...QUARTER[lang] }
       : d.kind === 'mes'
         ? { ...T[lang], ...MONTH[lang] }
@@ -1151,6 +1219,13 @@ export default function FortnightDigest({
             label={user ? t.voteUserBtn : t.voteGuestBtn}
             href={accountHref('/mi-cuenta/tracks')}
           />
+        </Section>
+      )}
+
+      {d.festivals && d.festivals.length > 0 && (
+        <Section title={FESTIVALS[lang].title} copy={copy.festivals || FESTIVALS[lang].line}>
+          <FestivalRows festivals={d.festivals} lang={lang} />
+          <Cta text={FESTIVALS[lang].cta} label={FESTIVALS[lang].btn} href={`/${lang}/agenda`} />
         </Section>
       )}
 
