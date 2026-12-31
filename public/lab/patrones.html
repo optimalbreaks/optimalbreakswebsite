@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patrones de breakbeat</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Borrador interno de Optimal Breaks: doce patrones de batería de la familia del breakbeat para oír y corregir.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;900&family=Courier+Prime:wght@400;700&family=Special+Elite&display=swap">
+<style>
+/* Plan: papel de la web de Optimal Breaks, tinta negra, cajas con sombra dura. Una columna de tarjetas; cada tarjeta = un ritmo con su reloj y su rejilla. */
+:root{color-scheme:light;--papel:#e8dcc8;--papel2:#d9ccb4;--claro:#f6efe0;--tinta:#1a1a1a;--rojo:#d62828;--aviso:#f7e733;--gris:#6d6557;
+--titular:"Unbounded","Arial Black",Impact,sans-serif;--mono:"Courier Prime","Courier New",monospace;--texto:"Special Elite","Courier New",monospace}
+*{box-sizing:border-box}
+html{background:var(--papel)}
+body{margin:0;background:var(--papel);color:var(--tinta);font-family:var(--texto);font-size:16px;line-height:1.5}
+main{max-width:1020px;margin:0 auto;padding:0 16px 56px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--titular);text-wrap:balance;margin:0;line-height:1.1}
+a{color:var(--tinta)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.caja{background:var(--claro);border:3px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.franja{background:var(--rojo);height:18px}
+.cinta{height:14px;background:repeating-linear-gradient(135deg,var(--aviso) 0 14px,var(--tinta) 14px 28px);border-block:2px solid var(--tinta)}
+.cabecera{padding:28px 0 0;display:flex;flex-direction:column;gap:14px}
+.etiqueta{align-self:flex-start;background:var(--aviso);border:2px solid var(--tinta);box-shadow:3px 3px 0 var(--tinta);padding:2px 10px;font-family:var(--mono);font-weight:700;letter-spacing:.18em;font-size:13px}
+h1{font-size:clamp(30px,6vw,56px);font-weight:900;letter-spacing:-.02em}
+h1 span{background:linear-gradient(transparent 62%,var(--aviso) 62%)}
+.entrada{max-width:66ch;font-size:17px;margin:0}
+</style>
+<div class="franja"></div><div class="cinta"></div>
+<main>
+<header class="cabecera">
+  <div class="etiqueta">OPTIMAL BREAKS · BORRADOR PARA REVISAR</div>
+  <h1>Patrones de <span>breakbeat</span></h1>
+  <p class="entrada">Doce ritmos de la familia del break, cada uno a su tempo. Cada patrón son dos compases: 32 pasos. Dale a <b>Oír</b> para escucharlo, toca una casilla para poner o quitar un golpe y, cuando termines, copia los patrones al final de la página.</p>
+</header>
+
+<style>
+.guia{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.guia section{padding:14px 16px}
+.guia h2{font-size:15px;margin-bottom:8px}
+.guia p,.guia ul{margin:0;font-size:15px}
+.guia ul{padding-left:18px}
+.chip{display:inline-block;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;padding:1px 8px;border:2px solid var(--tinta);white-space:nowrap}
+.chip.medido{background:#b9dd6a}.chip.contrastado{background:#a9c8ff}.chip.propuesta{background:#ffc38a}
+</style>
+<div class="guia">
+  <section class="caja">
+    <h2>El esqueleto común</h2>
+    <p>Casi toda la familia comparte lo mismo: bombo en el 1 y en el «y» del 3 (pasos 1 y 11) y caja en el 2 y el 4 (pasos 5 y 13). De un estilo a otro cambian el tempo, el swing, los bombos de más, las fantasmas y lo que hace el charles.</p>
+  </section>
+  <section class="caja">
+    <h2>Cuánto fiarse de cada uno</h2>
+    <ul>
+      <li><span class="chip medido">MEDIDO</span> sacado de la grabación.</li>
+      <li><span class="chip contrastado">CONTRASTADO</span> coincide con guías de producción.</li>
+      <li><span class="chip propuesta">PROPUESTA</span> versión típica sin fuente con rejilla: es lo que más hay que revisar.</li>
+    </ul>
+  </section>
+  <section class="caja">
+    <h2>Sobre el sonido</h2>
+    <p>Suena una caja de ritmos muy sencilla hecha en la propia página. Sirve para comprobar dónde cae cada golpe, no para juzgar el sonido final de los reels.</p>
+  </section>
+</div>
+
+<style>
+#lista{display:flex;flex-direction:column;gap:28px}
+.ritmo{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.ritmo .arriba{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start}
+.ritmo .num{font-family:var(--titular);font-weight:900;font-size:34px;line-height:1;min-width:1.6em}
+.ritmo .titulo{flex:1 1 260px;display:flex;flex-direction:column;gap:6px}
+.ritmo h3{font-size:22px;font-weight:900}
+.ritmo .sub{font-family:var(--mono);font-size:14px;color:var(--gris)}
+.ritmo .dist{margin:0;max-width:64ch;font-size:15px}
+.ritmo .fuente{margin:0;font-size:13px;color:var(--gris);max-width:80ch}
+.reloj{flex:0 0 auto;width:132px;height:132px}
+.mandos{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.boton{background:var(--tinta);color:var(--claro);border:3px solid var(--tinta);padding:6px 16px;font-family:var(--mono);font-weight:700;letter-spacing:.08em;box-shadow:3px 3px 0 var(--rojo)}
+.boton.suena{background:var(--rojo)}
+.boton.flojo{background:var(--claro);color:var(--tinta);box-shadow:3px 3px 0 var(--tinta)}
+.campo{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:14px}
+.campo input[type=number]{width:68px;font:inherit;padding:4px 6px;border:2px solid var(--tinta);background:#fff}
+.nota{display:flex;flex-direction:column;gap:4px;font-family:var(--mono);font-size:13px}
+.nota input{font:inherit;font-size:15px;padding:6px 8px;border:2px solid var(--tinta);background:#fff;width:100%}
+.rejilla-caja{overflow-x:auto;padding:4px 2px 8px}
+.rejilla{display:grid;grid-template-columns:96px repeat(32,max-content);gap:3px 2px;align-items:center;width:max-content}
+.rejilla .fila{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.04em;padding-right:6px}
+.rejilla .cab{font-family:var(--mono);font-size:11px;font-weight:700;height:16px;white-space:nowrap}
+.c{width:20px;height:22px;padding:0;border:1.5px solid #b9ad95;background:var(--papel2)}
+.c.b4{margin-left:5px}.c.b17{margin-left:12px}
+.cab.b4{margin-left:5px}.cab.b17{margin-left:12px}
+.c.on{background:var(--col);border-color:var(--tinta)}
+.c.on.hueco{background:#fff;border:3px solid var(--col)}
+.c.cursor{box-shadow:0 0 0 2px var(--aviso),0 0 0 3.5px var(--tinta)}
+.cambiado{font-family:var(--mono);font-size:12px;font-weight:700;background:var(--aviso);border:2px solid var(--tinta);padding:0 6px}
+.solo-lectura{padding:12px 16px;background:var(--aviso);font-size:15px}
+.plano{margin:0;padding:6px 2px 8px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.5}
+</style>
+<div id="lista" aria-live="off">
+<!--ESTATICO-->
+<div class="caja solo-lectura"><b>Estás viendo la versión de solo lectura.</b> Para oír los ritmos y corregirlos, abre esta página en el navegador del móvil o del ordenador (Chrome o Safari), no en la vista previa de archivos.</div>
+<article class="caja ritmo"><div class="arriba"><div class="num">01</div><div class="titulo"><h3>Break de funk</h3><div class="sub">El Amen · The Winstons, 1969 · 136 BPM · swing 50% · <span class="chip medido">MEDIDO</span></div><p class="dist">El origen de todo. Bombo doble antes del 4, fantasmas alrededor de la caja y ride en corcheas.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■·■· ···· ··■■ ···· | ■·■· ···· ··■■ ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···■ ·■·· ···■ | ···· ···■ ·■·· ···■
+RIDE       ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">Compases 1 y 2 del Amen, medidos sobre la grabación para el reel del Amen. MusicRadar lo programa a 137 BPM con el ride de principio a fin.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">02</div><div class="titulo"><h3>Hip hop / boom bap</h3><div class="sub">Nueva York, finales de los 80 y los 90 · 90 BPM · swing 58% · <span class="chip contrastado">CONTRASTADO</span></div><p class="dist">El mismo break, mucho más lento y con swing: el bombo del paso 8 llega tarde a propósito.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ···■ ··■· ···· | ■·■· ···■ ··■· ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+CHARLES    ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">Bombo 1, 8 y 11, caja 5 y 13 y charles en corcheas (audio.com). Tempo alrededor de 93 y swing en las semicorcheas (Native Instruments). El bombo de más del segundo compás es su variación.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">03</div><div class="titulo"><h3>Electro y Miami bass</h3><div class="sub">Caja de ritmos 808 · años 80 · 127 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">Todo máquina y sin swing: bombo 808 largo y sincopado, charles en semicorcheas y palmas con la caja.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO 808  ■··■ ··■· ··■· ···· | ■··■ ··■· ··■· ·■··
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+PALMAS     ···· ···· ···· ···· | ···· ···· ···· ■···
+CHARLES    ■■■■ ■■■■ ■■■■ ■■■■ | ■■■■ ■■■■ ■■■■ ■■■·
+ABIERTO    ···· ···· ···· ···· | ···· ···· ···· ···■
+</pre><p class="fuente">De MusicRadar salen la caja solo en el 2 y el 4, el charles en semicorcheas, las palmas doblando la última caja y el abierto en la última semicorchea. La colocación del bombo es propuesta mía.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">04</div><div class="titulo"><h3>Breakbeat hardcore</h3><div class="sub">Rave británica · 1990–1992 · 145 BPM · swing 50% · <span class="chip contrastado">CONTRASTADO</span></div><p class="dist">Un break de funk acelerado con un bombo de máquina a negras por debajo.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO 4×4  ■··· ■··· ■··· ■··· | ■··· ■··· ■··· ■···
+BOMBO      ■·■· ···· ··■■ ···· | ■·■· ···· ··■■ ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···■ ·■·· ···■ | ···· ···■ ·■·· ···■
+CHARLES    ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">MusicRadar: breaks acelerados y apilados, con un bombo 808 a negras y charles de 909. Aquí el break es el Amen; cada tema usaba el suyo.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">05</div><div class="titulo"><h3>Jungle</h3><div class="sub">Londres · 1992–1995 · 165 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">El Amen troceado y más rápido. En el segundo compás la caja se desplaza y descoloca el ritmo.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■·■· ···· ··■■ ···· | ■·■· ···· ··■· ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ··■·
+FANTASMA   ···· ···■ ·■·· ···■ | ···· ···■ ·■·· ····
+RIDE       ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">Compases 1 y 3 del Amen medidos sobre la grabación (el 3 es el de la caja desplazada). Qué trozos se usan y en qué orden cambia de un tema a otro: esta combinación es propuesta mía.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">06</div><div class="titulo"><h3>Drum and bass</h3><div class="sub">El two-step · 174 BPM · swing 50% · <span class="chip contrastado">CONTRASTADO</span></div><p class="dist">El break reducido a lo mínimo: dos bombos y dos cajas por compás, muy rápido.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ···· ··■· ···· | ■··· ···· ··■· ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···· ···· ···■ | ···· ···· ···· ···■
+CHARLES    ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">Bombo en 1 y 11 y caja en el 2 y el 4, alrededor de 170–175 (MusicRadar, Loopcloud). Fantasmas flojas al final del compás (Attack Magazine).</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">07</div><div class="titulo"><h3>Big beat</h3><div class="sub">Reino Unido · 1996–1998 · 115 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">Break de funk lento y gordo, con un bombo pegado delante de la caja.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··■ ···· ··■· ···· | ■··■ ···· ··■■ ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···■ ···· ···■ | ···· ···■ ···· ···■
+CHARLES    ■·■· ■·■· ■·■· ■·■· | ■·■· ■·■· ■·■· ■·■·
+</pre><p class="fuente">Sin fuente con rejilla. Versión típica mía a partir del break de funk.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">08</div><div class="titulo"><h3>Florida breaks</h3><div class="sub">Orlando y Tampa · años 90 · 132 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">Bombo 808 grave, palmas con la caja y charles muy presente.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO 808  ■··· ···■ ··■· ···· | ■··· ···■ ··■■ ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+PALMAS     ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+CHARLES    ■■■■ ■■■■ ■■■■ ■■■■ | ■■■■ ■■■■ ■■■■ ■■■■
+ABIERTO    ··■· ··■· ··■· ··■· | ··■· ··■· ··■· ··■·
+</pre><p class="fuente">Sin fuente con rejilla. Versión típica mía.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">09</div><div class="titulo"><h3>Nu skool breaks</h3><div class="sub">Londres · 1996–2002 · 132 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">Seco y con huecos: pocos golpes y un bombo de más en el segundo compás.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ···· ··■· ···· | ■··· ··■· ··■· ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···· ···· ···■ | ···· ···· ···· ···■
+CHARLES    ··■· ··■· ··■· ··■· | ··■· ··■· ··■· ··■·
+</pre><p class="fuente">Sin fuente con rejilla. El bombo y la caja siguen lo medido en temas actuales de breaks; el charles es propuesta mía.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">10</div><div class="titulo"><h3>Breakbeat andaluz</h3><div class="sub">Andalucía · de 1998 a hoy · 138 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">Bombo y caja contundentes, tres bombos por compás y un shaker empujando.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ··■· ··■· ···· | ■··· ··■· ··■· ·■··
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+SHAKER     ■■■■ ■■■■ ■■■■ ■■■■ | ■■■■ ■■■■ ■■■■ ■■■■
+</pre><p class="fuente">Bombo 1, 7 y 11 y caja 5 y 13 medidos en «Magic Mushroom» (Godino); el bombo del paso 14 del segundo compás, en «6 Stars» (Guau). El shaker es propuesta mía.</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">11</div><div class="titulo"><h3>UK garage / 2-step</h3><div class="sub">Londres · 1997–2001 · 130 BPM · swing 62% · <span class="chip contrastado">CONTRASTADO</span></div><p class="dist">Mismo esqueleto, pero con mucho swing: abierto a contratiempo y charles cerrado en las semicorcheas pares.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ···· ··■· ···· | ■··· ···· ··■· ····
+PALMAS     ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+ABIERTO    ··■· ··■· ··■· ··■· | ··■· ··■· ··■· ··■·
+CHARLES    ···■ ···■ ···■ ···■ | ···■ ···■ ···■ ···■
+</pre><p class="fuente">Bombo en 1 y 11 (Reason Studios); caja en 5 y 13, abierto en 3, 7, 11 y 15 y cerrado en las semicorcheas pares con mucho swing (Elektronauts); alrededor de 130 BPM (Native Instruments).</p></article>
+<article class="caja ritmo"><div class="arriba"><div class="num">12</div><div class="titulo"><h3>Progressive breaks</h3><div class="sub">Finales de los 90 · 128 BPM · swing 50% · <span class="chip propuesta">PROPUESTA</span></div><p class="dist">El esqueleto desnudo, recto e hipnótico, con shaker continuo.</p></div></div>
+<pre class="plano">           1.1  1.2  1.3  1.4  | 2.1  2.2  2.3  2.4
+BOMBO      ■··· ···· ··■· ···· | ■··· ···· ··■· ····
+CAJA       ···· ■··· ···· ■··· | ···· ■··· ···· ■···
+FANTASMA   ···· ···· ···· ···· | ···· ···· ···· ···■
+SHAKER     ■■■■ ■■■■ ■■■■ ■■■■ | ■■■■ ■■■■ ■■■■ ■■■■
+ABIERTO    ··■· ··■· ··■· ··■· | ··■· ··■· ··■· ··■·
+</pre><p class="fuente">Sin fuente con rejilla. Versión típica mía.</p></article>
+<!--/ESTATICO-->
+</div>
+
+<style>
+.final{padding:18px;display:flex;flex-direction:column;gap:12px}
+.final h2{font-size:20px}
+.final p{margin:0;max-width:66ch}
+#salida{width:100%;min-height:300px;font-family:var(--mono);font-size:13px;line-height:1.45;padding:10px;border:2px solid var(--tinta);background:#fff;color:var(--tinta);white-space:pre}
+#aviso-copia{font-family:var(--mono);font-size:14px;min-height:1.4em}
+</style>
+<section class="caja final">
+  <h2>Copia los patrones</h2>
+  <p>Aquí está todo en texto, con lo que hayas cambiado ya incluido y marcado. Cópialo y mándalo de vuelta: con eso se dibujan los reels.</p>
+  <div class="mandos">
+    <button class="boton" id="copiar" type="button">COPIAR TODO</button>
+    <span id="aviso-copia" role="status"></span>
+  </div>
+  <textarea id="salida" readonly aria-label="Los doce patrones en texto"></textarea>
+</section>
+</main>
+
+<script>
+// ---------- Datos: cada ritmo, dos compases (pasos 1..32). swing 50 = recto.
+const C8 = Array.from({length:16},(_,i)=>2*i+1), C16 = Array.from({length:32},(_,i)=>i+1);
+const PARES = Array.from({length:8},(_,i)=>4*i+4), CONTRA = Array.from({length:8},(_,i)=>4*i+3);
+const INST = {
+  bombo:{n:'BOMBO',c:'#d62828'}, b808:{n:'BOMBO 808',c:'#d62828'}, b4:{n:'BOMBO 4×4',c:'#8f1717'},
+  caja:{n:'CAJA',c:'#1d4ed8'}, fant:{n:'FANTASMA',c:'#7b2ff7',hueco:true}, palmas:{n:'PALMAS',c:'#e91e8c'},
+  charles:{n:'CHARLES',c:'#6f9200'}, abierto:{n:'ABIERTO',c:'#e85d04'}, ride:{n:'RIDE',c:'#0891b2'}, shaker:{n:'SHAKER',c:'#a07800'}
+};
+const PATRONES = [
+ {id:'funk', n:'Break de funk', sub:'El Amen · The Winstons, 1969', bpm:136, swing:50, conf:'medido',
+  dist:'El origen de todo. Bombo doble antes del 4, fantasmas alrededor de la caja y ride en corcheas.',
+  fuente:'Compases 1 y 2 del Amen, medidos sobre la grabación para el reel del Amen. MusicRadar lo programa a 137 BPM con el ride de principio a fin.',
+  enlaces:[['MusicRadar: Amen-style break','https://www.musicradar.com/tuition/tech/how-to-program-an-amen-style-break-637374']],
+  filas:{bombo:[1,3,11,12,17,19,27,28], caja:[5,13,21,29], fant:[8,10,16,24,26,32], ride:C8}},
+ {id:'boombap', n:'Hip hop / boom bap', sub:'Nueva York, finales de los 80 y los 90', bpm:90, swing:58, conf:'contrastado',
+  dist:'El mismo break, mucho más lento y con swing: el bombo del paso 8 llega tarde a propósito.',
+  fuente:'Bombo 1, 8 y 11, caja 5 y 13 y charles en corcheas (audio.com). Tempo alrededor de 93 y swing en las semicorcheas (Native Instruments). El bombo de más del segundo compás es su variación.',
+  enlaces:[['audio.com: drum patterns','https://audio.com/blog/drum-patterns'],['Native Instruments: boom bap','https://www.native-instruments.com/blogs/blog/what-is-boom-bap']],
+  filas:{bombo:[1,8,11,17,19,24,27], caja:[5,13,21,29], charles:C8}},
+ {id:'electro', n:'Electro y Miami bass', sub:'Caja de ritmos 808 · años 80', bpm:127, swing:50, conf:'propuesta',
+  dist:'Todo máquina y sin swing: bombo 808 largo y sincopado, charles en semicorcheas y palmas con la caja.',
+  fuente:'De MusicRadar salen la caja solo en el 2 y el 4, el charles en semicorcheas, las palmas doblando la última caja y el abierto en la última semicorchea. La colocación del bombo es propuesta mía.',
+  enlaces:[['MusicRadar: classic electro drums','https://www.musicradar.com/how-to/how-to-program-a-classic-electro-drum-track']],
+  filas:{b808:[1,4,7,11,17,20,23,27,30], caja:[5,13,21,29], palmas:[29], charles:C16.filter(s=>s!==32), abierto:[32]}},
+ {id:'hardcore', n:'Breakbeat hardcore', sub:'Rave británica · 1990–1992', bpm:145, swing:50, conf:'contrastado',
+  dist:'Un break de funk acelerado con un bombo de máquina a negras por debajo.',
+  fuente:'MusicRadar: breaks acelerados y apilados, con un bombo 808 a negras y charles de 909. Aquí el break es el Amen; cada tema usaba el suyo.',
+  enlaces:[['MusicRadar: rave breakbeat por capas','https://www.musicradar.com/tuition/tech/how-to-build-a-layered-90s-style-rave-breakbeat-636596']],
+  filas:{b4:[1,5,9,13,17,21,25,29], bombo:[1,3,11,12,17,19,27,28], caja:[5,13,21,29], fant:[8,10,16,24,26,32], charles:C8}},
+ {id:'jungle', n:'Jungle', sub:'Londres · 1992–1995', bpm:165, swing:50, conf:'propuesta',
+  dist:'El Amen troceado y más rápido. En el segundo compás la caja se desplaza y descoloca el ritmo.',
+  fuente:'Compases 1 y 3 del Amen medidos sobre la grabación (el 3 es el de la caja desplazada). Qué trozos se usan y en qué orden cambia de un tema a otro: esta combinación es propuesta mía.',
+  enlaces:[['MusicRadar: jungle y drum and bass','https://www.musicradar.com/how-to/how-to-program-6-different-jungle-and-drum-n-bass-grooves']],
+  filas:{bombo:[1,3,11,12,17,19,27], caja:[5,13,21,31], fant:[8,10,16,24,26], ride:C8}},
+ {id:'dnb', n:'Drum and bass', sub:'El two-step', bpm:174, swing:50, conf:'contrastado',
+  dist:'El break reducido a lo mínimo: dos bombos y dos cajas por compás, muy rápido.',
+  fuente:'Bombo en 1 y 11 y caja en el 2 y el 4, alrededor de 170–175 (MusicRadar, Loopcloud). Fantasmas flojas al final del compás (Attack Magazine).',
+  enlaces:[['MusicRadar: seis ritmos','https://www.musicradar.com/how-to/how-to-program-6-different-jungle-and-drum-n-bass-grooves'],['Attack: drum and bass','https://attackmagazine.com/?p=1385']],
+  filas:{bombo:[1,11,17,27], caja:[5,13,21,29], fant:[16,32], charles:C8}},
+ {id:'bigbeat', n:'Big beat', sub:'Reino Unido · 1996–1998', bpm:115, swing:50, conf:'propuesta',
+  dist:'Break de funk lento y gordo, con un bombo pegado delante de la caja.',
+  fuente:'Sin fuente con rejilla. Versión típica mía a partir del break de funk.',
+  enlaces:[],
+  filas:{bombo:[1,4,11,17,20,27,28], caja:[5,13,21,29], fant:[8,16,24,32], charles:C8}},
+ {id:'florida', n:'Florida breaks', sub:'Orlando y Tampa · años 90', bpm:132, swing:50, conf:'propuesta',
+  dist:'Bombo 808 grave, palmas con la caja y charles muy presente.',
+  fuente:'Sin fuente con rejilla. Versión típica mía.',
+  enlaces:[],
+  filas:{b808:[1,8,11,17,24,27,28], caja:[5,13,21,29], palmas:[5,13,21,29], charles:C16, abierto:CONTRA}},
+ {id:'nuskool', n:'Nu skool breaks', sub:'Londres · 1996–2002', bpm:132, swing:50, conf:'propuesta',
+  dist:'Seco y con huecos: pocos golpes y un bombo de más en el segundo compás.',
+  fuente:'Sin fuente con rejilla. El bombo y la caja siguen lo medido en temas actuales de breaks; el charles es propuesta mía.',
+  enlaces:[],
+  filas:{bombo:[1,11,17,23,27], caja:[5,13,21,29], fant:[16,32], charles:CONTRA}},
+ {id:'andaluz', n:'Breakbeat andaluz', sub:'Andalucía · de 1998 a hoy', bpm:138, swing:50, conf:'propuesta',
+  dist:'Bombo y caja contundentes, tres bombos por compás y un shaker empujando.',
+  fuente:'Bombo 1, 7 y 11 y caja 5 y 13 medidos en «Magic Mushroom» (Godino); el bombo del paso 14 del segundo compás, en «6 Stars» (Guau). El shaker es propuesta mía.',
+  enlaces:[],
+  filas:{bombo:[1,7,11,17,23,27,30], caja:[5,13,21,29], shaker:C16}},
+ {id:'garage', n:'UK garage / 2-step', sub:'Londres · 1997–2001', bpm:130, swing:62, conf:'contrastado',
+  dist:'Mismo esqueleto, pero con mucho swing: abierto a contratiempo y charles cerrado en las semicorcheas pares.',
+  fuente:'Bombo en 1 y 11 (Reason Studios); caja en 5 y 13, abierto en 3, 7, 11 y 15 y cerrado en las semicorcheas pares con mucho swing (Elektronauts); alrededor de 130 BPM (Native Instruments).',
+  enlaces:[['Reason Studios: UK garage','https://www.reasonstudios.com/news/post/how-to-make-uk-garage'],['Elektronauts: patrones de 2-step','https://www.elektronauts.com/t/uk-garage-2step-drum-patterns-fx/50529?page=2']],
+  filas:{bombo:[1,11,17,27], palmas:[5,13,21,29], abierto:CONTRA, charles:PARES}},
+ {id:'progressive', n:'Progressive breaks', sub:'Finales de los 90', bpm:128, swing:50, conf:'propuesta',
+  dist:'El esqueleto desnudo, recto e hipnótico, con shaker continuo.',
+  fuente:'Sin fuente con rejilla. Versión típica mía.',
+  enlaces:[],
+  filas:{bombo:[1,11,17,27], caja:[5,13,21,29], fant:[32], shaker:C16, abierto:CONTRA}}
+];
+const CONF = {medido:'MEDIDO', contrastado:'CONTRASTADO', propuesta:'PROPUESTA'};
+const CLAVE = 'ob-patrones-breakbeat-v1';
+
+// ---------- Estado (lo que se ha tocado): se guarda en el navegador y sobrevive a una recarga de la página.
+let estado = {};
+function defecto(p){ const f={}; for(const k in p.filas) f[k]=[...p.filas[k]]; return {bpm:p.bpm, swing:p.swing, nota:'', filas:f}; }
+function carga(previo){
+  let g = previo && previo.p ? previo.p : null;
+  if(!g){ try{ g = JSON.parse(localStorage.getItem(CLAVE)||'null'); }catch(e){ g=null; } }
+  for(const p of PATRONES){
+    const d = defecto(p), s = g && g[p.id];
+    if(s){ d.bpm = +s.bpm||d.bpm; d.swing = +s.swing||d.swing; d.nota = String(s.nota||'');
+      for(const k in d.filas) if(s.filas && Array.isArray(s.filas[k])) d.filas[k] = s.filas[k].filter(n=>n>=1&&n<=32); }
+    estado[p.id] = d;
+  }
+}
+function guarda(){ try{ localStorage.setItem(CLAVE, JSON.stringify(estado)); }catch(e){} }
+function igual(a,b){ return a.length===b.length && [...a].sort((x,y)=>x-y).join()===[...b].sort((x,y)=>x-y).join(); }
+function cambiado(p){ const e=estado[p.id]; if(e.bpm!==p.bpm||e.swing!==p.swing) return true; for(const k in p.filas) if(!igual(e.filas[k],p.filas[k])) return true; return false; }
+
+// ---------- Dibujo
+const lista = document.getElementById('lista');
+function celdaClase(s){ return 'c'+(s===17?' b17':(s%4===1&&s>1?' b4':'')); }
+function pinta(){
+  lista.innerHTML = '';
+  PATRONES.forEach((p,i)=>{
+    const e = estado[p.id], art = document.createElement('article');
+    art.className = 'caja ritmo'; art.id = 'r-'+p.id;
+    const enl = p.enlaces.map(([t,u])=>`<a href="${u}">${t}</a>`).join(' · ');
+    let h = `<div class="arriba"><div class="num">${String(i+1).padStart(2,'0')}</div>
+      <div class="titulo"><h3>${p.n} <span class="cambiado" id="cam-${p.id}" hidden>CAMBIADO</span></h3>
+      <div class="sub">${p.sub} · <span class="chip ${p.conf}">${CONF[p.conf]}</span></div>
+      <p class="dist">${p.dist}</p></div>
+      <svg class="reloj" id="rel-${p.id}" viewBox="0 0 132 132" role="img" aria-label="El patrón dibujado en círculo"></svg></div>
+      <div class="mandos">
+        <button class="boton" type="button" id="oir-${p.id}" data-oir="${p.id}">OÍR</button>
+        <label class="campo" for="bpm-${p.id}">BPM <input type="number" id="bpm-${p.id}" min="60" max="200" step="1" value="${e.bpm}" data-bpm="${p.id}"></label>
+        <label class="campo" for="sw-${p.id}">SWING % <input type="number" id="sw-${p.id}" min="50" max="75" step="1" value="${e.swing}" data-sw="${p.id}"></label>
+        <button class="boton flojo" type="button" data-reset="${p.id}">VOLVER AL ORIGINAL</button>
+      </div>
+      <div class="rejilla-caja"><div class="rejilla" id="rej-${p.id}"><div></div>`;
+    for(let s=1;s<=32;s++){ const lab = s%4===1 ? `${s<=16?1:2}.${((s-1)%16)/4+1}` : ''; h += `<div class="cab ${celdaClase(s).slice(1).trim()}">${lab}</div>`; }
+    for(const k in p.filas){
+      const ins = INST[k];
+      h += `<div class="fila" style="color:${ins.c}">${ins.n}</div>`;
+      for(let s=1;s<=32;s++){ const on = e.filas[k].includes(s);
+        h += `<button type="button" class="${celdaClase(s)}${on?' on':''}${ins.hueco?' hueco':''}" style="--col:${ins.c}" data-p="${p.id}" data-k="${k}" data-s="${s}" aria-pressed="${on}" aria-label="${ins.n}, compás ${s<=16?1:2}, paso ${(s-1)%16+1}"></button>`; }
+    }
+    h += `</div></div>
+      <label class="nota" for="nota-${p.id}">COMENTARIO (opcional)<input type="text" id="nota-${p.id}" data-nota="${p.id}" maxlength="300" placeholder="Qué cambiarías o qué tema lo representa mejor"></label>
+      <p class="fuente">${p.fuente}${enl?' '+enl:''}</p>`;
+    art.innerHTML = h; lista.appendChild(art);
+    document.getElementById('nota-'+p.id).value = e.nota;
+    reloj(p); marca(p);
+  });
+  texto();
+}
+function marca(p){ document.getElementById('cam-'+p.id).hidden = !cambiado(p); }
+function reloj(p, paso){
+  const sv = document.getElementById('rel-'+p.id), e = estado[p.id], R=52, cx=66, cy=66;
+  const pt = (s,r)=>{ const a = (s-1)/32*2*Math.PI - Math.PI/2; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; };
+  let h = `<circle cx="${cx}" cy="${cy}" r="${R+8}" fill="#f6efe0" stroke="#1a1a1a" stroke-width="3"/>`;
+  for(let s=1;s<=32;s++){ const [x,y]=pt(s,R); h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${s%4===1?1.8:1}" fill="#1a1a1a"/>`; }
+  for(const k in p.filas){ const ins=INST[k], st=[...e.filas[k]].sort((a,b)=>a-b);
+    if(st.length>=3 && st.length<=12) h += `<polygon points="${st.map(s=>pt(s,R).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="${ins.c}" fill-opacity=".10" stroke="${ins.c}" stroke-width="2" stroke-linejoin="round"/>`;
+    for(const s of st){ const [x,y]=pt(s,R); h += ins.hueco ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff" stroke="${ins.c}" stroke-width="2"/>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${st.length>12?2.2:3.6}" fill="${ins.c}" stroke="#1a1a1a" stroke-width="1"/>`; } }
+  if(paso){ const [x,y]=pt(paso,R); h += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round"/>`; }
+  h += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="#f7e733" stroke="#1a1a1a" stroke-width="2"/>`;
+  sv.innerHTML = h;
+}
+
+// ---------- Texto para copiar
+function porCompas(st){ const a=st.filter(s=>s<=16).sort((x,y)=>x-y), b=st.filter(s=>s>16).map(s=>s-16).sort((x,y)=>x-y); return (a.join(', ')||'—')+'  |  '+(b.join(', ')||'—'); }
+function texto(){
+  let t = 'PATRONES DE BREAKBEAT · OPTIMAL BREAKS\nDos compases por patrón. Los pasos van del 1 al 16 en cada compás; la barra separa los compases.\n';
+  PATRONES.forEach((p,i)=>{ const e=estado[p.id];
+    t += `\n${String(i+1).padStart(2,'0')}. ${p.n.toUpperCase()} · ${e.bpm} BPM · swing ${e.swing}%${cambiado(p)?'   [CAMBIADO]':''}\n`;
+    for(const k in p.filas) t += `    ${(INST[k].n+':').padEnd(11)} ${porCompas(e.filas[k])}${igual(e.filas[k],p.filas[k])?'':'   <- antes: '+porCompas(p.filas[k])}\n`;
+    if(e.nota.trim()) t += `    Comentario: ${e.nota.trim()}\n`;
+  });
+  document.getElementById('salida').value = t;
+}
+
+// ---------- Sonido: caja de ritmos sencilla con Web Audio
+let ctx=null, ruido=null, suena=null, reloj_id=0, idx=0, rejT=0, cola=[], raf=0;
+function arranca(){
+  if(!ctx){ const AC = window.AudioContext||window.webkitAudioContext; if(!AC) return false; ctx = new AC();
+    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d=ruido.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  if(ctx.state==='suspended') ctx.resume().catch(()=>{});
+  return true;
+}
+function env(g,t,a,v,d){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+d); }
+function tono(t,f0,f1,caida,v,dur,tipo){ const o=ctx.createOscillator(), g=ctx.createGain(); o.type=tipo||'sine'; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+caida); env(g,t,0.002,v,dur); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+dur+0.05); }
+function soplo(t,tipo,f,q,v,a,d){ const s=ctx.createBufferSource(), fl=ctx.createBiquadFilter(), g=ctx.createGain(); s.buffer=ruido; s.loop=true; fl.type=tipo; fl.frequency.value=f; fl.Q.value=q; env(g,t,a,v,d); s.connect(fl).connect(g).connect(ctx.destination); s.start(t, Math.random()*0.5); s.stop(t+a+d+0.05); }
+const VOZ = {
+  bombo:t=>{ tono(t,150,62,0.045,0.95,0.20); soplo(t,'lowpass',2500,0.7,0.25,0.001,0.012); },
+  b808:t=>{ tono(t,130,48,0.06,0.95,0.55); },
+  b4:t=>{ tono(t,120,50,0.05,0.7,0.30); },
+  caja:t=>{ tono(t,300,190,0.03,0.45,0.10,'triangle'); soplo(t,'bandpass',2600,0.6,0.75,0.001,0.13); },
+  fant:t=>{ tono(t,300,200,0.02,0.14,0.05,'triangle'); soplo(t,'bandpass',2400,0.6,0.22,0.001,0.06); },
+  palmas:t=>{ for(const d of [0,0.011,0.022]) soplo(t+d,'bandpass',1300,1.2,0.5,0.001,0.02); soplo(t+0.03,'bandpass',1300,1.0,0.5,0.001,0.12); },
+  charles:t=>{ soplo(t,'highpass',7500,0.8,0.30,0.001,0.04); },
+  abierto:t=>{ soplo(t,'highpass',6500,0.8,0.28,0.002,0.26); },
+  ride:t=>{ soplo(t,'bandpass',5200,1.5,0.26,0.002,0.22); tono(t,3100,3050,0.1,0.04,0.18,'square'); },
+  shaker:t=>{ soplo(t,'bandpass',6200,1.6,0.16,0.012,0.05); }
+};
+function programa(){
+  if(!suena) return; const p = PATRONES.find(x=>x.id===suena), e = estado[suena];
+  while(rejT < ctx.currentTime + 0.14){
+    const d = 60/e.bpm/4, s = idx+1, t = rejT + (idx%2===1 ? (e.swing/50-1)*d : 0);
+    for(const k in p.filas) if(e.filas[k].includes(s)) VOZ[k](t);
+    cola.push([t,s]); idx = (idx+1)%32; rejT += d;
+  }
+}
+function cursor(){
+  if(!suena){ raf=0; return; }
+  let paso=0; while(cola.length && cola[0][0] <= ctx.currentTime){ paso = cola.shift()[1]; }
+  if(paso){ const p=PATRONES.find(x=>x.id===suena), rej=document.getElementById('rej-'+suena);
+    rej.querySelectorAll('.cursor').forEach(c=>c.classList.remove('cursor'));
+    rej.querySelectorAll(`[data-s="${paso}"]`).forEach(c=>c.classList.add('cursor')); reloj(p,paso); }
+  raf = requestAnimationFrame(cursor);
+}
+function para(){
+  if(!suena) return; clearInterval(reloj_id); const id=suena; suena=null; cola=[];
+  const b=document.getElementById('oir-'+id); if(b){ b.textContent='OÍR'; b.classList.remove('suena'); }
+  const rej=document.getElementById('rej-'+id); if(rej) rej.querySelectorAll('.cursor').forEach(c=>c.classList.remove('cursor'));
+  reloj(PATRONES.find(x=>x.id===id));
+}
+function toca(id){
+  if(suena===id){ para(); return; } para();
+  if(!arranca()){ document.getElementById('aviso-copia').textContent='Este navegador no deja reproducir sonido aquí.'; return; }
+  suena=id; idx=0; rejT=ctx.currentTime+0.08; cola=[];
+  const b=document.getElementById('oir-'+id); b.textContent='PARAR'; b.classList.add('suena');
+  programa(); reloj_id=setInterval(programa,25); if(!raf) raf=requestAnimationFrame(cursor);
+}
+
+// ---------- Manos
+lista.addEventListener('click',ev=>{
+  const c = ev.target.closest('button'); if(!c) return;
+  if(c.dataset.oir){ toca(c.dataset.oir); return; }
+  if(c.dataset.reset){ const p=PATRONES.find(x=>x.id===c.dataset.reset), n=estado[p.id].nota; if(suena===p.id) para(); estado[p.id]=defecto(p); estado[p.id].nota=n; guarda(); pinta(); document.getElementById('r-'+p.id).scrollIntoView({block:'nearest'}); return; }
+  if(c.dataset.s){ const p=PATRONES.find(x=>x.id===c.dataset.p), f=estado[p.id].filas[c.dataset.k], s=+c.dataset.s, i=f.indexOf(s);
+    if(i>=0) f.splice(i,1); else f.push(s);
+    c.classList.toggle('on',i<0); c.setAttribute('aria-pressed',String(i<0));
+    if(suena!==p.id) reloj(p); marca(p); guarda(); texto(); }
+});
+lista.addEventListener('input',ev=>{
+  const t=ev.target;
+  if(t.dataset.bpm){ const v=Math.round(+t.value); if(v>=60&&v<=200){ estado[t.dataset.bpm].bpm=v; } }
+  else if(t.dataset.sw){ const v=Math.round(+t.value); if(v>=50&&v<=75){ estado[t.dataset.sw].swing=v; } }
+  else if(t.dataset.nota){ estado[t.dataset.nota].nota=t.value; }
+  else return;
+  const id=t.dataset.bpm||t.dataset.sw||t.dataset.nota; marca(PATRONES.find(x=>x.id===id)); guarda(); texto();
+});
+document.getElementById('copiar').addEventListener('click',()=>{
+  const ta=document.getElementById('salida'), av=document.getElementById('aviso-copia');
+  const hecho=()=>{ av.textContent='Copiado. Ya puedes pegarlo en un mensaje.'; };
+  const amano=()=>{ ta.focus(); ta.select(); av.textContent='No se pudo copiar solo: el texto está seleccionado, cópialo con Ctrl+C o Cmd+C.'; };
+  try{ navigator.clipboard.writeText(ta.value).then(hecho,amano); }catch(e){ amano(); }
+});
+
+// ---------- Arranque (si la página se republica mientras alguien la tiene abierta, conserva lo tocado)
+function inicio(previo){ carga(previo); pinta(); }
+const caliente = window.claude && window.claude.hot;
+if(caliente && caliente.snapshot) caliente.snapshot(()=>({p:estado}));
+if(caliente && caliente.ready) caliente.ready(inicio); else inicio((caliente && caliente.data) || {});
+</script>
+</body>
+</html>
