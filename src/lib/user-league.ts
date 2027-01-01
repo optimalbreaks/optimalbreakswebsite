@@ -171,6 +171,8 @@ export interface LeagueHallMonth {
   status: 'open' | 'pending' | 'named'
   name?: string
   avatarUrl?: string
+  /** Total final del mes. Solo si el ganador ya está nombrado. */
+  total?: number
 }
 
 export interface LeagueView {
@@ -682,14 +684,30 @@ async function loadLeagueBoard(svc: Svc) {
 
   // Registro de ganadores: un ganador por mes, nombrado a mano tras mirar la
   // tabla cerrada (`scripts/top-users-winner.mjs`). Hasta entonces, «por anunciar».
-  const named = new Map<string, { name: string; avatarUrl: string }>()
+  // El total sale solo cuando ya está nombrado: es la nota con la que ganó.
+  const named = new Map<string, { name: string; avatarUrl: string; userId: string | null }>()
   const { data: monthRows } = await svc
     .from('user_league_months')
-    .select('month, winner_name, winner_avatar_url, winner_named_at')
+    .select('month, winner_user_id, winner_name, winner_avatar_url, winner_named_at')
     .order('month')
   for (const row of monthRows ?? []) {
     if (!row.winner_named_at) continue
-    named.set(row.month, { name: (row.winner_name || '').trim(), avatarUrl: (row.winner_avatar_url || '').trim() })
+    named.set(row.month, {
+      name: (row.winner_name || '').trim(),
+      avatarUrl: (row.winner_avatar_url || '').trim(),
+      userId: row.winner_user_id,
+    })
+  }
+  const winnerIds = [...named.values()].map((w) => w.userId).filter((id): id is string => Boolean(id))
+  const totalByMonthUser = new Map<string, number>()
+  if (winnerIds.length > 0) {
+    const { data: resultRows } = await svc
+      .from('user_league_results')
+      .select('month, user_id, total')
+      .in('user_id', winnerIds)
+    for (const row of resultRows ?? []) {
+      totalByMonthUser.set(`${row.month}|${row.user_id}`, Number(row.total))
+    }
   }
   const hall: LeagueHallMonth[] = []
   for (let key = LEAGUE_FIRST_MONTH; key <= monthKey && hall.length < 240; key = nextMonthKey(key)) {
@@ -698,11 +716,18 @@ async function loadLeagueBoard(svc: Svc) {
       continue
     }
     const winner = named.get(key)
-    hall.push(
-      winner
-        ? { month: key, status: 'named', name: winner.name, ...(winner.avatarUrl ? { avatarUrl: winner.avatarUrl } : {}) }
-        : { month: key, status: 'pending' },
-    )
+    if (!winner) {
+      hall.push({ month: key, status: 'pending' })
+      continue
+    }
+    const total = winner.userId ? totalByMonthUser.get(`${key}|${winner.userId}`) : undefined
+    hall.push({
+      month: key,
+      status: 'named',
+      name: winner.name,
+      ...(winner.avatarUrl ? { avatarUrl: winner.avatarUrl } : {}),
+      ...(typeof total === 'number' && Number.isFinite(total) ? { total } : {}),
+    })
   }
 
   cachedBoard = {

@@ -13,9 +13,9 @@
 // día 1 empieza de cero. El bloque «Qué consigo con mis puntos» (`#premios`)
 // cuenta el cierre mensual y el premio al ganador del mes.
 // Arriba, el registro «Ganador del mes» por años: un marco por mes, con la foto
-// y el nombre de quien ganó. Un ganador por mes (el primero). No sale solo al
-// cerrar: se nombra a mano tras mirar la tabla (`scripts/top-users-winner.mjs`);
-// hasta entonces el marco dice «Por anunciar».
+// y el nombre de quien ganó, con el total de ese mes. Un ganador por mes (el
+// primero). No sale solo al cerrar: se nombra a mano tras mirar la tabla
+// (`scripts/top-users-winner.mjs`); hasta entonces el marco dice «Por anunciar».
 // Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
 // anuncia el mes que Narciso ha dicho. Diciembre de 2026: un CD de DJ Žaibas.
 // Enero de 2027 (30 dic 2026): la camiseta Corazón Andalú, regalo de Ceceo.
@@ -535,6 +535,14 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                       >
                         {caption}
                       </div>
+                      {item.status === 'named' && typeof item.total === 'number' && (
+                        <div
+                          className="mt-1"
+                          style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.1 }}
+                        >
+                          {fmt2(item.total, es)}
+                        </div>
+                      )}
                       {monthPrize && (
                         <div
                           className="mt-1.5 border-t-2 border-dashed border-[var(--ink)] pt-1.5"
