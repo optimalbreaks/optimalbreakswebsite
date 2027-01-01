@@ -122,8 +122,70 @@ function fitCaptionBody(body: string, budget: number): string {
   return cut.slice(0, at).trim()
 }
 
+/** Quita el bloque «🇬🇧 EN» y deja el enlace y los hashtags. El pie del día lo usa si no cabe bilingüe. */
+export function stripEnglishCaptionBlock(caption: string): string {
+  const lines = caption.split('\n')
+  const en = lines.findIndex((l) => l.trim() === '🇬🇧 EN')
+  if (en < 0) return caption
+  const after = lines.slice(en + 1)
+  const linkAt = after.findIndex((l) => /enlace en la bio|link in bio/i.test(l))
+  const hashAt = after.findIndex((l) => /^#\S/.test(l.trim()))
+  const tail = linkAt >= 0 ? after.slice(linkAt) : hashAt >= 0 ? after.slice(hashAt) : []
+  return [...lines.slice(0, en), ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+/** En el bloque inglés del día no va la lista 🎧: esa lista es solo del español. */
+export function stripEnglishDayTrackLines(caption: string): string {
+  const lines = caption.split('\n')
+  const en = lines.findIndex((l) => l.trim() === '🇬🇧 EN')
+  if (en < 0) return caption
+  const head = lines.slice(0, en + 1)
+  const tail: string[] = []
+  for (const line of lines.slice(en + 1)) {
+    if (/^🎧\s/.test(line.trim())) continue
+    tail.push(line)
+  }
+  return [...head, ...tail].join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
+
+function captionBudgetUsed(caption: string, mentions: string[]): number {
+  const handles = [...new Set(mentions.map((m) => m.trim()).filter((m) => /^@[A-Za-z0-9._]{1,30}$/.test(m)))]
+  return caption.length + (handles.length ? handles.join('\n').length + 2 : 0)
+}
+
+/** Acorta el cuerpo y deja enteras las líneas 🎧, en su sitio. Si ni así cabe, recorta la lista por el final. */
+function fitCaptionKeepingTrackLines(body: string, budget: number): string {
+  if (body.length <= budget) return body
+  const lines = body.split('\n')
+  const first = lines.findIndex((l) => /^🎧\s/.test(l.trim()))
+  if (first < 0) return fitCaptionBody(body, budget)
+  let last = first
+  for (let i = lines.length - 1; i >= first; i--) {
+    if (/^🎧\s/.test(lines[i].trim())) {
+      last = i
+      break
+    }
+  }
+  const prefix = lines.slice(0, first).join('\n').trim()
+  const tracks = lines.slice(first, last + 1).filter((l) => /^🎧\s/.test(l.trim()))
+  const suffix = lines.slice(last + 1).join('\n').trim()
+  const trackBlock = tracks.join('\n')
+  const sideBudget = Math.max(0, budget - trackBlock.length - (prefix ? 2 : 0) - (suffix ? 2 : 0))
+  const fittedPrefix = fitCaptionBody(prefix, Math.ceil(sideBudget * 0.45))
+  const fittedSuffix = fitCaptionBody(suffix, Math.max(0, sideBudget - fittedPrefix.length))
+  const joined = [fittedPrefix, trackBlock, fittedSuffix].filter(Boolean).join('\n\n')
+  if (joined.length <= budget) return joined
+  const kept: string[] = []
+  for (const line of tracks) {
+    const next = [...kept, line].join('\n')
+    if (next.length > budget) break
+    kept.push(line)
+  }
+  return kept.join('\n')
+}
+
 /** Los @ van después del texto; los hashtags quedan en la última línea. Si no cabe todo, se acorta el texto: los @ se quedan. */
-export function captionWithMentions(caption: string, mentions: string[], max = 2200): string {
+export function captionWithMentions(caption: string, mentions: string[], max = 2200, keepTrackLines = false): string {
   const { body, tags } = splitCaptionHashtags(caption)
   const tagBlock = tags.length ? `\n\n${tags.join(' ')}` : ''
   const handles = [...new Set(mentions.map((m) => m.trim()).filter((m) => /^@[A-Za-z0-9._]{1,30}$/.test(m)))]
@@ -138,7 +200,7 @@ export function captionWithMentions(caption: string, mentions: string[], max = 2
     }
     return `${kept.join('\n')}${tagBlock}`.trim()
   }
-  const fitted = fitCaptionBody(body, max - reserved)
+  const fitted = keepTrackLines ? fitCaptionKeepingTrackLines(body, max - reserved) : fitCaptionBody(body, max - reserved)
   const withMentions = handles.length ? appendInstagramMentions(fitted, handles) : fitted
   return `${withMentions}${tagBlock}`.trim()
 }
@@ -189,14 +251,26 @@ export async function aiShareCaption(opts: {
     const mentions = Array.isArray(j.mentions) ? j.mentions.filter((m): m is string => typeof m === 'string') : []
     const written = res.ok ? j.caption?.trim() : ''
     captionSource = written ? 'ai' : 'template'
-    return captionWithMentions(
-      ensureCaptionHashtags(withInstagramShareCta(written || fallback, opts.platform), opts.kind),
-      mentions,
-    )
+    return finishShareCaption(written || fallback, mentions, opts)
   } catch {
     captionSource = 'template'
-    return captionWithMentions(ensureCaptionHashtags(withInstagramShareCta(fallback, opts.platform), opts.kind), [])
+    return finishShareCaption(fallback, [], opts)
   }
+}
+
+function finishShareCaption(
+  raw: string,
+  mentions: string[],
+  opts: { kind: ShareCaptionKind; platform: SharePlatform },
+): string {
+  let text = ensureCaptionHashtags(withInstagramShareCta(raw, opts.platform), opts.kind)
+  if (opts.kind === 'day') {
+    text = stripEnglishDayTrackLines(text)
+    if (text.includes('🇬🇧 EN') && captionBudgetUsed(text, mentions) > 2200) {
+      text = stripEnglishCaptionBlock(text)
+    }
+  }
+  return captionWithMentions(text, mentions, 2200, opts.kind === 'day')
 }
 
 const SHARE_CTA_ES =
@@ -323,7 +397,7 @@ export function buildPageVideoCaption(
     monthEn?: string
     /** `YYYY-MM-DD` del artículo del día. El presente solo vale si es hoy en Madrid. */
     dayIso?: string
-    /** Temas que suenan en el reel del día. Una línea cada uno. */
+    /** Toda la selección del día. En español, una línea 🎧 cada uno. */
     tracks?: { artists: string; title: string }[]
     /** true = esas líneas son la selección de Optimal Breaks. */
     selection?: boolean
@@ -428,17 +502,18 @@ export function buildPageVideoCaption(
   if (kind === 'day') {
     const spoken = d.dayIso ? dayReelTense(d.dayIso, es) : null
     const when = spoken && !spoken.today ? spoken.spoken : ''
-    const tracks = (d.tracks ?? []).slice(0, 8).map((t) => `🎧 ${t.artists} — ${t.title}`) // DAY_MAX_TRACKS; no importar page-reel-design (ciclo)
-    const played = tracks.length
-    const pickCount = d.selection ? Math.max(d.pickCount ?? played, played) : 0
-    const cut = pickCount > played
+    const tracks = (d.tracks ?? []).map((t) => `🎧 ${t.artists} — ${t.title}`)
+    const listed = tracks.length
+    const played = Math.min(listed, 8)
+    const pickCount = d.selection ? Math.max(d.pickCount ?? listed, listed) : 0
+    const cut = pickCount > played && played > 0
     const head = when
       ? (es ? `🆕 ${d.count ?? ''} lanzamientos de breakbeat salieron el ${when}` : `🆕 ${d.count ?? ''} breakbeat releases came out on ${when}`)
       : (es ? `🆕 ${d.count ?? ''} lanzamientos de breakbeat salen hoy` : `🆕 ${d.count ?? ''} breakbeat releases are out today`)
     const pickLine = cut
       ? (es
-        ? `Seleccionamos ${pickCount}. No caben todos en el vídeo: suenan los ${played} más votados y escuchados.`
-        : `We picked ${pickCount}. They do not all fit in the video: the ${played} most saved and played are the ones that play.`)
+        ? `Seleccionamos ${pickCount}. En el vídeo suenan los ${played} más votados y escuchados. En la web se oye la selección completa.`
+        : `We picked ${pickCount}. The video plays the ${played} most saved and played. The full selection is on the site.`)
       : ''
     const mid = cut
       ? (es
@@ -451,8 +526,8 @@ export function buildPageVideoCaption(
       head,
       pickLine,
       '',
-      ...tracks,
-      tracks.length ? '' : null,
+      ...(es ? tracks : []),
+      es && tracks.length ? '' : null,
       mid,
       es ? '👉 Si quieres oírlos todos, visita nuestra web. Mándaselo a quien pincha breakbeat.' : '👉 To hear them all, visit our site. Send it to whoever plays breakbeat.',
       '',

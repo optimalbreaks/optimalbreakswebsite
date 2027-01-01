@@ -146,10 +146,10 @@ export type DayReelInput = {
   pickCount: number
   picks: DayReelTrack[]
   /**
-   * Toda la selección (artistas y sello), aunque el vídeo solo suene 8.
-   * El pie etiqueta con @ a estos, no solo a los que suenan.
+   * Toda la selección (título, artistas y sello), aunque el vídeo solo suene 8.
+   * El pie lista estos con 🎧 y los etiqueta con @, no solo a los que suenan.
    */
-  selected: { artists: string; label: string }[]
+  selected: { title: string; artists: string; label: string }[]
   rest: { artwork: string | null }[]
 }
 

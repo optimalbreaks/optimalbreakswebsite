@@ -87,6 +87,7 @@ function dayReelOf(
       audio: reelAudio(t.audio_src),
     })),
     selected: (picks.length ? picks : sounding).map((t) => ({
+      title: reelTitle(t),
       artists: t.artists,
       label: t.label || '',
     })),

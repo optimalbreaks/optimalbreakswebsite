@@ -511,7 +511,7 @@ async function dayMaterial(day: string) {
   // La selección entera, sin orden: un voto que mueve el puesto no obliga a rehacer el vídeo.
   const chosen = (picks.length ? picks : sounding).map((t) => t.featured_id || t.external_url || t.title).sort()
   const key = createHash('sha1').update(chosen.join('\n')).digest('hex').slice(0, 16)
-  return { sb, picks, rest, sounding, key }
+  return { sb, picks, rest, sounding, ranked, key }
 }
 
 type DayMaterial = Awaited<ReturnType<typeof dayMaterial>>
@@ -674,6 +674,11 @@ async function dayCaptionGet(day: string, origin: string) {
   const tense = dayReelTense(day, true)
   const date = `${Number(day.slice(8, 10))} ${DAY_MONTHS_SHORT[Number(day.slice(5, 7)) - 1] || ''} ${day.slice(0, 4)}`
   const picks = m.sounding.map((t) => ({ title: cartaTitle(t), artists: t.artists, label: t.label || '' }))
+  const selected = (m.ranked.length ? m.ranked : m.sounding).map((t) => ({
+    title: cartaTitle(t),
+    artists: t.artists,
+    label: t.label || '',
+  }))
   const outCount = m.picks.length + m.rest.length
   // Carátulas del cierre del reel del navegador: temas del día fuera de la selección, sin repetir.
   const usedArt = new Set(m.sounding.map((t) => t.artwork_url).filter(Boolean))
@@ -701,7 +706,7 @@ async function dayCaptionGet(day: string, origin: string) {
           first: picks[0] ? `${picks[0].artists} — ${picks[0].title}` : undefined,
           selection: m.picks.length > 0,
           pickCount: m.picks.length,
-          tracks: picks.map((t) => ({ artists: t.artists, title: t.title })),
+          tracks: selected.map((t) => ({ artists: t.artists, title: t.title })),
         },
         { lang: l, url, platform: 'instagram' },
       ),
@@ -714,7 +719,7 @@ async function dayCaptionGet(day: string, origin: string) {
       pickCount: m.picks.length,
       playedCount: picks.length,
       picks,
-      selected: (m.picks.length ? m.picks : m.sounding).map((t) => ({ artists: t.artists, label: t.label || '' })),
+      selected,
       alsoOut,
     },
   })
