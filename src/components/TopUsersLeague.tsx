@@ -15,7 +15,8 @@
 // Arriba, el registro «Ganador del mes» por años: un marco por mes. Si ese mes
 // tiene premio con foto, el cuadrado enseña el premio (1 ene 2027: la D de
 // Deiv pasa a la carátula del CD). Si no hay foto de premio, la del ganador
-// o su inicial. Debajo, el nombre y el total. Un ganador por mes (el primero).
+// o su inicial. Debajo: el premio, el mes, la raya, y luego el nombre y el
+// total (1 ene 2027, pedido de Narciso). Un ganador por mes (el primero).
 // No sale solo al cerrar: se nombra a mano tras mirar la tabla
 // (`scripts/top-users-winner.mjs`); hasta entonces el marco dice «Por anunciar».
 // Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
@@ -530,33 +531,35 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                         prizeCover={monthPrize?.cover}
                         prizeAlt={monthPrize ? (es ? monthPrize.itemEs : monthPrize.itemEn) : ''}
                       />
-                      <div className="mt-2 opacity-75" style={{ ...HEAD, fontSize: '10px' }}>
-                        {label}
-                      </div>
-                      <div
-                        className={`mt-0.5 break-words ${item.status === 'named' ? '' : 'opacity-70'}`}
-                        style={item.status === 'named'
-                          ? { ...DISPLAY, fontSize: '12px', lineHeight: 1.2 }
-                          : { ...MONO, fontWeight: 700, fontSize: '12px', lineHeight: 1.2 }}
-                      >
-                        {caption}
-                      </div>
-                      {item.status === 'named' && typeof item.total === 'number' && (
-                        <div
-                          className="mt-1"
-                          style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.1 }}
-                        >
-                          {fmt2(item.total, es)}
-                        </div>
-                      )}
                       {monthPrize && (
                         <div
-                          className="mt-1.5 border-t-2 border-dashed border-[var(--ink)] pt-1.5"
+                          className="mt-2"
                           style={{ ...MONO, fontWeight: 700, fontSize: '11px', lineHeight: 1.25 }}
                         >
                           {es ? `Premio: ${monthPrize.itemEs}` : `Prize: ${monthPrize.itemEn}`}
                         </div>
                       )}
+                      <div className={`${monthPrize ? 'mt-0.5' : 'mt-2'} opacity-75`} style={{ ...HEAD, fontSize: '10px' }}>
+                        {label}
+                      </div>
+                      <div className="mt-1.5 border-t-2 border-dashed border-[var(--ink)] pt-1.5">
+                        <div
+                          className={`break-words ${item.status === 'named' ? '' : 'opacity-70'}`}
+                          style={item.status === 'named'
+                            ? { ...DISPLAY, fontSize: '12px', lineHeight: 1.2 }
+                            : { ...MONO, fontWeight: 700, fontSize: '12px', lineHeight: 1.2 }}
+                        >
+                          {caption}
+                        </div>
+                        {item.status === 'named' && typeof item.total === 'number' && (
+                          <div
+                            className="mt-1"
+                            style={{ ...DISPLAY, fontSize: '14px', lineHeight: 1.1 }}
+                          >
+                            {fmt2(item.total, es)}
+                          </div>
+                        )}
+                      </div>
                     </li>
                   )
                 })}
