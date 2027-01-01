@@ -12,9 +12,11 @@
 // La clasificación es del mes natural de Madrid: se cierra el último día y el
 // día 1 empieza de cero. El bloque «Qué consigo con mis puntos» (`#premios`)
 // cuenta el cierre mensual y el premio al ganador del mes.
-// Arriba, el registro «Ganador del mes» por años: un marco por mes, con la foto
-// y el nombre de quien ganó, con el total de ese mes. Un ganador por mes (el
-// primero). No sale solo al cerrar: se nombra a mano tras mirar la tabla
+// Arriba, el registro «Ganador del mes» por años: un marco por mes. Si ese mes
+// tiene premio con foto, el cuadrado enseña el premio (1 ene 2027: la D de
+// Deiv pasa a la carátula del CD). Si no hay foto de premio, la del ganador
+// o su inicial. Debajo, el nombre y el total. Un ganador por mes (el primero).
+// No sale solo al cerrar: se nombra a mano tras mirar la tabla
 // (`scripts/top-users-winner.mjs`); hasta entonces el marco dice «Por anunciar».
 // Al lado del registro, el premio del mes en juego (`LEAGUE_PRIZES`): solo se
 // anuncia el mes que Narciso ha dicho. Diciembre de 2026: un CD de DJ Žaibas.
@@ -523,7 +525,11 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
                       key={item.month}
                       className="w-[132px] shrink-0 border-[3px] border-[var(--ink)] bg-white p-2 pb-2.5 text-center shadow-[4px_4px_0_var(--ink)]"
                     >
-                      <WinnerPhoto item={item} />
+                      <WinnerPhoto
+                        item={item}
+                        prizeCover={monthPrize?.cover}
+                        prizeAlt={monthPrize ? (es ? monthPrize.itemEs : monthPrize.itemEn) : ''}
+                      />
                       <div className="mt-2 opacity-75" style={{ ...HEAD, fontSize: '10px' }}>
                         {label}
                       </div>
@@ -1214,19 +1220,43 @@ export default function TopUsersLeague({ lang }: { lang: Locale }) {
   )
 }
 
-/** La foto del marco: el avatar del ganador, su inicial, o «?» si aún no hay nombre. */
-function WinnerPhoto({ item }: { item: LeagueHallMonth }) {
+function prizeCoverSrc(cover: string): string {
+  return cover.startsWith('/') ? cover : `/api/og/image-proxy?src=${encodeURIComponent(cover)}`
+}
+
+/** El cuadrado del marco: la foto del premio si ese mes la tiene; si no, el avatar, la inicial o «?». */
+function WinnerPhoto({
+  item,
+  prizeCover,
+  prizeAlt,
+}: {
+  item: LeagueHallMonth
+  prizeCover?: string
+  prizeAlt: string
+}) {
   const [failed, setFailed] = useState(false)
   const named = item.status === 'named'
   const initial = (item.name || '').trim().charAt(0).toUpperCase()
+  const showPrize = Boolean(prizeCover) && !failed
+  const showAvatar = named && Boolean(item.avatarUrl) && !failed && !showPrize
+  const localPrize = Boolean(prizeCover?.startsWith('/'))
   return (
     <div
       className={`flex aspect-square w-full items-center justify-center overflow-hidden border-[3px] border-[var(--ink)] ${
-        named ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-[var(--paper-dark)] text-[var(--ink)]'
+        showPrize ? (localPrize ? 'bg-white' : 'bg-[var(--paper-dark)]') : named ? 'bg-[var(--yellow)] text-[var(--ink)]' : 'bg-[var(--paper-dark)] text-[var(--ink)]'
       }`}
       style={{ ...DISPLAY, fontSize: '40px', lineHeight: 1 }}
     >
-      {named && item.avatarUrl && !failed ? (
+      {showPrize && prizeCover ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={prizeCoverSrc(prizeCover)}
+          alt={prizeAlt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className={`h-full w-full ${localPrize ? 'object-contain p-1' : 'object-cover'}`}
+        />
+      ) : showAvatar ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={item.avatarUrl}
